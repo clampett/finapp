@@ -2,6 +2,13 @@
 #workspace-sidebar {
   overflow-y: auto;
 }
+/* Suppressed padding-only overflow; retained native scrolling whenever content extended below the viewport. */
+#workspace-sidebar[data-content-fits='true'] {
+  scrollbar-width: none;
+}
+#workspace-sidebar[data-content-fits='true']::-webkit-scrollbar {
+  display: none;
+}
 #workspace-sidebar > * {
   flex-shrink: 0;
 }

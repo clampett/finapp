@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArchetypeGraph } from './workspace/graphs';
 import { WorkspaceSupport } from './common/WorkspaceSupport';
+import { useSidebarFit } from './common/useSidebarFit';
 import { useWorkspaceNavigation } from './settings/useWorkspaceNavigation';
 import type { View } from './common/finance';
 import { demoProfile, API_BASE } from './common/finance';
@@ -57,6 +58,7 @@ export default function App() {
   const navigation = useWorkspaceNavigation(views, `${demo ? 'demo' : 'user'}:${profile}`);
   const { view, search, setSearch } = navigation;
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  useSidebarFit(sidebarOpen);
   const [accountOpen, setAccountOpen] = useState(false);
   const accountMenu = useRef<HTMLDivElement>(null);
   const accountButton = useRef<HTMLButtonElement>(null);

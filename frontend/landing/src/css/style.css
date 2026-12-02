@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './public.css';
+@import './footer.css';
 @import './materials.css';
 @source "../../pages";
 

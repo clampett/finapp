@@ -1,0 +1,216 @@
+/* Separated the responsive footer from page-specific marketing styles. */
+.public-footer .footer-shell {
+  width: 100%;
+  max-width: none;
+  margin-inline: auto;
+  padding: 32px clamp(20px, 3vw, 64px) 22px;
+}
+.footer-top {
+  display: grid;
+  /* Balanced the side columns so the project attribution stayed centered on wide screens. */
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 280px) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 40px);
+  align-items: center;
+}
+.footer-project {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  text-align: center;
+}
+.footer-project-icon {
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+.footer-project-name {
+  color: var(--text_color);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  margin: 0;
+}
+.footer-project-detail {
+  color: var(--foreground);
+  font-size: 11px;
+  line-height: 1.6;
+  margin: 0;
+}
+/* Placed the brand before the link groups in both reading and visual order. */
+.footer-identity {
+  justify-self: start;
+  max-width: 360px;
+}
+.footer-brand {
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+}
+.footer-brand > span {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #00c9b7;
+}
+.footer-description {
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 10px 0 0;
+  max-width: 310px;
+}
+.footer-note {
+  color: var(--foreground);
+  font-size: 11px;
+  line-height: 1.8;
+  margin: 0;
+  max-width: 280px;
+  text-align: center;
+  justify-self: center;
+  align-self: center;
+}
+.footer-navigation {
+  justify-self: end;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
+  gap: clamp(20px, 3vw, 40px);
+  max-width: 320px;
+}
+.footer-navigation a {
+  color: var(--foreground);
+  font-size: 13px;
+  display: block;
+  padding: 5px 0;
+}
+.footer-navigation a:hover {
+  color: var(--primary);
+}
+.footer-utility {
+  display: flex;
+  gap: 24px;
+  flex-shrink: 0;
+  justify-self: end;
+}
+.footer-utility a {
+  white-space: nowrap;
+}
+.footer-heading {
+  color: var(--text_color);
+  font-size: 12px;
+  font-weight: 600;
+  margin: 4px 0 8px;
+}
+.footer-bottom {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  /* Centered the project note in a quiet metadata row below the main links. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 280px) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  color: var(--foreground);
+  font-size: 11px;
+  line-height: 1.8;
+}
+.footer-bottom p {
+  margin: 0;
+  max-width: 720px;
+}
+.footer-bottom a:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Preserved exact center alignment in both rows with equal-width outer tracks. */
+.footer-top > *,
+.footer-bottom > * {
+  min-width: 0;
+}
+.footer-navigation {
+  width: min(100%, 320px);
+  /* Removed empty track space so the resource links reached the footer's right inset. */
+  grid-template-columns: max-content max-content;
+  justify-content: end;
+}
+.footer-navigation > div:last-child {
+  /* Aligned Resources with its links, matching Product within the right-anchored group. */
+  text-align: left;
+}
+.footer-utility {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: 20px;
+  row-gap: 6px;
+}
+/* Kept all three groups on one balanced row until their content needed to stack. */
+@media (max-width: 900px) {
+  .footer-top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .footer-project {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: 0;
+    gap: 4px;
+  }
+  .footer-project-icon {
+    margin-bottom: 2px;
+  }
+  .footer-navigation {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .footer-bottom {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px;
+    margin-top: 24px;
+  }
+  .footer-note {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+/* Stacked narrow layouts in reading order, keeping the attribution and note centered. */
+@media (max-width: 560px) {
+  .public-footer .footer-shell {
+    padding: 28px 20px 22px;
+  }
+  .footer-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .footer-navigation {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: stretch;
+    width: 100%;
+    max-width: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .footer-project {
+    grid-row: 3;
+  }
+  .footer-bottom {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .footer-bottom > p:first-child {
+    text-align: center;
+  }
+  .footer-note {
+    grid-row: 2;
+  }
+  .footer-utility {
+    grid-row: 3;
+    justify-self: center;
+    justify-content: center;
+  }
+}

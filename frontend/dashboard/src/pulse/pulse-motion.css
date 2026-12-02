@@ -86,7 +86,17 @@
   stroke-dasharray: 1;
   animation: pulse-draw 900ms ease-out both;
 }
-.pulse-card[data-running='false'] :is(.pulse-flow, .pulse-endpoint) {
+.pulse-allocation rect {
+  /* Added a quiet repeating highlight to allocation slides rather than leaving their charts static. */
+  animation: pulse-allocation-light 2.8s ease-in-out infinite alternate;
+}
+@keyframes pulse-allocation-light {
+  to {
+    opacity: 0.78;
+  }
+}
+.pulse-card[data-running='false']
+  :is(.pulse-flow, .pulse-endpoint, .pulse-draw, .pulse-allocation rect) {
   animation-play-state: paused;
 }
 .pulse-thinking svg {
@@ -123,6 +133,7 @@
   .pulse-flow,
   .pulse-endpoint,
   .pulse-draw,
+  .pulse-allocation rect,
   .pulse-thinking svg {
     animation: none;
   }

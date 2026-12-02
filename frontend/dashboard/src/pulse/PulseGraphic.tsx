@@ -30,7 +30,8 @@ export function PulseGraphic({
     const total = chart.segments.reduce((s, p) => s + p.value, 0);
     return (
       <svg
-        className="pulse-graphic"
+        // Identified allocation bars for gentle continuous motion while playback was enabled.
+        className="pulse-graphic pulse-allocation"
         viewBox="0 0 160 52"
         role="img"
         aria-label="Portfolio allocation by priced value"

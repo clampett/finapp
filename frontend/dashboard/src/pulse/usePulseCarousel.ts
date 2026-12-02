@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-export function usePulseCarousel(ids: string[]) {
+export function usePulseCarousel(ids: string[], waiting = false) {
   const key = ids.join('|');
   const items = useMemo(() => key.split('|'), [key]);
   const [selected, setSelected] = useState({ id: items[0], listKey: key }),
-    [paused, setPaused] = useState(false),
-    [hover, setHover] = useState(false),
-    [focused, setFocused] = useState(false);
+    [paused, setPaused] = useState(false);
   const [visible, setVisible] = useState(!document.hidden);
   const [reduced, setReduced] = useState(
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -31,7 +29,8 @@ export function usePulseCarousel(ids: string[]) {
     };
   }, []);
   useEffect(() => {
-    if (items.length < 2 || paused || hover || focused || reduced || !visible) return;
+    // Resumed automatically after inference; hover and keyboard focus never latched playback off.
+    if (items.length < 2 || paused || waiting || reduced || !visible) return;
     // Reversed automatic travel at each end while retaining stable slide identities.
     const timer = setTimeout(() => {
       if (current + direction.current >= items.length || current + direction.current < 0)
@@ -39,7 +38,7 @@ export function usePulseCarousel(ids: string[]) {
       setSelected({ id: items[current + direction.current], listKey: key });
     }, 7000);
     return () => clearTimeout(timer);
-  }, [current, items, key, paused, hover, focused, reduced, visible]);
+  }, [current, items, key, paused, waiting, reduced, visible]);
   return {
     index: current,
     rebasing: selected.listKey !== key,
@@ -48,8 +47,6 @@ export function usePulseCarousel(ids: string[]) {
     setPaused,
     reduced,
     visible,
-    running: !paused && !hover && !focused && !reduced && visible,
-    hover: setHover,
-    focused: setFocused,
+    running: !paused && !reduced && visible,
   };
 }

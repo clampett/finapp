@@ -66,14 +66,17 @@ export function PulseWidget({
     view: actionViews[ai.insight?.action ?? 'assumptions'],
   };
   const cards = [...base, aiCard],
-    motion = usePulseCarousel(cards.map((card) => card.id));
+    motion = usePulseCarousel(
+      cards.map((card) => card.id),
+      ai.busy,
+    );
   const drag = useRef<number | null>(null),
     swiped = useRef(false);
   function step(delta: number) {
     motion.setIndex(Math.max(0, Math.min(cards.length - 1, motion.index + delta)));
   }
   function ask() {
-    // Held the requested AI slide in place while the model worked and new market cards arrived.
+    // Hold the requested AI slide in place during inference and while reading the result.
     motion.setPaused(true);
     motion.setIndex(cards.length - 1);
     void ai.suggest();
@@ -87,12 +90,6 @@ export function PulseWidget({
       data-density={height < 180 ? 'compact' : 'full'}
       data-running={motion.running}
       data-rebasing={motion.rebasing}
-      onPointerEnter={() => motion.hover(true)}
-      onPointerLeave={() => motion.hover(false)}
-      onFocusCapture={() => motion.focused(true)}
-      onBlurCapture={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) motion.focused(false);
-      }}
     >
       <header className="pulse-header">
         <span className="pulse-brand">
@@ -152,6 +149,12 @@ export function PulseWidget({
         tabIndex={0}
         role="group"
         aria-label="Insight slides. Use left and right arrow keys."
+        onPointerEnter={() => motion.hover(true)}
+        onPointerLeave={() => motion.hover(false)}
+        onFocusCapture={() => motion.focused(true)}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) motion.focused(false);
+        }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
             e.preventDefault();

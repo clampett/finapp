@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArchetypeGraph } from './workspace/graphs';
 import { WorkspaceSupport } from './common/WorkspaceSupport';
+import { useSidebarFit } from './common/useSidebarFit';
 import { useWorkspaceNavigation } from './settings/useWorkspaceNavigation';
 import type { View } from './common/finance';
 import { demoProfile, API_BASE } from './common/finance';
@@ -57,6 +58,7 @@ export default function App() {
   const navigation = useWorkspaceNavigation(views, `${demo ? 'demo' : 'user'}:${profile}`);
   const { view, search, setSearch } = navigation;
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  useSidebarFit(sidebarOpen);
   const [accountOpen, setAccountOpen] = useState(false);
   const accountMenu = useRef<HTMLDivElement>(null);
   const accountButton = useRef<HTMLButtonElement>(null);
@@ -195,7 +197,8 @@ export default function App() {
     <div className="workspace-shell flex min-h-dvh max-[760px]:block">
       <aside
         id="workspace-sidebar"
-        className={`w-54 shrink-0 border-r border-border p-[30px_18px] flex-col bg-raised sticky top-0 h-dvh max-[760px]:static max-[760px]:h-auto max-[760px]:w-full max-[760px]:px-4 max-[760px]:pt-3.75 max-[760px]:pb-2.25 max-[760px]:border-r-0 max-[760px]:border-b max-[760px]:border-border ${sidebarOpen ? 'flex' : 'hidden'}`}
+        // Widened desktop navigation for Pulse and single-line labels; retained mobile sizing and automatic overflow.
+        className={`w-66 shrink-0 border-r border-border p-[30px_18px] flex-col bg-raised sticky top-0 h-dvh max-[760px]:static max-[760px]:h-auto max-[760px]:w-full max-[760px]:px-4 max-[760px]:pt-3.75 max-[760px]:pb-2.25 max-[760px]:border-r-0 max-[760px]:border-b max-[760px]:border-border ${sidebarOpen ? 'flex' : 'hidden'}`}
       >
         <a
           className="text-[25px] font-bold flex items-center gap-2.25 px-3 tracking-[-1px] text-text max-[760px]:text-[22px] max-[760px]:p-0"

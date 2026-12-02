@@ -627,7 +627,6 @@ body {
   margin-top: 28px;
 }
 @media (max-width: 1050px) {
-  /* Moved the attribution onto its own centered row before the side columns became crowded. */
   .marketing .site-header > div {
     grid-template-columns: auto 1fr auto;
     gap: 20px;

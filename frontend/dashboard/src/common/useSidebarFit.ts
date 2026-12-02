@@ -14,7 +14,11 @@ export function useSidebarFit(open: boolean) {
         sidebar.getBoundingClientRect().top +
         sidebar.scrollTop;
       const desktop = matchMedia('(min-width: 761px)').matches;
-      sidebar.dataset.contentFits = String(desktop && bottom <= sidebar.clientHeight + 1);
+      const fits = desktop && bottom <= sidebar.clientHeight + 1;
+      sidebar.dataset.contentFits = String(fits);
+      if (fits && sidebar.scrollTop !== 0) {
+        sidebar.scrollTop = 0;
+      }
     };
     const schedule = () => {
       cancelAnimationFrame(frame);
@@ -26,6 +30,8 @@ export function useSidebarFit(open: boolean) {
     observer.observe(help);
     const nav = sidebar.querySelector('nav');
     if (nav) observer.observe(nav);
+    const pulseSlot = sidebar.querySelector('.pulse-slot');
+    if (pulseSlot) observer.observe(pulseSlot);
     window.addEventListener('resize', schedule);
     schedule();
     return () => {

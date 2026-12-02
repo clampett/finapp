@@ -141,6 +141,7 @@
 @media (max-width: 760px) {
   .pulse-slot {
     flex: none;
-    height: 248px;
+    height: 212px;
+    min-height: 212px;
   }
 }

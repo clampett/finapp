@@ -76,7 +76,8 @@ export function PulseWidget({
     motion.setIndex(Math.max(0, Math.min(cards.length - 1, motion.index + delta)));
   }
   function ask() {
-    // Held the requested slide during inference without changing the user's explicit playback preference.
+    // Hold the requested AI slide in place during inference and while reading the result.
+    motion.setPaused(true);
     motion.setIndex(cards.length - 1);
     void ai.suggest();
   }
@@ -148,6 +149,12 @@ export function PulseWidget({
         tabIndex={0}
         role="group"
         aria-label="Insight slides. Use left and right arrow keys."
+        onPointerEnter={() => motion.hover(true)}
+        onPointerLeave={() => motion.hover(false)}
+        onFocusCapture={() => motion.focused(true)}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) motion.focused(false);
+        }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
             e.preventDefault();

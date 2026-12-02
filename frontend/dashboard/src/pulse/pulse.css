@@ -4,6 +4,7 @@
 }
 /* Suppressed padding-only overflow; retained native scrolling whenever content extended below the viewport. */
 #workspace-sidebar[data-content-fits='true'] {
+  overflow-y: hidden;
   scrollbar-width: none;
 }
 #workspace-sidebar[data-content-fits='true']::-webkit-scrollbar {
@@ -38,7 +39,7 @@
 }
 @media (min-width: 761px) and (max-height: 1000px) {
   #workspace-sidebar {
-    padding: 18px 14px;
+    padding: 18px 14px 14px;
   }
   #workspace-sidebar .workspace-section-label {
     margin: 20px 14px 10px;
@@ -51,6 +52,11 @@
     flex-basis: 176px;
     height: 176px;
     min-height: 176px;
+  }
+}
+@media (min-width: 761px) and (max-height: 640px) {
+  #workspace-sidebar nav[aria-label='Main navigation'] button {
+    padding-block: 6px;
   }
 }
 .pulse-card {

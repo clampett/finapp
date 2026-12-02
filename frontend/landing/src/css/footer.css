@@ -1,9 +1,9 @@
 /* Separated the responsive footer from page-specific marketing styles. */
 .public-footer .footer-shell {
   width: 100%;
-  max-width: none;
+  max-width: var(--public-width, 80rem);
   margin-inline: auto;
-  padding: 32px clamp(20px, 3vw, 64px) 22px;
+  padding: 32px clamp(20px, 3vw, 32px) 22px;
 }
 .footer-top {
   display: grid;
@@ -76,9 +76,16 @@
 .footer-navigation {
   justify-self: end;
   display: grid;
-  grid-template-columns: repeat(2, minmax(120px, 1fr));
-  gap: clamp(20px, 3vw, 40px);
+  width: min(100%, 320px);
   max-width: 320px;
+  /* Removed empty track space while allowing columns to shrink instead of overflowing narrow widths. */
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  justify-content: end;
+  gap: clamp(20px, 3vw, 40px);
+}
+.footer-navigation > div:last-child {
+  /* Aligned Resources with its links, matching Product within the right-anchored group. */
+  text-align: left;
 }
 .footer-navigation a {
   color: var(--foreground);
@@ -91,7 +98,10 @@
 }
 .footer-utility {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: 20px;
+  row-gap: 6px;
   flex-shrink: 0;
   justify-self: end;
 }
@@ -131,22 +141,6 @@
 .footer-top > *,
 .footer-bottom > * {
   min-width: 0;
-}
-.footer-navigation {
-  width: min(100%, 320px);
-  /* Removed empty track space so the resource links reached the footer's right inset. */
-  grid-template-columns: max-content max-content;
-  justify-content: end;
-}
-.footer-navigation > div:last-child {
-  /* Aligned Resources with its links, matching Product within the right-anchored group. */
-  text-align: left;
-}
-.footer-utility {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  column-gap: 20px;
-  row-gap: 6px;
 }
 /* Kept all three groups on one balanced row until their content needed to stack. */
 @media (max-width: 900px) {

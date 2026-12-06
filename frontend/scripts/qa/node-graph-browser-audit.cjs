@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const assert = require('node:assert/strict');
+const { browserRuntime } = require('./browser-runtime.cjs');
 const frontend = path.resolve(__dirname, '../..');
 const root = path.join(frontend, 'build/dashboard');
 const out = path.join(frontend, 'build/qa');
@@ -295,19 +296,18 @@ let edge, ws;
       pending.set(n, { resolve, reject });
       ws.send(JSON.stringify({ id: n, method, params }));
     });
-  const evaluate = async (expression) => {
-    const r = await call('Runtime.evaluate', {
-      expression,
-      returnByValue: true,
-      awaitPromise: true,
-    });
-    if (r.exceptionDetails)
-      throw Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
-    return r.result.value;
-  };
+  const { evaluate, invoke, test } = browserRuntime(call);
+  const aria = async (label) =>
+    invoke((label) => {
+      const button = [...document.querySelectorAll('[aria-label]')].find(
+        (el) => el.getAttribute('aria-label') === label,
+      );
+      if (!button) throw Error('Control not found: ' + label);
+      button.click();
+    }, label);
   const wait = async (expression) => {
     for (let i = 0; i < 120; i++) {
-      if (await evaluate(`Boolean(${expression})`)) return;
+      if (await test(expression)) return;
       await sleep(100);
     }
     throw Error(
@@ -320,9 +320,14 @@ let edge, ws;
     );
   };
   const click = async (text) => {
-    const clicked = await evaluate(
-      `(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim().includes(${JSON.stringify(text)}));if(!b)throw Error('Button not found: '+${JSON.stringify(text)});b.click();return true;})()`,
-    );
+    const clicked = await invoke((text) => {
+      const b = [...document.querySelectorAll('button')].find((b) =>
+        b.textContent.trim().includes(text),
+      );
+      if (!b) throw Error('Button not found: ' + text);
+      b.click();
+      return true;
+    }, text);
     assert(clicked);
   };
   const shot = async (name) => {
@@ -330,6 +335,11 @@ let edge, ws;
     const r = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
     fs.writeFileSync(path.join(out, name + '.png'), Buffer.from(r.data, 'base64'));
   };
+  const argumentProbe = '\";globalThis.__qaInjected=true;//\n` ${neverExecute} \u2028 \u2029';
+  assert.deepEqual(
+    await invoke((value) => ({ value, injected: Boolean(globalThis.__qaInjected) }), argumentProbe),
+    { value: argumentProbe, injected: false },
+  );
   const exportFolder = fs.mkdtempSync(path.join(out, 'csv-exports-'));
   const checkedCsvModels = new Set();
   await call('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: exportFolder });
@@ -372,9 +382,14 @@ let edge, ws;
     const exportReady = `(()=>{const b=[...document.querySelectorAll('[role=dialog] button')].find(b=>b.textContent.includes('Export results CSV'));return b && !b.disabled;})()`;
     await wait(exportReady);
     const changeTarget = async (value) =>
-      evaluate(
-        `(()=>{const l=[...document.querySelectorAll('[role=dialog] label')].find(l=>l.textContent.includes('Net-worth target'));const e=l.querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,${value});e.dispatchEvent(new Event('input',{bubbles:true}));})()`,
-      );
+      invoke((value) => {
+        const l = [...document.querySelectorAll('[role=dialog] label')].find((l) =>
+          l.textContent.includes('Net-worth target'),
+        );
+        const e = l.querySelector('input');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, value);
+        e.dispatchEvent(new Event('input', { bubbles: true }));
+      }, value);
     simulationResponseDelay = 1200;
     await changeTarget(123456);
     assert(!(await evaluate(exportReady)), 'Old result remained exportable during debounce');
@@ -431,8 +446,9 @@ let edge, ws;
       edges: [],
       assumptions: { incomeBasis: 'net', taxRate: 0, incomeGrowth: 0, expenseGrowth: 0 },
     };
-    await evaluate(
-      `localStorage.setItem('finapp-scenario-v2:demo:2',${JSON.stringify(JSON.stringify(fixture))})`,
+    await invoke(
+      (fixture) => localStorage.setItem('finapp-scenario-v2:demo:2', JSON.stringify(fixture)),
+      fixture,
     );
     await call('Page.reload');
     await wait('document.querySelectorAll(".canvas-node").length===3');
@@ -506,9 +522,14 @@ let edge, ws;
 
     // Exercised editable minimums, live allocation totals and the original saved-result history flow.
     const setRange = async (value) =>
-      evaluate(
-        `(()=>{const e=document.querySelector('#allocation');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,String(${value}));e.dispatchEvent(new Event('input',{bubbles:true}));})()`,
-      );
+      invoke((value) => {
+        const e = document.querySelector('#allocation');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(
+          e,
+          String(value),
+        );
+        e.dispatchEvent(new Event('input', { bubbles: true }));
+      }, value);
     const payment = () =>
       evaluate(
         `(()=>{const label=[...document.querySelectorAll('[role="dialog"] small')].find(e=>e.textContent==='Total loan payment /mo');return label?.parentElement.querySelector('b').textContent;})()`,
@@ -576,8 +597,9 @@ let edge, ws;
           ? { ...n, amountOrBalance: 200 }
           : n,
     );
-    await evaluate(
-      `localStorage.setItem('finapp-scenario-v2:demo:2',${JSON.stringify(JSON.stringify(fixture))})`,
+    await invoke(
+      (fixture) => localStorage.setItem('finapp-scenario-v2:demo:2', JSON.stringify(fixture)),
+      fixture,
     );
     await call('Page.reload');
     await wait('document.querySelectorAll(".canvas-node").length===3');
@@ -638,7 +660,7 @@ let edge, ws;
   await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' });
   assert.equal(await draft(), beforeName);
   for (const tool of ['Select and move nodes', 'Pan canvas', 'Box select nodes', 'Connect nodes']) {
-    await evaluate(`document.querySelector('[aria-label=${JSON.stringify(tool)}]').click()`);
+    await aria(tool);
     await evaluate('document.querySelector(".financial-canvas").scrollIntoView({block:"center"})');
     await sleep(80);
     const zoomBefore = await evaluate('document.querySelector(".financial-canvas").__zoom.k');
@@ -932,9 +954,11 @@ let edge, ws;
     `[...document.querySelectorAll('.canvas-node.is-selected')].filter(n=>n.__data__.nodeType==='INCOME').map(n=>n.__data__.id)`,
   );
   const clickNode = async (id, modifiers = 0, count = 1) => {
-    const pt = await evaluate(
-      `(()=>{const n=[...document.querySelectorAll('.canvas-node')].find(n=>n.__data__.id===${JSON.stringify(id)});const b=n.getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2};})()`,
-    );
+    const pt = await invoke((id) => {
+      const n = [...document.querySelectorAll('.canvas-node')].find((n) => n.__data__.id === id);
+      const b = n.getBoundingClientRect();
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    }, id);
     await call('Input.dispatchMouseEvent', { type: 'mouseMoved', ...pt });
     await call('Input.dispatchMouseEvent', {
       type: 'mousePressed',
@@ -1050,9 +1074,11 @@ let edge, ws;
   const run = async (type, where, expected) => {
     const requests = simulationInputs.length;
     if (where === 'top') {
-      await evaluate(
-        `(()=>{const s=document.querySelector('[aria-label="Simulation model"]');s.value=${JSON.stringify(type)};s.dispatchEvent(new Event('change',{bubbles:true}));})()`,
-      );
+      await invoke((type) => {
+        const s = document.querySelector('[aria-label="Simulation model"]');
+        s.value = type;
+        s.dispatchEvent(new Event('change', { bubbles: true }));
+      }, type);
       await click('Simulate selection');
     } else if (where === 'canvas-direct') {
       await evaluate(`document.querySelector('[aria-label="Run selected simulation"]').click()`);
@@ -1060,8 +1086,19 @@ let edge, ws;
       const label = { monte_carlo: 'Monte Carlo', markov: 'Markov regimes', debt: 'Debt payoff' }[
         type
       ];
-      await evaluate(
-        `(()=>{if(${JSON.stringify(where)}==='canvas')document.querySelector('[aria-label="Choose canvas simulation model"]').click();const root=document.querySelector(${JSON.stringify(where === 'canvas' ? '[aria-label="Canvas simulation models"]' : '[aria-label="Simulate canvas selection"]')});[...root.querySelectorAll('button')].find(b=>b.textContent.includes(${JSON.stringify(label)})).click();})()`,
+      await invoke(
+        (where, label) => {
+          if (where === 'canvas')
+            document.querySelector('[aria-label="Choose canvas simulation model"]').click();
+          const root = document.querySelector(
+            where === 'canvas'
+              ? '[aria-label="Canvas simulation models"]'
+              : '[aria-label="Simulate canvas selection"]',
+          );
+          [...root.querySelectorAll('button')].find((b) => b.textContent.includes(label)).click();
+        },
+        where,
+        label,
       );
     }
     await wait(`document.querySelector('[aria-label="Close simulation"]')`);
@@ -1338,11 +1375,25 @@ let edge, ws;
   acceptDialog = true;
   await click('Clear workspace');
   await wait('document.querySelectorAll(".canvas-node").length===0');
-  const aria = async (label) =>
-    evaluate(`document.querySelector('[aria-label=${JSON.stringify(label)}]').click()`);
   const field = async (label, value, root = '[data-editor-panel]') => {
-    await evaluate(
-      `(()=>{const root=document.querySelector(${JSON.stringify(root)});const label=[...root.querySelectorAll('label')].find(l=>l.textContent.trim().startsWith(${JSON.stringify(label)}));if(!label)throw Error('No field '+${JSON.stringify(label)});const el=label.querySelector('input,select');const proto=el.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,${JSON.stringify(String(value))});el.dispatchEvent(new Event(el.tagName==='SELECT'?'change':'input',{bubbles:true}));})()`,
+    await invoke(
+      (root, label, value) => {
+        const scope = document.querySelector(root);
+        const field = [...scope.querySelectorAll('label')].find((l) =>
+          l.textContent.trim().startsWith(label),
+        );
+        if (!field) throw Error('No field ' + label);
+        const el = field.querySelector('input,select');
+        const proto =
+          el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+        Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, String(value));
+        el.dispatchEvent(
+          new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }),
+        );
+      },
+      root,
+      label,
+      value,
     );
     await sleep(60);
   };
@@ -1373,8 +1424,11 @@ let edge, ws;
   await evaluate('document.querySelector(".financial-canvas").scrollIntoView({block:"center"})');
   await sleep(150);
   const cardText = async (id) =>
-    evaluate(
-      `[...document.querySelectorAll('.canvas-node')].find(n=>n.__data__.id===${JSON.stringify(id)}).textContent`,
+    invoke(
+      (id) =>
+        [...document.querySelectorAll('.canvas-node')].find((n) => n.__data__.id === id)
+          .textContent,
+      id,
     );
   assert((await cardText(weeklyId)).includes('$4,333'), 'Weekly amount was mislabeled as monthly');
   await aria('Select and move nodes');
@@ -1593,8 +1647,9 @@ let edge, ws;
     'Keep my unsaved draft',
   );
   await aria('Close node editor');
-  await evaluate(
-    `localStorage.setItem('finapp-scenario-v2:demo:2',${JSON.stringify(smallWorkspace)})`,
+  await invoke(
+    (workspace) => localStorage.setItem('finapp-scenario-v2:demo:2', workspace),
+    smallWorkspace,
   );
   await call('Page.reload');
   await wait('document.querySelectorAll(".canvas-node").length===3');

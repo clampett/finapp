@@ -117,3 +117,19 @@ node frontend/scripts/qa/node-graph-browser-audit.cjs --fullscreen-fallback --ma
 ```
 
 This was a functional/model audit of Node Graph, with synthetic market-history fixtures for deterministic browser tests. It does not certify live market-provider availability, concurrent production load or native Safari behavior. The broader app security review remains a separate requested phase. Deployment must load the updated Python calculation code and run the existing V12 saved-debt migration through normal Java startup; no running user service or production database was modified by this audit.
+
+
+## Browser audit transport follow-up — December 6, 2026
+
+Addressed the supplied GitHub CodeQL improper-code-sanitization findings in the QA harness. Button labels, node IDs, model choices, field values, selectors and fixture data now travel in `Runtime.callFunctionOn` argument values. Function source comes from self-contained callbacks; input data is never interpolated into it. DOM polling evaluates unchanged static expressions and checks remote values without serializing DOM object graphs. Remote handles are released, and navigation acquires a fresh execution realm.
+
+Regression checks include quotes, JavaScript-like strings, backticks, newlines and Unicode separators. The real browser round-trip checks that the text stays data without executing its contents. Protocol tests cover argument separation, remote-handle cleanup, polling and error propagation. Full Node Graph browser audits passed in both Brave and Edge; dedicated debt-history and delayed-response checks passed in Brave. These tests use disposable browser profiles and do not open or modify the user's existing tabs.
+
+To run the harness in Brave on Windows:
+
+```powershell
+$env:AUDIT_BROWSER = 'C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe'
+node frontend/scripts/qa/node-graph-browser-audit.cjs
+```
+
+`AUDIT_BROWSER` accepts other Chromium browser executables, including Chrome and Edge. This CDP-based automation is separate from the app's browser support. Firefox and Safari require their own native-browser test coverage. GitHub's hosted CodeQL scan must rerun on the updated commit to confirm the remote alerts close; no local CodeQL CLI was available for this follow-up.

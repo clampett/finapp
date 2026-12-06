@@ -30,21 +30,28 @@ export function BudgetControls({
         </strong>
       </summary>
       <div className="px-4.5 pt-0.5 pb-4.25">
-        <div className="grid grid-cols-2 gap-3 my-3">
-          <label className="flex flex-col gap-2 text-(--ui-text-a7b7cc) text-[11px]">
-            Income entered as
+        {/* Aligned both control rows through shared label tracks when either label wrapped. */}
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2 my-3">
+          <label className="grid row-span-2 grid-rows-subgrid min-w-0 text-(--ui-text-a7b7cc) text-[11px]">
+            <span>Income entered as</span>
             <select
-              className="w-full min-w-0 text-xs border border-border rounded-lg bg-(--ui-surface-101722) text-(--ui-text-edf2fa) px-2.75 py-2.5 cursor-pointer"
+              className="h-10 w-full min-w-0 text-xs border border-border rounded-lg bg-(--ui-surface-101722) text-(--ui-text-edf2fa) px-2.75 py-2.5 cursor-pointer"
               value={settings.incomeBasis}
+              title={
+                settings.incomeBasis === 'gross'
+                  ? 'Gross pay, before tax'
+                  : 'Take-home pay, already taxed'
+              }
               onChange={(e) => change({ incomeBasis: e.target.value as 'gross' | 'net' })}
             >
-              <option value="gross">Gross pay · before tax</option>
-              <option value="net">Take-home · already taxed</option>
+              <option value="gross">Gross pay</option>
+              <option value="net">Take-home pay</option>
             </select>
           </label>
-          <label className="flex flex-col gap-2 text-(--ui-text-a7b7cc) text-[11px]">
-            Estimated effective tax (%)
+          <label className="grid row-span-2 grid-rows-subgrid min-w-0 text-(--ui-text-a7b7cc) text-[11px]">
+            <span>Estimated effective tax (%)</span>
             <NumberField
+              className="h-10 w-full text-xs"
               type="number"
               min={0}
               max={60}
@@ -75,7 +82,7 @@ export function BudgetControls({
             </dd>
           </div>
           <div className="flex justify-between gap-3 py-2 text-(--ui-text-98aac1)">
-            <dt>Loan payments</dt>
+            <dt>Minimum loan payments</dt>
             <dd className="tabular-nums text-(--ui-text-e1eaf4) m-0">
               −{dollars(budget.payments)}
             </dd>
@@ -108,8 +115,9 @@ export function BudgetControls({
           </div>
         </dl>
         <p className="text-[11px] leading-[1.7] text-(--ui-text-8da3ba) m-0">
-          The tax rate is an editable estimate, not a tax-bracket calculation. Only entered expenses
-          are included. Saving transfers move money; they are not living expenses.
+          Gross pay is before tax; take-home pay is already taxed. The tax rate is an editable
+          estimate, not a tax-bracket calculation. Only entered expenses are included. Saving
+          transfers move money; they are not living expenses.
         </p>
         {budget.overcommitted && (
           <p className="text-[11px] leading-[1.7] text-(--ui-text-ebc184) mt-2.5 m-0">

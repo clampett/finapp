@@ -1,5 +1,5 @@
 import type { GraphData, ScenarioAssumptions, SimulationType } from '../common/finance';
-import { dollars } from '../common/finance';
+import { dollars, debtPayment } from '../common/finance';
 import { NumberField } from '../common/NumberField';
 import { BudgetControls } from '../workspace/BudgetControls';
 
@@ -8,6 +8,7 @@ interface SimulationParametersProps {
   simulationType: SimulationType;
   settings: ScenarioAssumptions;
   onAssumptionsChange: (a: ScenarioAssumptions) => void;
+  onDebtMinimumChange?: (id: string, amount: number | undefined) => void;
   marketSource: 'historical' | 'manual';
   setMarketSource: (s: 'historical' | 'manual') => void;
   assetClass: string;
@@ -54,6 +55,7 @@ export function SimulationParameters({
   simulationType,
   settings,
   onAssumptionsChange,
+  onDebtMinimumChange,
   marketSource,
   setMarketSource,
   assetClass,
@@ -93,6 +95,46 @@ export function SimulationParameters({
       </div>
       <h3 className="text-sm font-semibold text-text mb-4 mt-0">Make it your scenario</h3>
       <BudgetControls graph={graphData} onChange={onAssumptionsChange} compact />
+      {simulationType === 'debt' && (
+        <details className="my-4 rounded-lg border border-border p-3">
+          <summary className="cursor-pointer text-xs font-medium">Edit minimum payments</summary>
+          <p className="text-xs text-muted leading-relaxed">
+            These are the selected loans’ required monthly payments, added together. The slider adds
+            extra surplus above them. Changes here update the loan nodes in your scenario.
+          </p>
+          {graphData.nodes
+            .filter((n) => n.nodeType === 'DEBT' && n.amountOrBalance > 0)
+            .map((node) => (
+              <label key={node.id} className="mt-3 flex flex-col gap-2 text-xs text-muted">
+                {node.name} — minimum / month ($)
+                <NumberField
+                  min={0}
+                  max={1e9}
+                  step={0.01}
+                  disabled={!onDebtMinimumChange}
+                  value={node.minPayment ?? ''}
+                  placeholder={String(debtPayment(node, graphData))}
+                  onChange={(event) => {
+                    const value =
+                      event.target.value === '' ? undefined : Number(event.target.value);
+                    if (
+                      value === undefined ||
+                      (Number.isFinite(value) && value >= 0 && value <= 1e9)
+                    ) {
+                      setLoading(true);
+                      setError('');
+                      onDebtMinimumChange?.(node.id, value);
+                    }
+                  }}
+                />
+                <small>
+                  Current minimum: {dollars(debtPayment(node, graphData))}. Leave blank to use
+                  payment routes or the default.
+                </small>
+              </label>
+            ))}
+        </details>
+      )}
       {simulationType !== 'debt' && (
         <section className="my-4.25 p-0 border-0">
           <label className="flex flex-col gap-2 text-[11px] text-(--ui-text-b9c5d9) mt-4.25">
@@ -237,7 +279,7 @@ export function SimulationParameters({
       {simulationType !== 'debt' && (
         <>
           <label className="flex flex-col gap-2 text-[11px] text-(--ui-text-b9c5d9) mt-4.25">
-            Net-worth target ($)
+            {inflation ? 'Net-worth target (today’s $)' : 'Net-worth target (future $)'}
             <NumberField
               type="number"
               min={0}
@@ -246,6 +288,9 @@ export function SimulationParameters({
               value={target}
               onChange={(e) => setTarget(Number(e.target.value))}
             />
+            <small className="text-muted">
+              Compared with ending net worth in the same dollar units as the chart.
+            </small>
           </label>
           <details className="my-5 border border-(--ui-border-2d3f55) rounded-lg">
             <summary className="text-[11px] p-3 text-(--ui-text-adbed0) cursor-pointer font-medium select-none">
@@ -341,6 +386,8 @@ export function SimulationParameters({
           {(['avalanche', 'snowball'] as const).map((s) => (
             <button
               key={s}
+              type="button"
+              aria-pressed={strategy === s}
               className={`text-left p-[10px_12px] rounded-[7px] border transition-colors cursor-pointer ${
                 strategy === s
                   ? 'border-(--ui-border-a78bfa) bg-(--ui-surface-2a2440)'
@@ -356,6 +403,81 @@ export function SimulationParameters({
               </small>
             </button>
           ))}
+          {/* Added an in-context repayment guide below the strategy controls without changing the simulation inputs. */}
+          <div className="mt-5 rounded-xl border border-border bg-surface p-4 text-[11px] leading-[1.8] text-muted space-y-4">
+            <div>
+              <span className="text-[9px] font-semibold tracking-widest text-mint">
+                YOUR REPAYMENT PLAN
+              </span>
+              <h4 className="mt-2 mb-0 text-sm font-semibold text-text">
+                From minimums to your last payment
+              </h4>
+            </div>
+            <p className="m-0">
+              Every selected loan starts with its own balance, annual interest rate and monthly
+              minimum. The minimums are added together to form your starting payment commitment.
+              Open “Edit minimum payments” to review each amount. An entered override takes
+              precedence over payment connections; without either, the model uses 2% of the starting
+              loan balance as its default minimum.
+            </p>
+            <div>
+              <h5 className="mt-0 mb-1 text-[11px] font-semibold text-text">
+                What the slider changes
+              </h5>
+              <p className="m-0">
+                Extra surplus is the money left after your selected tax estimate, living costs and
+                minimum payments. The slider directs a share of that remainder toward debt. For
+                example, $400 in minimums plus 50% of a $200 surplus gives a $500 monthly payment
+                budget. At 0%, no extra surplus is added. At 100%, all of that surplus is directed
+                toward repayment. The comparison caps payments at what your monthly cash flow can
+                afford; it does not sell your investments or spend existing cash balances to
+                increase this budget.
+              </p>
+            </div>
+            <div>
+              <h5 className="mt-0 mb-1 text-[11px] font-semibold text-text">
+                Two priorities, the same budget
+              </h5>
+              <p className="m-0">
+                Both strategies first cover affordable minimum payments. Avalanche sends the
+                remaining money to the highest APR; Snowball sends it to the smallest remaining
+                balance. When a loan is cleared, its payment stays in the budget and rolls into the
+                other loans. This is why the total can keep falling faster even after one colored
+                area disappears from the chart.
+              </p>
+            </div>
+            <div>
+              <h5 className="mt-0 mb-1 text-[11px] font-semibold text-text">
+                Reading the chart and totals
+              </h5>
+              <p className="m-0">
+                Each colored area represents a loan’s remaining balance, stacked to show total debt.
+                Interest is charged monthly before payments, using each loan’s APR divided by
+                twelve. The comparison cards show interest accrued and whether repayment finishes
+                within your chosen horizon. A balance still above zero at the final month means the
+                debt has not been cleared; the end of the chart is not a payoff date. If payments
+                cannot cover interest, a balance can grow.
+              </p>
+            </div>
+            <div>
+              <h5 className="mt-0 mb-1 text-[11px] font-semibold text-text">
+                When both strategies match
+              </h5>
+              <p className="m-0">
+                One loan leaves no competing priority. Results can also match when the smallest debt
+                already has the highest rate, or when the budget clears everything at once.
+                Switching strategies changes the displayed schedule immediately; it does not change
+                the payment budget. Compare interest as well as payoff time, since two plans can
+                finish in the same month and still accrue different interest.
+              </p>
+            </div>
+            <p className="m-0 border-t border-border pt-3">
+              This comparison uses only your selected active nodes and their internal connections.
+              Rates and the monthly payment budget stay fixed; new purchases, loan fees and future
+              rate changes are not modeled. Amounts are nominal dollars. Save the simulation to keep
+              this exact set of inputs and results in History before trying another plan.
+            </p>
+          </div>
         </div>
       )}
     </section>

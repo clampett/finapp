@@ -55,6 +55,8 @@ export interface SimulationResult {
   assumptions: string[];
   warnings?: string[];
   summary?: {
+    simulation_paths?: number;
+    target_sampling_interval?: [number, number];
     probability_positive: number;
     probability_target: number;
     target: number;

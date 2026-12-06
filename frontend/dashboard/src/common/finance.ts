@@ -78,6 +78,10 @@ export interface GraphNode {
   archived?: boolean;
   disabled?: boolean;
   position?: { x: number; y: number };
+  // Retained a chosen visual center and group label through imports, reloads, and Auto arrange.
+  layoutCenter?: boolean;
+  groupLabel?: string;
+  scenarioKind?: 'plan' | 'what-if';
   id: string;
   name: string;
   nodeType: NodeType;
@@ -141,6 +145,14 @@ export function expenseAmount(node: GraphNode, graph: GraphData, ignoreDisabled 
     (sum, edge) => sum + (edge.monthlyFixedFlow ?? (takeHome * (edge.percentageFlow ?? 0)) / 100),
     0,
   );
+}
+
+// Normalized recurring flows for monthly labels; preserved account and loan balances as point-in-time amounts.
+export function nodeDisplayAmount(node: GraphNode, graph: GraphData): number {
+  if (node.nodeType === 'INCOME')
+    return recurringToMonthlyAmount(node.amountOrBalance, node.frequency, node.intervalCount);
+  if (node.nodeType === 'EXPENSE') return expenseAmount(node, graph, true);
+  return node.amountOrBalance;
 }
 export interface ScenarioAssumptions {
   incomeBasis: 'gross' | 'net';
@@ -506,18 +518,17 @@ export function overviewBreakdown(
     netWorth: t.netWorth,
   };
 }
+export const graphLimits = { nodes: 200, edges: 500 };
 export function parseGraph(value: unknown): GraphData {
   // Treated imported JSON and server data as untrusted input before either was
   // passed to the canvas, financial summaries, or Python simulation payload.
   const data = value as GraphData;
-  if (
-    !data ||
-    !Array.isArray(data.nodes) ||
-    !Array.isArray(data.edges) ||
-    data.nodes.length > 200 ||
-    data.edges.length > 500
-  )
-    throw new Error('Use a FinApp JSON file with up to 200 accounts and 500 connections.');
+  if (!data || !Array.isArray(data.nodes) || !Array.isArray(data.edges))
+    throw new Error('Use a valid FinApp scenario with node and connection arrays.');
+  if (data.nodes.length > graphLimits.nodes || data.edges.length > graphLimits.edges)
+    throw new Error(
+      `This workspace exceeds the limit of ${graphLimits.nodes} nodes or ${graphLimits.edges} connections. Import fewer groups or replace the workspace.`,
+    );
   const number = (v: unknown, max: number, min = 0) => {
     const n = Number(v);
     if (!Number.isFinite(n) || n < min || n > max)
@@ -553,6 +564,13 @@ export function parseGraph(value: unknown): GraphData {
         : {}),
       ...(n.archived === true ? { archived: true } : {}),
       ...(n.disabled === true ? { disabled: true } : {}),
+      ...(n.layoutCenter === true ? { layoutCenter: true } : {}),
+      ...(n.scenarioKind === 'plan' || n.scenarioKind === 'what-if'
+        ? { scenarioKind: n.scenarioKind }
+        : {}),
+      ...(typeof n.groupLabel === 'string' && n.groupLabel.trim() && n.groupLabel.length <= 80
+        ? { groupLabel: n.groupLabel.trim() }
+        : {}),
       ...(n.position &&
       Number.isFinite(n.position.x) &&
       Number.isFinite(n.position.y) &&

@@ -82,10 +82,14 @@ public class SimulationRunService {
     public Detail save(long userId, Save request) {
         if (
             request == null ||
-            !("monte_carlo".equals(request.kind()) || "markov".equals(request.kind()))
+            !(
+                "monte_carlo".equals(request.kind()) ||
+                "markov".equals(request.kind()) ||
+                "debt".equals(request.kind())
+            )
         ) throw new ResponseStatusException(
             HttpStatus.BAD_REQUEST,
-            "Choose a completed Monte Carlo or Markov forecast."
+            "Choose a completed simulation."
         );
         String name = title(request.title());
         String inputs = encoded(request.inputs(), 262144),
@@ -93,6 +97,7 @@ public class SimulationRunService {
         JsonNode forecast = request.result(),
             input = request.inputs(),
             points = forecast.path(request.kind());
+        boolean debt = "debt".equals(request.kind());
         int years = input.path("years").asInt(0);
         if (
             !"success".equals(forecast.path("status").asText()) ||
@@ -102,14 +107,13 @@ public class SimulationRunService {
             !input.path("years").isIntegralNumber() ||
             years < 1 ||
             years > 50 ||
-            !points.isArray() ||
-            points.size() != years + 1
+            (!debt && (!points.isArray() || points.size() != years + 1))
         ) throw new ResponseStatusException(
             HttpStatus.BAD_REQUEST,
             "Save a complete forecast with matching inputs and yearly results."
         );
         // Validated every percentile row before it could become a durable or exportable snapshot.
-        for (int year = 0; year < points.size(); year++) {
+        for (int year = 0; !debt && year < points.size(); year++) {
             JsonNode point = points.get(year);
             double low = number(point, "p10"),
                 mid = number(point, "p50"),
@@ -135,7 +139,15 @@ public class SimulationRunService {
             "Your history holds 100 runs. Delete a saved run before adding another."
         );
         String id = UUID.randomUUID().toString();
-        JsonNode last = points.get(years);
+        // Stored deterministic remaining debt in the legacy summary columns; debt views never labeled these as wealth percentiles.
+        double remaining = debt ? validateDebt(forecast, input, years) : 0;
+        JsonNode last = debt
+            ? json
+                  .createObjectNode()
+                  .put("p10", remaining)
+                  .put("p50", remaining)
+                  .put("p90", remaining)
+            : points.get(years);
         db.update(
             "INSERT INTO simulation_run_snapshots (id,user_id,title,kind,years,p10,p50,p90,inputs_json,result_json) VALUES (?,?,?,?,?,?,?,?,?,?)",
             id,
@@ -150,6 +162,70 @@ public class SimulationRunService {
             result
         );
         return get(userId, id);
+    }
+
+    private double validateDebt(JsonNode result, JsonNode input, int years) {
+        String chosen = input.path("debt_strategy").asText();
+        JsonNode labels = result.path("debt_labels");
+        if (
+            !("avalanche".equals(chosen) || "snowball".equals(chosen)) ||
+            !labels.isObject() ||
+            labels.isEmpty() ||
+            labels.size() > 200
+        ) throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST,
+            "Choose a valid debt strategy and selected loans."
+        );
+        double selected = 0;
+        for (String strategy : new String[] { "avalanche", "snowball" }) {
+            JsonNode rows = result.path("debt").path(strategy),
+                summary = result.path("debt_summary").path(strategy);
+            if (
+                !rows.isArray() ||
+                rows.isEmpty() ||
+                rows.size() > years * 12 + 1 ||
+                !summary.path("paid_off").isBoolean()
+            ) throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Save complete monthly debt schedules."
+            );
+            for (int month = 0; month < rows.size(); month++) {
+                JsonNode row = rows.get(month);
+                if (
+                    number(row, "month") != month || number(row, "freed_cash_flow") < 0
+                ) throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Debt months are inconsistent."
+                );
+                var ids = labels.fieldNames();
+                while (ids.hasNext())
+                    if (number(row, ids.next()) < 0) throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Debt balances must be nonnegative."
+                    );
+            }
+            double total = 0;
+            var ids = labels.fieldNames();
+            while (ids.hasNext()) total += number(rows.get(rows.size() - 1), ids.next());
+            double remaining = number(summary, "remaining_balance");
+            boolean paid = summary.path("paid_off").asBoolean();
+            if (
+                remaining < 0 ||
+                number(summary, "monthly_budget") < 0 ||
+                number(summary, "total_interest") < 0 ||
+                Math.abs(total - remaining) > .01 * (labels.size() + 1) ||
+                (paid
+                    ? total >= .005 || number(summary, "months") != rows.size() - 1
+                    : !summary.path("months").isNull() ||
+                      rows.size() != years * 12 + 1 ||
+                      total <= 0)
+            ) throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Debt summary does not match its schedule."
+            );
+            if (strategy.equals(chosen)) selected = remaining;
+        }
+        return selected;
     }
 
     @Transactional(readOnly = true)

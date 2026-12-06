@@ -1,4 +1,5 @@
 export type CanvasIconName =
+  | 'mouse'
   | 'pan'
   | 'box'
   | 'undo'
@@ -18,8 +19,11 @@ export type CanvasIconName =
   | 'minus'
   | 'fit'
   | 'cursor'
+  | 'play'
   | 'close';
 const paths: Record<CanvasIconName, string> = {
+  mouse:
+    'M8 3h8a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM12 3v7M5 10h14M12 5v2',
   pan: 'M8 12V5a2 2 0 0 1 4 0v7M12 11V4a2 2 0 0 1 4 0v8M16 11V7a2 2 0 0 1 4 0v8c0 4-3 7-7 7h-1c-2 0-3-1-4-3l-4-6a2 2 0 0 1 3-2l1 1',
   box: 'M3 7V3h4M11 3h2M17 3h4v4M21 11v2M21 17v4h-4M13 21h-2M7 21H3v-4M3 13v-2',
   undo: 'M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12',
@@ -39,6 +43,7 @@ const paths: Record<CanvasIconName, string> = {
   minus: 'M5 12h14',
   fit: 'M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M8 8h8v8H8z',
   cursor: 'm5 3 14 10-7 1-3 7z',
+  play: 'm8 4 12 8-12 8z',
   close: 'm6 6 12 12M18 6 6 18',
 };
 export function CanvasIcon({ name }: { name: CanvasIconName }) {

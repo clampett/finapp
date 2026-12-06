@@ -9,7 +9,9 @@
     "dev": "npm run build && node express.js",
     "test": "node --test test/*/*.test.js",
     "format": "node scripts/format-source.mjs",
-    "format:check": "node scripts/format-source.mjs --check"
+    "format:check": "node scripts/format-source.mjs --check",
+    "test:node-graph:browser": "npm run build --prefix dashboard && node scripts/qa/node-graph-browser-audit.cjs",
+    "test:debt:browser": "npm run build --prefix dashboard && node scripts/qa/node-graph-browser-audit.cjs --debt-strategies"
   },
   "keywords": [],
   "type": "commonjs",

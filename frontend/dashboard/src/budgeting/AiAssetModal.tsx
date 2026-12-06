@@ -1,5 +1,6 @@
+import { downloadCsv, detailRows } from '../common/csv-export';
 import { useEffect, useRef, useState } from 'react';
-import { dollars, downloadJson } from '../common/finance';
+import { dollars } from '../common/finance';
 import { FeatureIcon } from '../common/FeatureIcon';
 import { NumberField } from '../common/NumberField';
 import { isAssetEstimate } from './asset-estimate';
@@ -196,20 +197,25 @@ export function AiAssetModal({ isOpen, onCancel, onSaveAsset }: AiAssetModalProp
               className={action}
               disabled={!valid}
               onClick={() =>
-                downloadJson(
-                  {
-                    ...estimate,
-                    amount: reviewed,
-                    source: reviewed === estimate.amount ? estimate.source : 'manual',
-                    verified: false,
-                    createdAt: new Date().toISOString(),
-                  },
-                  'finapp-asset-estimate.json',
+                downloadCsv(
+                  [
+                    ['FinApp asset estimate'],
+                    ['Amounts in USD; unverified reference estimate'],
+                    ['Field', 'Value'],
+                    ...detailRows({
+                      ...estimate,
+                      amount: reviewed,
+                      source: reviewed === estimate.amount ? estimate.source : 'manual',
+                      verified: false,
+                      createdAt: new Date().toISOString(),
+                    }),
+                  ],
+                  'finapp-asset-estimate.csv',
                 )
               }
             >
               <FeatureIcon name="download" />
-              Export estimate
+              Export estimate CSV
             </button>
             <button
               type="button"

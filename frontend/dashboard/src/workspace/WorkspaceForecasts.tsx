@@ -1,145 +1,115 @@
 import { lazy, Suspense } from 'react';
-import type { ComponentProps, Dispatch, SetStateAction } from 'react';
+import { createPortal } from 'react-dom';
+import type { ComponentProps } from 'react';
 import type { GraphData, SimulationType } from '../common/finance';
+import { canSimulateSelection, simulationModels } from './selection-forecast';
 
 // Deferred loading of the simulation interface until a forecast was opened.
 const SimulationModal = lazy(() =>
   import('../simulation/SimulationModal').then((module) => ({ default: module.SimulationModal })),
 );
 
-export type ForecastScope = 'all' | 'selected' | 'connected';
-
 export function WorkspaceForecastControls({
   live,
   simulationGraph,
-  scope,
-  setScope,
-  scopeIds,
-  setScopeIds,
   selectionIds,
-  setSimType,
+  onSelect,
+  onSimulate,
 }: {
   live: GraphData;
   simulationGraph: GraphData;
-  scope: ForecastScope;
-  setScope: (scope: ForecastScope) => void;
-  scopeIds: string[];
-  setScopeIds: Dispatch<SetStateAction<string[]>>;
   selectionIds: string[];
-  setSimType: (type: SimulationType) => void;
+  onSelect: (ids: string[]) => void;
+  onSimulate: (type: SimulationType) => void;
 }) {
-  // Kept forecast scope separate from canvas selection until it was explicitly copied.
+  const button =
+    'rounded-lg border border-border bg-raised px-4 py-2.5 text-xs font-medium text-text hover:bg-hover-bg cursor-pointer disabled:cursor-not-allowed disabled:opacity-40';
   return (
-    <div className="border border-(--ui-border-30384e) rounded-[11px] bg-linear-to-r from-(--ui-surface-1a1b2c) to-(--ui-surface-151b29) mt-3.75 p-[21px_22px] flex flex-col items-stretch gap-4.5">
-      <div>
-        <div className="text-[8px] text-(--ui-text-b5a4e3) mb-1.75 font-semibold tracking-wider">
-          LOOK AHEAD
+    <section
+      aria-label="Simulate canvas selection"
+      className="mt-4 space-y-4 rounded-xl border border-border bg-surface p-5"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="m-0 text-sm font-semibold text-text">Simulate your selection</h3>
+          <p className="mb-0 mt-2 text-xs leading-relaxed text-muted">
+            All three models use the same highlighted active nodes and only their internal
+            connections. Unselected income, bills, balances, holdings and ledger schedules are
+            excluded.
+          </p>
         </div>
-        <h3 className="text-sm font-semibold text-text m-0">
-          What could your next chapter look like?
-        </h3>
-        <p className="text-[11px] text-(--ui-text-8c9cb4) mt-1.25 mb-0">
-          Explore a range of outcomes from your current scenario.
+        <button className={button} disabled={!selectionIds.length} onClick={() => onSelect([])}>
+          Clear selection
+        </button>
+      </div>
+      <p role="status" className="m-0 text-sm font-medium text-mint">
+        {simulationGraph.nodes.length} of {live.nodes.filter((node) => !node.disabled).length}{' '}
+        active nodes selected · {simulationGraph.edges.length} internal connections
+      </p>
+      {!simulationGraph.nodes.length && (
+        <p className="m-0 text-xs text-muted">
+          Choose a group above, click nodes, or box-select an area to start. Selecting everything
+          includes every active selected group, including what-ifs.
         </p>
-      </div>
-      <section className="p-4 border border-(--ui-border-30465a) rounded-xl bg-(--ui-surface-101c29)">
-        <label className="flex items-center max-[650px]:items-stretch max-[650px]:flex-col gap-3.5 text-xs text-(--ui-text-b9c5d9)">
-          Simulation scope
-          <select
-            className="bg-(--ui-surface-182536) text-(--ui-text-e2edf9) p-2.5 border border-(--ui-border-3a516c) rounded-[7px] max-w-full text-xs"
-            value={scope}
-            onChange={(event) => setScope(event.target.value as typeof scope)}
-          >
-            <option value="all">All active nodes</option>
-            <option value="selected">Only selected nodes</option>
-            <option value="connected">Selected nodes and everything connected</option>
-          </select>
-        </label>
-        <strong className="block mt-3 text-xs text-(--ui-text-7de0bc) font-medium">
-          {simulationGraph.nodes.length} of {live.nodes.filter((n) => !n.disabled).length} active
-          nodes included
-        </strong>
-        {!!selectionIds.length && (
-          <button
-            className="mt-2.5 inline-flex items-center justify-center gap-1.75 whitespace-nowrap rounded-[7px] px-3 py-1.5 text-[11px] font-medium cursor-pointer bg-transparent text-(--ui-text-97a7c2) border border-(--ui-border-30465a) hover:bg-(--ui-surface-hover-1a2536) hover:text-text transition-colors"
-            onClick={() => {
-              setScope('selected');
-              setScopeIds(selectionIds);
-            }}
-          >
-            Use canvas selection for simulation
-          </button>
-        )}
-        {scope !== 'all' && (
-          <>
-            <p className="text-xs leading-[1.7] text-(--ui-text-99aec6) my-3">
-              Select one or several nodes below. Canvas selections are used for editing unless you
-              choose “Use canvas selection for simulation.” Only included income, expenses,
-              balances, and internal connections are modeled. An isolated account has no household
-              income or bills unless you include them.
-            </p>
-            <div className="flex flex-wrap gap-2 mt-3 max-h-55 overflow-auto">
-              {live.nodes.map((node) => (
-                <label
-                  key={node.id}
-                  className={`flex items-center gap-1.75 border border-(--ui-border-2a3f56) px-2.75 py-2 rounded-full text-xs bg-(--ui-surface-182738) text-text ${
-                    node.disabled ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer'
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    className="accent-brand w-3.5 h-3.5"
-                    checked={scopeIds.includes(node.id)}
-                    disabled={node.disabled}
-                    onChange={() =>
-                      setScopeIds((ids) =>
-                        ids.includes(node.id)
-                          ? ids.filter((id) => id !== node.id)
-                          : [...ids, node.id],
-                      )
-                    }
-                  />
-                  <span className={node.disabled ? 'line-through text-muted' : ''}>
-                    {node.name}
+      )}
+      {!!simulationGraph.nodes.length && (
+        <details className="rounded-lg border border-border p-3 text-xs text-text">
+          <summary className="cursor-pointer">
+            Review selected nodes ({simulationGraph.nodes.length})
+          </summary>
+          <ul className="mb-0 mt-3 max-h-48 space-y-1 overflow-auto pl-0 list-none">
+            {simulationGraph.nodes.map((node) => (
+              <li
+                key={node.id}
+                className="flex items-center justify-between gap-3 border-b border-border py-2 last:border-0"
+              >
+                <span>
+                  {node.name}{' '}
+                  <span className="text-muted">
+                    · {node.nodeType}
+                    {node.scenarioKind === 'what-if' ? ' · What-if' : ''}
                   </span>
-                  {node.disabled && <span className="text-[10px] text-coral">(off)</span>}
-                </label>
-              ))}
-            </div>
-          </>
-        )}
-      </section>
-      <div className="flex flex-wrap gap-2.5">
-        <button
-          className="inline-flex items-center justify-center gap-1.75 whitespace-nowrap rounded-[7px] px-3.5 py-2.25 text-[11px] font-medium min-h-8.5 cursor-pointer text-(--ui-text-d2c4ff) border border-(--ui-border-51496e) bg-(--ui-surface-30283f) hover:bg-(--ui-surface-hover-3d3350) transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
-          disabled={!simulationGraph.nodes.length}
-          onClick={() => setSimType('monte_carlo')}
-        >
-          Monte Carlo Simulation ↗
-        </button>
-        <button
-          className="inline-flex items-center justify-center gap-1.75 whitespace-nowrap rounded-[7px] px-3.5 py-2.25 text-[11px] font-medium min-h-8.5 cursor-pointer bg-(--ui-surface-20293a) text-text border border-(--ui-border-37445c) hover:bg-(--ui-surface-hover-28354c) transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
-          disabled={!simulationGraph.nodes.length}
-          onClick={() => setSimType('markov')}
-        >
-          Markov Regime Simulation ↗
-        </button>
-        <button
-          className="inline-flex items-center justify-center gap-1.75 whitespace-nowrap rounded-[7px] px-3.5 py-2.25 text-[11px] font-medium min-h-8.5 cursor-pointer bg-(--ui-surface-20293a) text-text border border-(--ui-border-37445c) hover:bg-(--ui-surface-hover-28354c) transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
-          disabled={
-            !simulationGraph.nodes.some((n) => n.nodeType === 'DEBT' && n.amountOrBalance > 0)
-          }
-          onClick={() => setSimType('debt')}
-        >
-          Debt payoff ↗
-        </button>
+                </span>
+                <button
+                  className="cursor-pointer rounded px-2 py-1 text-muted hover:bg-hover-bg hover:text-text"
+                  aria-label={`Remove ${node.name} from selection`}
+                  onClick={() => onSelect(selectionIds.filter((id) => id !== node.id))}
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <div className="flex flex-wrap gap-3">
+        {simulationModels.map((item) => (
+          <button
+            key={item.value}
+            className={button}
+            disabled={!canSimulateSelection(simulationGraph, item.value)}
+            onClick={() => onSimulate(item.value)}
+          >
+            {item.label} ↗
+          </button>
+        ))}
       </div>
-    </div>
+      {!!simulationGraph.nodes.length && !canSimulateSelection(simulationGraph, 'debt') && (
+        <p className="m-0 text-xs text-muted">
+          Debt payoff needs a selected debt node with an outstanding balance.
+        </p>
+      )}
+    </section>
   );
 }
 
 export function WorkspaceForecastModal(props: ComponentProps<typeof SimulationModal>) {
-  return (
+  // Mounted forecasts inside the fullscreen element so the browser's top layer could display them without leaving the graph.
+  const target =
+    document.fullscreenElement ??
+    document.querySelector('[data-canvas-expanded="true"]') ??
+    document.body;
+  return createPortal(
     <Suspense
       fallback={
         <div className="fixed inset-0 z-100 bg-(--ui-surface-04070dbd) backdrop-blur-md flex items-center justify-center p-[clamp(12px,3vw,40px)]">
@@ -150,6 +120,7 @@ export function WorkspaceForecastModal(props: ComponentProps<typeof SimulationMo
       }
     >
       <SimulationModal {...props} />
-    </Suspense>
+    </Suspense>,
+    target,
   );
 }

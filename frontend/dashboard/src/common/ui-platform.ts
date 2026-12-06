@@ -1,12 +1,15 @@
-import type { CanvasTool } from '../workspace/graph-workspace';
+export function canvasWheelAction(gestureActive: boolean): 'block' | 'zoom' {
+  // Unified wheel and trackpad zoom across tools; protected a route or selection being actively drawn.
+  return gestureActive ? 'block' : 'zoom';
+}
 
-export function canvasWheelAction(
-  tool: CanvasTool,
-  pinch: boolean,
-  gestureActive: boolean,
-): 'block' | 'pan' | 'zoom' {
-  if (tool === 'connect' || gestureActive) return 'block';
-  return tool === 'pan' && !pinch ? 'pan' : 'zoom';
+// Matched additive selection with Shift on every platform, Command on Mac, and Control on Windows/Linux.
+export function additiveSelection(event: {
+  shiftKey: boolean;
+  metaKey: boolean;
+  ctrlKey: boolean;
+}) {
+  return event.shiftKey || event.metaKey || event.ctrlKey;
 }
 
 export function platformShortcuts(platform: string) {

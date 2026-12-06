@@ -1,9 +1,10 @@
+import { validDebtSnapshot } from './debt-snapshot';
 import { API_BASE } from '../common/finance';
 import { notifyPulseUpdate, runPulseKey } from '../pulse/pulse-events';
 import { sessionHeaders } from '../common/session';
 import type { SimulationResult } from '../simulation/simulation-types';
 
-export type RunKind = 'monte_carlo' | 'markov';
+export type RunKind = 'monte_carlo' | 'markov' | 'debt';
 export interface RunSummary {
   id: string;
   title: string;
@@ -31,7 +32,7 @@ export interface RunOwner {
 }
 const key = (owner: RunOwner) => `finapp-simulation-history-v1:demo:${owner.userId}`;
 export const modelName = (kind: RunKind) =>
-  kind === 'monte_carlo' ? 'Monte Carlo' : 'Markov regime';
+  kind === 'debt' ? 'Debt payoff' : kind === 'monte_carlo' ? 'Monte Carlo' : 'Markov regime';
 
 export function validRun(value: unknown): value is SavedRun {
   if (!value || typeof value !== 'object') return false;
@@ -39,7 +40,7 @@ export function validRun(value: unknown): value is SavedRun {
     summary = run.summary;
   if (
     !summary ||
-    !['monte_carlo', 'markov'].includes(summary.kind) ||
+    !['monte_carlo', 'markov', 'debt'].includes(summary.kind) ||
     typeof summary.id !== 'string' ||
     typeof summary.title !== 'string' ||
     summary.title.length > 100 ||
@@ -49,6 +50,22 @@ export function validRun(value: unknown): value is SavedRun {
     run.result.status !== 'success'
   )
     return false;
+  if (summary.kind === 'debt') {
+    const strategy = run.inputs.debt_strategy === 'snowball' ? 'snowball' : 'avalanche';
+    const remaining = run.result.debt_summary?.[strategy]?.remaining_balance;
+    return (
+      Number.isInteger(summary.years) &&
+      summary.years >= 1 &&
+      summary.years <= 50 &&
+      run.inputs.years === summary.years &&
+      run.inputs.sim_type === 'debt' &&
+      JSON.stringify(run.inputs) === JSON.stringify(run.result.inputs) &&
+      validDebtSnapshot(run.result, summary.years) &&
+      summary.p10 === remaining &&
+      summary.p50 === remaining &&
+      summary.p90 === remaining
+    );
+  }
   const points = run.result[summary.kind];
   const last = Array.isArray(points) ? points.at(-1) : undefined;
   // Revalidated browser snapshots before exposing them to charts, comparisons, and exports.
@@ -141,9 +158,24 @@ export async function saveRun(
         kind,
         createdAt: new Date().toISOString(),
         years: forecast.inputs.years,
-        p10: forecast[kind]?.at(-1)?.p10,
-        p50: forecast[kind]?.at(-1)?.p50,
-        p90: forecast[kind]?.at(-1)?.p90,
+        p10:
+          kind === 'debt'
+            ? forecast.debt_summary?.[
+                forecast.inputs.debt_strategy === 'snowball' ? 'snowball' : 'avalanche'
+              ]?.remaining_balance
+            : forecast[kind]?.at(-1)?.p10,
+        p50:
+          kind === 'debt'
+            ? forecast.debt_summary?.[
+                forecast.inputs.debt_strategy === 'snowball' ? 'snowball' : 'avalanche'
+              ]?.remaining_balance
+            : forecast[kind]?.at(-1)?.p50,
+        p90:
+          kind === 'debt'
+            ? forecast.debt_summary?.[
+                forecast.inputs.debt_strategy === 'snowball' ? 'snowball' : 'avalanche'
+              ]?.remaining_balance
+            : forecast[kind]?.at(-1)?.p90,
       },
       inputs: forecast.inputs,
       result: forecast,

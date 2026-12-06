@@ -51,17 +51,19 @@ export function RunCard({
         {new Date(run.createdAt).toLocaleString()} · {run.years}-year horizon
       </p>
       <div className="history-run-value">
-        <span>Median ending net worth</span>
+        <span>{run.kind === 'debt' ? 'Remaining debt at end' : 'Median ending net worth'}</span>
         <strong>{dollars(run.p50)}</strong>
       </div>
-      <div className="history-run-range">
-        <span>
-          P10 <strong>{dollars(run.p10)}</strong>
-        </span>
-        <span>
-          P90 <strong>{dollars(run.p90)}</strong>
-        </span>
-      </div>
+      {run.kind !== 'debt' && (
+        <div className="history-run-range">
+          <span>
+            P10 <strong>{dollars(run.p10)}</strong>
+          </span>
+          <span>
+            P90 <strong>{dollars(run.p90)}</strong>
+          </span>
+        </div>
+      )}
       {confirming ? (
         <div className="history-delete-confirm">
           <span>Delete this saved run permanently?</span>

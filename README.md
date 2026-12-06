@@ -399,11 +399,15 @@ python -m pytest tests
 
 ## Project Documentation
 
-- [Code and Debugging Guide](docs/sprint-2/code-guide.md): File map, request flow, calculation responsibilities, and formatting commands.
-- [Current Implementation](docs/sprint-2/current-implementation.md): Scenario behavior, storage, authentication, and integration limits.
-- [Simulation Model](docs/sprint-2/simulation-model.md): Equations, assumptions, market data, and reference budgets.
+- [Code and Debugging Guide](docs/code-guide.md): File map, request flow, calculation responsibilities, and formatting commands.
+- [Current Implementation](docs/current-implementation.md): Scenario behavior, storage, authentication, and integration limits.
+- [Simulation Model](docs/simulation-model.md): Equations, assumptions, market data, and reference budgets.
+- [Node Graph Workspace](docs/node-workspace-and-csv.md): Canvas tools, selections, CSV imports, and scenario groups.
+- [Node Graph Audit](docs/node-graph-audit.md): Calculation checks, tested workflows, fixes, and deployment limits.
+- [Sample Showcase](docs/sample-showcase.md): Example scenarios and expected simulation outcomes.
+- [Spreadsheet Exports](docs/spreadsheet-exports.md): Export formats and scenario backup behavior.
 
-- [News and Simulation History](docs/sprint-2/news-and-simulation-history.md): Feed sources, persistence, API ownership, limits, and focused test commands.
+- [News and Simulation History](docs/news-and-simulation-history.md): Feed sources, persistence, API ownership, limits, and focused test commands.
 
 ### Personal asset balances
 

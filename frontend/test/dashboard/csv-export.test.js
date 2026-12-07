@@ -77,6 +77,11 @@ test('Scenario spreadsheet backups restored amounts, zero routes, purposes, layo
     JSON.parse(JSON.stringify(scenario.parseScenarioCsv(csv.csvText(scenario.scenarioCsv(graph))))),
     JSON.parse(JSON.stringify(graph)),
   );
+  assert.equal(
+    scenario.isScenarioCsv(reader.readCsv(csv.csvText(scenario.scenarioCsv(graph))).headers),
+    true,
+  );
+  assert.equal(scenario.isScenarioCsv(['Name', 'Type', 'Amount']), false);
   assert.throws(() => scenario.parseScenarioCsv('Name,Amount\nSalary,100'));
   assert.throws(() =>
     scenario.parseScenarioCsv(

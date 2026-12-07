@@ -617,9 +617,11 @@ export function Canvas({
     if (connecting) cards.call(connectorDrag<SVGGElement>());
     // Anchored the box in graph space so edge panning could extend selection beyond the current viewport.
     let boxAnchor = { x: 0, y: 0 };
+    let boxStartScreen = { x: 0, y: 0 };
     let boxPointer = { x: 0, y: 0 };
     let boxBase: string[] = [];
     let boxed: string[] = [];
+    let boxPending = false;
     let boxFrame = 0;
     let boxTime = 0;
     function drawBox() {
@@ -663,6 +665,7 @@ export function Canvas({
       boxFrame = requestAnimationFrame(advanceBox);
     }
     function cancelBox() {
+      boxPending = false;
       marqueeActive = false;
       hostElement.classList.remove('is-box-selecting');
       cancelAnimationFrame(boxFrame);
@@ -691,29 +694,37 @@ export function Canvas({
             !event.button &&
             !(
               event.target instanceof Element &&
-              event.target.closest('.canvas-node,.canvas-edge,.canvas-edge-label')
+              (event.target.closest('.node-port,.canvas-edge,.canvas-edge-label') ||
+                (!additiveSelection(event) && event.target.closest('.canvas-node.is-selected')))
             ),
         )
         .clickDistance(6)
         .on('start', (event) => {
+          // Deferred marquee activation past clickDistance so clicking an unselected node toggles it cleanly.
+          boxPending = true;
+          boxStartScreen = { x: event.x, y: event.y };
           boxPointer = { x: event.x, y: event.y };
           const anchor = transformRef.current.invert([event.x, event.y]);
           boxAnchor = { x: anchor[0], y: anchor[1] };
           boxBase = additiveSelection(event.sourceEvent) ? [...selectionIds] : [];
           boxed = [...boxBase];
-          marqueeActive = true;
-          hostElement.classList.add('is-box-selecting');
-          marquee.style('display', null);
-          drawBox();
-          boxTime = performance.now();
-          boxFrame = requestAnimationFrame(advanceBox);
         })
         .on('drag', (event) => {
-          if (!marqueeActive) return;
+          if (!boxPending && !marqueeActive) return;
+          if (!marqueeActive) {
+            if (Math.hypot(event.x - boxStartScreen.x, event.y - boxStartScreen.y) < 6) return;
+            boxPending = false;
+            marqueeActive = true;
+            hostElement.classList.add('is-box-selecting');
+            marquee.style('display', null);
+            boxTime = performance.now();
+            boxFrame = requestAnimationFrame(advanceBox);
+          }
           boxPointer = { x: event.x, y: event.y };
           drawBox();
         })
         .on('end', () => {
+          boxPending = false;
           if (!marqueeActive) return;
           drawBox();
           marqueeActive = false;
@@ -725,7 +736,7 @@ export function Canvas({
     );
     svg.on('click.selection', (event) => {
       if (
-        tool === 'select' &&
+        (tool === 'select' || tool === 'box') &&
         !event.defaultPrevented &&
         !additiveSelection(event) &&
         !(

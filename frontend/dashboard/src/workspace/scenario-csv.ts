@@ -80,9 +80,13 @@ export function scenarioCsv(graph: GraphData): CsvRows {
   ];
 }
 
+export function isScenarioCsv(headersToCheck: string[]): boolean {
+  return headersToCheck.join('|') === ['Record', ...headers].join('|');
+}
+
 export function parseScenarioCsv(text: string): GraphData {
   const table = readCsv(text);
-  if (table.headers.join('|') !== ['Record', ...headers].join('|'))
+  if (!isScenarioCsv(table.headers))
     throw new Error(
       'Choose a FinApp scenario CSV export. Use Import spreadsheet CSV for other spreadsheets.',
     );

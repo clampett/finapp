@@ -58,7 +58,24 @@ test('CSV rejected malformed, binary, oversized, ragged and duplicate-header fil
 test('Money parsing accepted explicit USD formats but never formulas or non-finite values', () => {
   assert.equal(reader.csvNumber('$1,250.50'), 1250.5);
   assert.equal(reader.csvNumber('(20.50)'), -20.5);
-  for (const raw of ['=SUM(1,2)', 'NaN', 'Infinity', '1e10', '10 dollars', '1,2', ''])
+  assert.equal(reader.csvNumber('($1,200.00)'), -1200);
+  assert.equal(reader.csvNumber('$(1,200.00)'), -1200);
+  assert.equal(reader.csvNumber('-$1,200.00'), -1200);
+  assert.equal(reader.csvNumber('$-1,200.00'), -1200);
+  for (const raw of [
+    '=SUM(1,2)',
+    'NaN',
+    'Infinity',
+    '1e10',
+    '10 dollars',
+    '1,2',
+    '(-100)',
+    '(-$100)',
+    '($-100)',
+    '$($100)',
+    '()',
+    '',
+  ])
     assert.equal(reader.csvNumber(raw), null);
 });
 test('Sample built twelve isolated scenario groups with correct balances, routes and a compact layout', () => {

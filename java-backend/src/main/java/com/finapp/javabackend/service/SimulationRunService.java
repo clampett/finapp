@@ -92,12 +92,12 @@ public class SimulationRunService {
             "Choose a completed simulation."
         );
         String name = title(request.title());
+        boolean debt = "debt".equals(request.kind());
         String inputs = encoded(request.inputs(), 262144),
-            result = encoded(request.result(), 524288);
+            result = encoded(request.result(), debt ? 8388608 : 524288);
         JsonNode forecast = request.result(),
             input = request.inputs(),
             points = forecast.path(request.kind());
-        boolean debt = "debt".equals(request.kind());
         int years = input.path("years").asInt(0);
         if (
             !"success".equals(forecast.path("status").asText()) ||

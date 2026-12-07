@@ -88,11 +88,17 @@ export function readCsv(text: string): CsvTable {
 }
 // Accepted explicit decimal money, not expressions, dates, non-finite values, or mixed currency formats.
 export function csvNumber(raw: string): number | null {
-  let text = raw
-    .trim()
-    .replace(/^\$\s*/, '')
-    .replace(/%$/, '');
-  if (/^\(.*\)$/.test(text)) text = '-' + text.slice(1, -1);
+  let text = raw.trim().replace(/%$/, '');
+  const hadOuterDollar = /^\$\s*/.test(text);
+  if (hadOuterDollar) text = text.replace(/^\$\s*/, '');
+  if (/^\(.*\)$/.test(text)) {
+    let inner = text.slice(1, -1).trim();
+    if (!hadOuterDollar) inner = inner.replace(/^\$\s*/, '');
+    if (!inner || /^-/.test(inner)) return null;
+    text = '-' + inner;
+  } else if (!hadOuterDollar) {
+    text = text.replace(/^-\s*\$\s*/, '-');
+  }
   if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(text)) text = text.replace(/,/g, '');
   if (!/^-?\d+(\.\d{1,4})?$/.test(text)) return null;
   const value = Number(text);

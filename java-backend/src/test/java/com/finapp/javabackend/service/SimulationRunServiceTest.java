@@ -53,6 +53,19 @@ class SimulationRunServiceTest {
             source.getConnection(),
             new ClassPathResource("db/migration/V12__Save_debt_payoff_runs.sql")
         );
+        String oldResultLimit = db.queryForObject(
+            "SELECT tc.CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc JOIN INFORMATION_SCHEMA.CHECK_CONSTRAINTS cc ON tc.CONSTRAINT_NAME=cc.CONSTRAINT_NAME WHERE tc.TABLE_NAME='SIMULATION_RUN_SNAPSHOTS' AND cc.CHECK_CLAUSE LIKE '%RESULT_JSON%'",
+            String.class
+        );
+        db.execute(
+            "ALTER TABLE simulation_run_snapshots RENAME CONSTRAINT " +
+                oldResultLimit +
+                " TO simulation_run_snapshots_result_json_check"
+        );
+        ScriptUtils.executeSqlScript(
+            source.getConnection(),
+            new ClassPathResource("db/migration/V13__Expand_saved_simulation_result_limit.sql")
+        );
         service = new SimulationRunService(db, mapper);
     }
 
@@ -192,5 +205,50 @@ class SimulationRunServiceTest {
             service.save(1, new Save("Broken debt", "debt", inputs, result))
         );
         assertEquals(1, service.list(1, 0, 12).total());
+    }
+
+    @Test
+    void savedMultiLoanFiftyYearDebtOver512KbWhileBoundingWealthRuns() throws Exception {
+        var inputs = mapper.readTree(
+            "{\"years\":50,\"sim_type\":\"debt\",\"debt_strategy\":\"avalanche\"}"
+        );
+        var result = mapper.createObjectNode();
+        result.put("status", "success").put("model_version", 3).set("inputs", inputs);
+        var labels = result.putObject("debt_labels");
+        for (int i = 0; i < 20; i++) labels.put(
+            String.format("00000000-0000-0000-0000-%012d", i),
+            "Loan " + i
+        );
+        var debt = result.putObject("debt");
+        var summaries = result.putObject("debt_summary");
+        for (String strategy : new String[] { "avalanche", "snowball" }) {
+            var rows = debt.putArray(strategy);
+            for (int month = 0; month <= 600; month++) {
+                var row = rows.addObject().put("month", month).put("freed_cash_flow", 0);
+                for (int i = 0; i < 20; i++) row.put(
+                    String.format("00000000-0000-0000-0000-%012d", i),
+                    month == 600 ? 0 : 1000
+                );
+            }
+            summaries
+                .putObject(strategy)
+                .put("paid_off", true)
+                .put("months", 600)
+                .put("remaining_balance", 0)
+                .put("total_interest", 500)
+                .put("monthly_budget", 400);
+        }
+        assertTrue(result.toString().length() > 524288);
+        var saved = service.save(1, new Save("Large debt schedule", "debt", inputs, result));
+        assertEquals("debt", saved.summary().kind());
+        assertEquals(50, saved.summary().years());
+
+        var wealth = request();
+        ((com.fasterxml.jackson.databind.node.ObjectNode) wealth.result()).put(
+            "padding",
+            "x".repeat(524288)
+        );
+        var tooLarge = assertThrows(ResponseStatusException.class, () -> service.save(1, wealth));
+        assertEquals(413, tooLarge.getStatusCode().value());
     }
 }

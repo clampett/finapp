@@ -204,14 +204,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let edge, ws;
 (async () => {
   const repo = path.resolve(__dirname, '../../..');
-  python = spawn(
+  const venvPython = path.join(
+    repo,
+    process.platform === 'win32'
+      ? 'python-backend/.venv/Scripts/python.exe'
+      : 'python-backend/.venv/bin/python',
+  );
+  const pythonBin =
     process.env.AUDIT_PYTHON ||
-      path.join(
-        repo,
-        process.platform === 'win32'
-          ? 'python-backend/.venv/Scripts/python.exe'
-          : 'python-backend/.venv/bin/python',
-      ),
+    (fs.existsSync(venvPython) ? venvPython : process.platform === 'win32' ? 'python' : 'python3');
+  python = spawn(
+    pythonBin,
     [path.join(__dirname, 'simulation-server.py')],
     {
       cwd: path.join(repo, 'python-backend'),
@@ -240,9 +243,34 @@ let edge, ws;
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const profile = fs.mkdtempSync(path.join(out, 'browser-profile-'));
+  const defaultBrowser = () => {
+    const candidates =
+      process.platform === 'win32'
+        ? [
+            'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+            'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+            'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+            'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe',
+          ]
+        : process.platform === 'darwin'
+          ? [
+              '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+              '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+              '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+            ]
+          : ['microsoft-edge', 'brave-browser', 'google-chrome', 'chromium', 'chromium-browser'];
+    if (process.platform === 'linux') {
+      const dirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
+      for (const name of candidates) {
+        const hit = dirs.map((dir) => path.join(dir, name)).find((file) => fs.existsSync(file));
+        if (hit) return hit;
+      }
+      return candidates[0];
+    }
+    return candidates.find((file) => fs.existsSync(file)) || candidates[0];
+  };
   edge = spawn(
-    process.env.AUDIT_BROWSER ||
-      'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    process.env.AUDIT_BROWSER || defaultBrowser(),
     [
       '--headless=new',
       '--disable-gpu',

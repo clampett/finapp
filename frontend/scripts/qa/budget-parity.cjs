@@ -1,5 +1,6 @@
 // Compared the browser's actual budget implementation with all three Python models on seeded scenarios.
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { spawnSync } = require('node:child_process');
@@ -116,8 +117,15 @@ for (let index = 0; index < 160; index++) {
     },
   });
 }
+const venvPython = path.join(
+  root,
+  process.platform === 'win32'
+    ? 'python-backend/.venv/Scripts/python.exe'
+    : 'python-backend/.venv/bin/python',
+);
 const python =
-  process.env.AUDIT_PYTHON || path.join(root, 'python-backend/.venv/Scripts/python.exe');
+  process.env.AUDIT_PYTHON ||
+  (fs.existsSync(venvPython) ? venvPython : process.platform === 'win32' ? 'python' : 'python3');
 const result = spawnSync(
   python,
   [

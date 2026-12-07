@@ -11,6 +11,7 @@ import { CsvLayoutPreview } from './CsvLayoutPreview';
 import { CsvFileControls } from './CsvFileControls';
 import { CsvImportPlan } from './CsvImportPlan';
 import { csvDestination, csvImportCapacity, type CsvDestination } from './csv-capacity';
+import { isScenarioCsv } from '../scenario-csv';
 const button =
   'rounded-lg border border-border px-3 py-2 text-sm hover:bg-hover-bg cursor-pointer disabled:opacity-40';
 export function CsvImport({
@@ -63,8 +64,12 @@ export function CsvImport({
       // Decoded strictly on this device; invalid UTF-8 and binary uploads never reached a server.
       const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
       if (request !== generation.current) return;
-      const next = readCsv(text),
-        columns = mapCsv(next.headers);
+      const next = readCsv(text);
+      if (isScenarioCsv(next.headers))
+        throw new Error(
+          'This is a FinApp scenario CSV backup. Use Import scenario in the canvas toolbar menu to restore it.',
+        );
+      const columns = mapCsv(next.headers);
       setTable(next);
       setMapping(columns);
       setTransactions(columns.date >= 0);

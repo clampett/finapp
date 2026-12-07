@@ -67,10 +67,12 @@ const row = (kind: string, value: Record<string, unknown>) => [
   ...fields.map((key) => value[key] as string | number | boolean | undefined),
 ];
 
+const scenarioHeaders = ['Record', ...headers];
+
 // Retained every node, route, layout and assumption in a tabular backup that the scenario importer could restore.
 export function scenarioCsv(graph: GraphData): CsvRows {
   return [
-    ['Record', ...headers],
+    scenarioHeaders,
     row('Format', { value: 'FinApp scenario CSV v1' }),
     ...graph.nodes.map((node) => row('Node', { ...node, ...node.position })),
     ...graph.edges.map((edge) => row('Connection', { ...edge })),
@@ -81,7 +83,10 @@ export function scenarioCsv(graph: GraphData): CsvRows {
 }
 
 export function isScenarioCsv(headersToCheck: string[]): boolean {
-  return headersToCheck.join('|') === ['Record', ...headers].join('|');
+  return (
+    headersToCheck.length === scenarioHeaders.length &&
+    scenarioHeaders.every((header, index) => headersToCheck[index] === header)
+  );
 }
 
 export function parseScenarioCsv(text: string): GraphData {

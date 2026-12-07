@@ -673,8 +673,8 @@ export function Canvas({
       cards.classed('is-selected', (node) => selectionIds.includes(node.id));
     }
     const cancelBoxKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && marqueeActive) {
-        event.preventDefault();
+      if (event.key === 'Escape' && (marqueeActive || boxPending)) {
+        if (marqueeActive) event.preventDefault();
         cancelBox();
       }
     };
@@ -712,7 +712,8 @@ export function Canvas({
         .on('drag', (event) => {
           if (!boxPending && !marqueeActive) return;
           if (!marqueeActive) {
-            if (Math.hypot(event.x - boxStartScreen.x, event.y - boxStartScreen.y) < 6) return;
+            // Matched d3-drag's strict > clickDistance threshold so a 6 px move never commits a box while letting click fire.
+            if (Math.hypot(event.x - boxStartScreen.x, event.y - boxStartScreen.y) <= 6) return;
             boxPending = false;
             marqueeActive = true;
             hostElement.classList.add('is-box-selecting');

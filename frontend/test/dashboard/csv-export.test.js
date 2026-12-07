@@ -82,6 +82,8 @@ test('Scenario spreadsheet backups restored amounts, zero routes, purposes, layo
     true,
   );
   assert.equal(scenario.isScenarioCsv(['Name', 'Type', 'Amount']), false);
+  const parsedHeaders = reader.readCsv(csv.csvText(scenario.scenarioCsv(graph))).headers;
+  assert.equal(scenario.isScenarioCsv([`${parsedHeaders[0]}|${parsedHeaders[1]}`, ...parsedHeaders.slice(2)]), false);
   assert.throws(() => scenario.parseScenarioCsv('Name,Amount\nSalary,100'));
   assert.throws(() =>
     scenario.parseScenarioCsv(

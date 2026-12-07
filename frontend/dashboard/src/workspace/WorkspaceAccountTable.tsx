@@ -1,4 +1,4 @@
-import { colors, debtPayment, expenseAmount, money, typeLabel } from '../common/finance';
+import { colors, debtPayment, nodeDisplayAmount, money, typeLabel } from '../common/finance';
 import type { GraphData, GraphNode, View } from '../common/finance';
 
 export function WorkspaceAccountTable({
@@ -89,11 +89,7 @@ export function WorkspaceAccountTable({
                 </td>
                 <td className="p-[13px_20px] border-t border-(--ui-border-263147)">
                   {money(
-                    n.nodeType === 'EXPENSE'
-                      ? expenseAmount(n, live, true)
-                      : n.nodeType === 'DEBT'
-                        ? debtPayment(n, live, true)
-                        : n.amountOrBalance,
+                    n.nodeType === 'DEBT' ? debtPayment(n, live, true) : nodeDisplayAmount(n, live),
                   )}
                   {view === 'cashflow' ? '/mo' : ''}
                 </td>

@@ -1,5 +1,7 @@
+import { DebtRunResult } from './DebtRunResult';
+import { downloadCsv, simulationCsv } from '../common/csv-export';
 import { useState } from 'react';
-import { dollars, downloadJson } from '../common/finance';
+import { dollars } from '../common/finance';
 import { FeatureIcon } from '../common/FeatureIcon';
 import { ForecastChart } from '../simulation/ForecastChart';
 import { modelName } from './run-store';
@@ -15,8 +17,8 @@ export function RunDetail({
   busy: boolean;
 }) {
   const [title, setTitle] = useState(run.summary.title);
-  const points = run.result[run.summary.kind] ?? [];
-  const real = Number(run.inputs.inflation_rate) > 0;
+  const points = run.summary.kind === 'debt' ? [] : (run.result[run.summary.kind] ?? []);
+  const real = run.summary.kind !== 'debt' && Number(run.inputs.inflation_rate) > 0;
   const nodes = Array.isArray(run.inputs.nodes)
     ? run.inputs.nodes.filter((node) => node && typeof node === 'object')
     : [];
@@ -34,56 +36,84 @@ export function RunDetail({
         </div>
         <button
           className="history-button"
-          onClick={() => downloadJson(run, `finapp-run-${run.summary.id}.json`)}
+          onClick={() =>
+            downloadCsv(
+              simulationCsv(
+                { ...run.result, inputs: run.inputs },
+                { title: run.summary.title, savedAt: run.summary.createdAt },
+              ),
+              `finapp-run-${run.summary.id}.csv`,
+            )
+          }
         >
           <FeatureIcon name="download" />
-          Export JSON
+          Export CSV
         </button>
       </div>
-      <div className="history-metrics">
-        {[
-          ['Downside · P10', run.summary.p10],
-          ['Median · P50', run.summary.p50],
-          ['Upper outcome · P90', run.summary.p90],
-        ].map(([label, value]) => (
-          <div key={String(label)}>
-            <span>{label}</span>
-            <strong>{dollars(Number(value))}</strong>
+      {run.summary.kind === 'debt' ? (
+        <DebtRunResult result={run.result} />
+      ) : (
+        <>
+          <div className="history-metrics">
+            {[
+              ['Downside · P10', run.summary.p10],
+              ['Median · P50', run.summary.p50],
+              ['Upper outcome · P90', run.summary.p90],
+            ].map(([label, value]) => (
+              <div key={String(label)}>
+                <span>{label}</span>
+                <strong>{dollars(Number(value))}</strong>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      <div className="history-chart">
-        <ForecastChart points={points} realDollars={real} />
-      </div>
-      <p className="history-explainer">
-        These are the original saved results, not a new forecast. The shaded band spans P10–P90;
-        more severe outcomes are possible. Editing today’s scenario does not change this run.
-      </p>
+          <div className="history-chart">
+            <ForecastChart points={points} realDollars={real} />
+          </div>
+          <p className="history-explainer">
+            These are the original saved results, not a new forecast. The shaded band spans P10–P90;
+            more severe outcomes are possible. Editing today’s scenario does not change this run.
+          </p>
+        </>
+      )}
       <details className="history-assumptions">
         <summary>View saved inputs and model context</summary>
         <div className="history-input-grid">
-          {[
-            ['Market source', run.inputs.market_source],
-            [
-              'Calibrated annual return',
-              run.result.market_data
-                ? `${(run.result.market_data.annual_return * 100).toFixed(2)}%`
-                : 'Manual inputs',
-            ],
-            [
-              'Calibrated volatility',
-              run.result.market_data
-                ? `${(run.result.market_data.annual_volatility * 100).toFixed(2)}%`
-                : 'Manual inputs',
-            ],
-            ['Return basis', run.inputs.historical_return_mode],
-            ['Requested annual return', `${(Number(run.inputs.annual_return) * 100).toFixed(2)}%`],
-            ['Requested volatility', `${(Number(run.inputs.annual_volatility) * 100).toFixed(2)}%`],
-            ['Annual fee', `${(Number(run.inputs.annual_fee) * 100).toFixed(2)}%`],
-            ['Inflation', `${(Number(run.inputs.inflation_rate) * 100).toFixed(2)}%`],
-            ['Target', dollars(Number(run.inputs.target))],
-            ['Included accounts', nodes.length],
-          ].map(([label, value]) => (
+          {(run.summary.kind === 'debt'
+            ? [
+                ['Saved strategy', run.inputs.debt_strategy],
+                ['Extra surplus allocation', `${run.inputs.investment_rate}%`],
+                ['Included accounts', nodes.length],
+                ['Dollar basis', 'Nominal USD'],
+              ]
+            : [
+                ['Market source', run.inputs.market_source],
+                [
+                  'Calibrated annual return',
+                  run.result.market_data
+                    ? `${(run.result.market_data.annual_return * 100).toFixed(2)}%`
+                    : 'Manual inputs',
+                ],
+                [
+                  'Calibrated volatility',
+                  run.result.market_data
+                    ? `${(run.result.market_data.annual_volatility * 100).toFixed(2)}%`
+                    : 'Manual inputs',
+                ],
+                ['Return basis', run.inputs.historical_return_mode],
+                [
+                  'Requested annual return',
+                  `${(Number(run.inputs.annual_return) * 100).toFixed(2)}%`,
+                ],
+                [
+                  'Requested volatility',
+                  `${(Number(run.inputs.annual_volatility) * 100).toFixed(2)}%`,
+                ],
+                ['Annual fee', `${(Number(run.inputs.annual_fee) * 100).toFixed(2)}%`],
+                ['Inflation', `${(Number(run.inputs.inflation_rate) * 100).toFixed(2)}%`],
+                ['Target', dollars(Number(run.inputs.target))],
+                ['Included accounts', nodes.length],
+              ]
+          ).map(([label, value]) => (
             <div key={String(label)}>
               <span>{String(label)}</span>
               <strong>{String(value ?? 'Not recorded')}</strong>

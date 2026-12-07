@@ -1,0 +1,63 @@
+/* Scoped neutral surfaces and blue actions to the scenario controls; preserved the app's other themes. */
+.scenario-workspace {
+  --scenario-surface: #151e29;
+  --scenario-control: #0f1722;
+  --scenario-hover: #243447;
+  --scenario-border: #5b6e86;
+  --scenario-text: #eef3f9;
+  --scenario-muted: #b3c2d5;
+  --scenario-accent: #87c5ff;
+  --scenario-accent-hover: #acd8ff;
+  --scenario-accent-text: #08243d;
+  color: var(--scenario-text);
+  background: var(--scenario-surface);
+  border-color: var(--scenario-border);
+}
+/* Matched the light controls to bright paper surfaces instead of carrying dark shading across themes. */
+:root[data-theme='light'] .scenario-workspace {
+  --scenario-surface: #ffffff;
+  --scenario-control: #f8fafc;
+  --scenario-hover: #e9eff7;
+  --scenario-border: #7c8ca2;
+  --scenario-text: #172638;
+  --scenario-muted: #4c6078;
+  --scenario-accent: #1760a0;
+  --scenario-accent-hover: #114d83;
+  --scenario-accent-text: #ffffff;
+}
+.scenario-workspace-description {
+  color: var(--scenario-muted);
+}
+.scenario-workspace-draft {
+  border-color: var(--scenario-border);
+  background: var(--scenario-control);
+}
+.scenario-workspace .scenario-workspace-danger {
+  color: var(--color-coral);
+}
+.scenario-workspace-button,
+.scenario-workspace-input {
+  color: var(--scenario-text);
+  background: var(--scenario-control);
+  border: 1px solid var(--scenario-border);
+}
+.scenario-workspace-input::placeholder {
+  color: var(--scenario-muted);
+  opacity: 1;
+}
+.scenario-workspace-button:not(:disabled):hover {
+  background: var(--scenario-hover);
+}
+.scenario-workspace-action {
+  color: var(--scenario-accent-text);
+  background: var(--scenario-accent);
+  border-color: var(--scenario-accent);
+}
+.scenario-workspace-action:not(:disabled):hover {
+  background: var(--scenario-accent-hover);
+}
+/* Kept keyboard focus visible with a blue outline independent of hover or selection. */
+.scenario-workspace :is(button, input, select):focus-visible {
+  outline: 2px solid var(--scenario-accent);
+  outline-offset: 3px;
+}

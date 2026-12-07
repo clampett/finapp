@@ -237,13 +237,14 @@ def run_simulation(payload: SimulationRequest):
             # Reported property separately from liquid reserves and market assets.
             "initial_personal_assets": sum(n.balance for n in payload.nodes if n.type == "ASSET"),
             "initial_debt": sum(d.balance for d in debts),
+            "external_debt_payments": recurring_debt_payment,
             "years": payload.years,
         },
         "assumptions": [
             "Personal assets follow their entered annual growth/depreciation rate, defaulting to 0%. They are not sold to cover shortfalls or charged portfolio fees.",
             f"Income basis: {payload.income_basis}; estimated effective tax {budget['effective_tax_rate']:.1%}. This is not a tax-bracket calculation.",
             f"Income grows {payload.income_growth:.1%} and living expenses grow {payload.expense_growth:.1%} annually; debt payments stay nominal until payoff.",
-            "Investments earn simulated returns. Checking and savings are pooled separately at their starting balance-weighted annual yields (equal account weights if initially empty). Loans accrue their own APR.",
+            "Investments earn simulated returns. Checking and savings are pooled separately at annual yields weighted by positive starting balances (equal account weights if no positive reserves). Overdrafts use shortfall borrowing APR; loans accrue their own APR.",
             f"Uninvested money stays in cash. Deficits use cash, investments, then borrowing at {payload.borrowing_apr:.1%} APR; later surplus repays that borrowing first.",
             "Wealth forecasts pay debt minimums; the debt tool compares allocating extra surplus.",
             "Debt overrides take precedence over fixed debt connections. Fixed savings/investment routes are funded first; percentage routes use the remaining after-bill surplus.",
@@ -289,7 +290,8 @@ def run_simulation(payload: SimulationRequest):
                 "months": rows[-1]["month"] if remaining < 0.005 else None,
                 "remaining_balance": round(remaining, 2),
                 "total_interest": round(interest, 2),
-                "monthly_budget": max(0, minimums + extra),
+                # Reported the actual modeled-loan budget, excluding payments reserved for unlinked external loans.
+                "monthly_budget": diagnostics["budget"],
             }
     else:
         # Delegated active wealth forecasts to the household engine, which kept
@@ -319,6 +321,7 @@ def run_simulation(payload: SimulationRequest):
             annual_fee=payload.annual_fee,
             borrowing_apr=payload.borrowing_apr,
             target=payload.target,
+            external_debt_payment=recurring_debt_payment,
             detailed=True,
         )
         result.update(details)
@@ -339,5 +342,9 @@ def run_simulation(payload: SimulationRequest):
     if any(d.balance > 0 and d.min_payment < d.balance * d.apr / 12 for d in debts):
         result["warnings"].append(
             "At least one loan payment does not cover its starting interest; that balance can grow."
+        )
+    if recurring_debt_payment:
+        result["assumptions"].append(
+            "Unlinked recurring debt payments are external cash outflows; their unknown loan balances are not included or paid down by this model."
         )
     return result

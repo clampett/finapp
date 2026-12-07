@@ -1,3 +1,5 @@
+import { DebtRunResult } from './DebtRunResult';
+import { RunDetail } from './RunDetail';
 import {
   CartesianGrid,
   Legend,
@@ -13,6 +15,26 @@ import type { SavedRun } from './run-store';
 
 export function RunComparison({ runs }: { runs: [SavedRun, SavedRun] }) {
   const [a, b] = runs;
+  if (runs.some((run) => run.summary.kind === 'debt'))
+    return (
+      <section className="history-detail">
+        <h2>Saved simulation comparison</h2>
+        <p className="history-explainer">
+          Debt balances and wealth forecasts use different measures. Review each saved result in its
+          own units.
+        </p>
+        {runs.map((run) => (
+          <div key={run.summary.id}>
+            <h3>{run.summary.title}</h3>
+            {run.summary.kind === 'debt' ? (
+              <DebtRunResult result={run.result} />
+            ) : (
+              <RunDetail run={run} onRename={() => {}} busy />
+            )}
+          </div>
+        ))}
+      </section>
+    );
   const compatible =
     a.summary.years === b.summary.years &&
     Number(a.inputs.inflation_rate) === Number(b.inputs.inflation_rate);
@@ -28,11 +50,13 @@ export function RunComparison({ runs }: { runs: [SavedRun, SavedRun] }) {
       </section>
     );
   // Aligned saved medians by forecast year without rerunning either model or changing its inputs.
-  const points = (a.result[a.summary.kind] ?? []).map((point, index) => ({
-    year: point.year,
-    a: point.p50,
-    b: b.result[b.summary.kind]?.[index]?.p50,
-  }));
+  const points = (a.result[a.summary.kind === 'monte_carlo' ? 'monte_carlo' : 'markov'] ?? []).map(
+    (point, index) => ({
+      year: point.year,
+      a: point.p50,
+      b: b.result[b.summary.kind === 'monte_carlo' ? 'monte_carlo' : 'markov']?.[index]?.p50,
+    }),
+  );
   const delta = b.summary.p50 - a.summary.p50;
   return (
     <section className="history-detail">

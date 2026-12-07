@@ -1,3 +1,4 @@
+import { downloadCsv, type CsvRows } from '../common/csv-export';
 import { memo } from 'react';
 import {
   Bar,
@@ -28,7 +29,7 @@ export const ForecastInsights = memo(function ForecastInsights({
   const csv = () => {
     // Exported raw numerical audit columns with explicit units so a chart's
     // purchasing-power values were not mistaken for nominal annual cash flows.
-    const rows = [
+    const rows: CsvRows = [
       [
         'year',
         `p10_${realDollars ? 'real' : 'nominal'}_usd`,
@@ -44,32 +45,33 @@ export const ForecastInsights = memo(function ForecastInsights({
     ];
     for (const point of points) {
       const flow = forecast.yearly_cashflow?.find((row) => row.year === point.year);
-      rows.push(
-        [
-          point.year,
-          point.p10,
-          point.p50,
-          point.p90,
-          point.reference,
-          flow?.income ?? 0,
-          flow?.taxes ?? 0,
-          flow?.expenses ?? 0,
-          flow?.debt_payments ?? 0,
-          flow?.debt_remaining ?? '',
-        ].map(String),
-      );
+      rows.push([
+        point.year,
+        point.p10,
+        point.p50,
+        point.p90,
+        point.reference,
+        flow?.income ?? 0,
+        flow?.taxes ?? 0,
+        flow?.expenses ?? 0,
+        flow?.debt_payments ?? 0,
+        flow?.debt_remaining ?? '',
+      ]);
     }
-    const url = URL.createObjectURL(
-      new Blob([rows.map((row) => row.join(',')).join('\n')], { type: 'text/csv' }),
-    );
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `finapp-${mode}-audit.csv`;
-    anchor.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadCsv(rows, `finapp-${mode}-audit.csv`);
   };
   return (
     <div>
+      {/* Reported Monte Carlo sampling uncertainty separately from real-world forecast uncertainty. */}
+      {summary?.target_sampling_interval && (
+        <p className="mb-4 rounded-lg border border-border bg-surface p-3 text-xs leading-relaxed text-muted">
+          Based on {summary.simulation_paths?.toLocaleString()} simulated paths. The target chance
+          has an approximate 95% sampling interval of{' '}
+          {(summary.target_sampling_interval[0] * 100).toFixed(1)}%–
+          {(summary.target_sampling_interval[1] * 100).toFixed(1)}% within this model. This measures
+          simulation sampling error only; market and assumption uncertainty can be much larger.
+        </p>
+      )}
       {summary && (
         <div className="grid grid-cols-3 gap-3 mb-4.75 max-[500px]:grid-cols-1">
           <article className="border border-(--ui-border-2e3b50) rounded-[10px] p-4.25 bg-(--ui-surface-131d2b)">

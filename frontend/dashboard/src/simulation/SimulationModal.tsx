@@ -1,3 +1,4 @@
+import { downloadCsv, simulationCsv } from '../common/csv-export';
 import type { SimulationDefaults } from './simulationPreferences';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -9,15 +10,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import {
-  API_BASE,
-  allocations,
-  assumptionsFor,
-  dollars,
-  downloadJson,
-  money,
-  totals,
-} from '../common/finance';
+import { API_BASE, allocations, assumptionsFor, dollars, money, totals } from '../common/finance';
 import type { GraphData, ScenarioAssumptions, SimulationType } from '../common/finance';
 import { ForecastChart } from './ForecastChart';
 import { ForecastInsights } from './ForecastInsights';
@@ -29,6 +22,8 @@ import type { RecurringTransactionItem } from '../budgeting/budgeting-bridge';
 import type { SimulationResult } from './simulation-types';
 import { titles, palette, quantiles, duration } from './simulation-types';
 import { SimulationParameters } from './SimulationParameters';
+import { DebtStrategyComparison } from './DebtStrategyComparison';
+import { debtComparison } from './debt-comparison';
 import { SimulationMarketData } from './SimulationMarketData';
 import { SimulationOutcomeTable } from './SimulationOutcomeTable';
 import { SaveRunControl } from '../history/SaveRunControl';
@@ -42,6 +37,7 @@ export function SimulationModal({
   onOpenCoach,
   onOpenHistory,
   onAssumptionsChange,
+  onDebtMinimumChange,
   scopeLabel,
   scope,
   portfolioValue = 0,
@@ -57,6 +53,7 @@ export function SimulationModal({
   onOpenCoach?: () => void;
   onOpenHistory?: () => void;
   onAssumptionsChange: (settings: ScenarioAssumptions) => void;
+  onDebtMinimumChange?: (id: string, amount: number | undefined) => void;
   scopeLabel?: string;
   scope?: 'all' | 'selected' | 'connected';
   portfolioValue?: number;
@@ -98,7 +95,7 @@ export function SimulationModal({
   );
 
   useEffect(() => {
-    if (recurringTransactions && recurringTransactions.length > 0) {
+    if (recurringTransactions !== undefined) {
       setRecurringList(recurringTransactions);
       return;
     }
@@ -173,7 +170,12 @@ export function SimulationModal({
     document.body.style.overflow = 'hidden';
     dialog.current?.focus();
     const keydown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') {
+        // Consumed dismissal before the expanded canvas could interpret the same key as an exit request.
+        event.preventDefault();
+        event.stopPropagation();
+        onClose();
+      }
       if (event.key === 'Tab') {
         const elements = Array.from(
           dialog.current?.querySelectorAll<HTMLElement>(
@@ -207,7 +209,12 @@ export function SimulationModal({
 
   useEffect(() => {
     const controller = new AbortController();
+    let cancelled = false;
     let timedOut = false;
+    // Invalidated the old result before the debounce, preventing stale saves and exports after any input change.
+    setLoading(true);
+    setError('');
+    setForecast(null);
     const timeout = setTimeout(() => {
       timedOut = true;
       controller.abort();
@@ -310,9 +317,9 @@ export function SimulationModal({
           !Array.isArray(simulationType === 'debt' ? data.debt?.avalanche : data[simulationType])
         )
           throw new Error('The simulation server returned an unexpected result.');
-        if (!controller.signal.aborted) setForecast(data);
+        if (!cancelled && !controller.signal.aborted) setForecast(data);
       } catch (err) {
-        if (!controller.signal.aborted || timedOut) {
+        if (!cancelled && (!controller.signal.aborted || timedOut)) {
           setError(
             timedOut
               ? 'The simulation took too long. Check the Python service and try again.'
@@ -323,10 +330,11 @@ export function SimulationModal({
         }
       } finally {
         clearTimeout(timeout);
-        if (!controller.signal.aborted || timedOut) setLoading(false);
+        if (!cancelled && (!controller.signal.aborted || timedOut)) setLoading(false);
       }
     }, 220);
     return () => {
+      cancelled = true;
       clearTimeout(timer);
       clearTimeout(timeout);
       controller.abort();
@@ -361,7 +369,15 @@ export function SimulationModal({
   const points = (simulationType === 'monte_carlo' ? forecast?.monte_carlo : forecast?.markov)?.map(
     (p) => ({ ...p, band: [p.p10, p.p90] }),
   );
+  // Reconciled the displayed debt payment with the slider while keeping contractual minimums distinct.
+  const debtTotal = Math.min(
+    Math.max(0, currentBudget.takeHome - currentBudget.expenses),
+    Math.max(0, currentBudget.payments + (Math.max(0, currentBudget.surplus) * rate) / 100),
+  );
+  const displayedPayments = simulationType === 'debt' ? debtTotal : currentBudget.payments;
+  const displayedRemainder = currentBudget.takeHome - currentBudget.expenses - displayedPayments;
   const debtRows = forecast?.debt?.[strategy] ?? [];
+  const debtMonths = forecast ? debtComparison(forecast).months : 1;
   const summary = forecast?.debt_summary?.[strategy];
   const labels = forecast?.debt_labels ?? {};
   const debtKeys = Object.keys(labels);
@@ -444,24 +460,28 @@ export function SimulationModal({
               </span>
               <i>−</i>
               <span>
-                <small>Loan payments</small>
-                <b>{dollars(currentBudget.payments)}</b>
+                <small>
+                  {simulationType === 'debt' ? 'Total loan payment /mo' : 'Minimum loan payments'}
+                </small>
+                <b>{dollars(displayedPayments)}</b>
+                {simulationType === 'debt' && (
+                  <small>
+                    {debtTotal < currentBudget.payments
+                      ? `${dollars(currentBudget.payments)} required minimums; only ${dollars(debtTotal)} affordable`
+                      : `${dollars(currentBudget.payments)} minimums + ${dollars(debtTotal - currentBudget.payments)} extra`}
+                  </small>
+                )}
               </span>
               <i>=</i>
               <span
-                className={currentBudget.surplus < 0 ? 'negative text-coral' : 'positive text-mint'}
+                className={displayedRemainder < 0 ? 'negative text-coral' : 'positive text-mint'}
               >
-                <small>Available after bills</small>
-                <b>{dollars(currentBudget.surplus)}</b>
+                <small>
+                  {simulationType === 'debt' ? 'Left after debt payments' : 'Available after bills'}
+                </small>
+                <b>{dollars(displayedRemainder)}</b>
               </span>
             </div>
-            <SaveRunControl
-              forecast={forecast}
-              kind={simulationType}
-              disabled={loading || Boolean(error)}
-              owner={{ userId: userId ?? 0, demo: Boolean(demo) }}
-              onOpenHistory={onOpenHistory}
-            />
             {onOpenCoach && simulationType !== 'debt' && (
               <button
                 type="button"
@@ -513,6 +533,13 @@ export function SimulationModal({
                 {inflation && simulationType !== 'debt' ? 'TODAY’S USD' : 'USD'}
               </span>
             </div>
+            {simulationType === 'debt' && forecast && (
+              <DebtStrategyComparison
+                result={forecast}
+                strategy={strategy}
+                onChange={setStrategy}
+              />
+            )}
             <div
               className="h-[clamp(400px,49vh,590px)] min-h-100 relative flex-none max-[800px]:min-h-107.5"
               aria-busy={loading}
@@ -562,6 +589,7 @@ export function SimulationModal({
                   ) : (
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart
+                        key={strategy}
                         data={debtRows}
                         margin={{ top: 20, right: 16, bottom: 8, left: 4 }}
                       >
@@ -572,6 +600,8 @@ export function SimulationModal({
                         />
                         <XAxis
                           dataKey="month"
+                          type="number"
+                          domain={[0, debtMonths]}
                           minTickGap={30}
                           tickFormatter={(v) => `${v} mo`}
                           tick={{ fill: 'var(--ui-paint-93a1b8)', fontSize: 11 }}
@@ -709,6 +739,7 @@ export function SimulationModal({
               simulationType={simulationType}
               settings={settings}
               onAssumptionsChange={onAssumptionsChange}
+              onDebtMinimumChange={onDebtMinimumChange}
               marketSource={marketSource}
               setMarketSource={setMarketSource}
               assetClass={assetClass}
@@ -755,18 +786,33 @@ export function SimulationModal({
             />
           </aside>
         </div>
-        <footer className="flex items-center justify-between gap-4 border-t border-(--ui-border-2c3448) shrink-0 p-[12px_24px] max-[760px]:p-[10px_15px] bg-(--ui-surface-111925)">
+        <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-(--ui-border-2c3448) shrink-0 p-[12px_24px] max-[760px]:p-[10px_15px] bg-(--ui-surface-111925)">
           <span className="text-[9px] text-(--ui-text-7d90ad) max-[760px]:text-[8px]">
             Educational scenario modeling ·{' '}
             {inflation && simulationType !== 'debt' ? 'Inflation adjusted' : 'Nominal dollars'}
           </span>
-          <button
-            className="inline-flex items-center justify-center gap-1.75 whitespace-nowrap rounded-[7px] px-3.5 py-2.25 text-[11px] font-medium min-h-8.5 cursor-pointer bg-(--ui-surface-20293a) text-text border border-(--ui-border-37445c) hover:bg-(--ui-surface-hover-28354c) transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
-            disabled={!forecast || loading || !!error}
-            onClick={() => downloadJson(forecast, `finapp-${simulationType}-${years}y.json`)}
-          >
-            Export results ↓
-          </button>
+          <div className="flex flex-wrap items-start justify-end gap-3">
+            <SaveRunControl
+              forecast={forecast}
+              kind={simulationType}
+              disabled={loading || Boolean(error)}
+              owner={{ userId: userId ?? 0, demo: Boolean(demo) }}
+              onOpenHistory={onOpenHistory}
+              strategy={strategy}
+            />
+            <button
+              className="inline-flex items-center justify-center gap-1.75 whitespace-nowrap rounded-[7px] px-3.5 py-2.25 text-[11px] font-medium min-h-8.5 cursor-pointer bg-(--ui-surface-20293a) text-text border border-(--ui-border-37445c) hover:bg-(--ui-surface-hover-28354c) transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+              disabled={!forecast || loading || !!error}
+              onClick={() =>
+                downloadCsv(
+                  simulationCsv(forecast as unknown as Record<string, unknown>),
+                  `finapp-${simulationType}-${years}y.csv`,
+                )
+              }
+            >
+              Export results CSV ↓
+            </button>
+          </div>
         </footer>
       </div>
     </div>

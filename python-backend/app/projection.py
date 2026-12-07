@@ -5,6 +5,7 @@ from app.debt_waterfall import minimum_payment_schedule
 from app.markov_sim import MarkovRegimeSimulator
 from app.cashflow import SavingPlan
 from app.market_model import assumed_model
+from app.simulation_statistics import target_sampling_interval
 
 
 def project_household(
@@ -27,6 +28,7 @@ def project_household(
     annual_fee=0.0,
     borrowing_apr=0.12,
     target=500000.0,
+    external_debt_payment=0.0,
     detailed=False,
 ):
     # Reserved the final array slot for a no-growth comparison, with the other
@@ -43,9 +45,10 @@ def project_household(
 
     def account_yield(kind):
         accounts = [n for n in nodes if n.type == kind]
-        balance = sum(n.balance for n in accounts)
+        # Weighted only spendable positive reserves; overdrafts were already charged separately as borrowing.
+        balance = sum(max(0.0, n.balance) for n in accounts)
         return (
-            sum(n.balance * n.apr / 100 for n in accounts) / balance
+            sum(max(0.0, n.balance) * n.apr / 100 for n in accounts) / balance
             if balance
             else sum(n.apr / 100 for n in accounts) / len(accounts) if accounts else 0
         )
@@ -134,7 +137,8 @@ def project_household(
         # Replaced the earlier rounded-balance reconstruction with exact payment
         # fields, preserving principal conservation and each loan's own payoff date.
         interest = debt_log[month]["interest"]
-        payment = debt_log[month]["payment"]
+        # Deducted unlinked ledger payments without pretending their unknown loan principal was in the balance sheet.
+        payment = debt_log[month]["payment"] + external_debt_payment
         elapsed_years = (month - 1) // 12
         gross = income * (1 + income_growth) ** elapsed_years
         living = expenses * (1 + expense_growth) ** elapsed_years
@@ -217,11 +221,16 @@ def project_household(
                 lower=float(boundaries[i]),
                 upper=float(boundaries[i + 1]),
                 count=int(count),
-                share=float(count / 1000),
+                # Derived shares from the actual stochastic sample, excluding the reference slot.
+                share=float(count / len(wealth[:-1])),
             )
             for i, count in enumerate(counts)
         ],
         summary=dict(
+            simulation_paths=len(wealth[:-1]),
+            target_sampling_interval=target_sampling_interval(
+                int(np.count_nonzero(wealth[:-1] >= target)), len(wealth[:-1])
+            ),
             probability_positive=float(np.mean(wealth[:-1] > 0)),
             probability_target=float(np.mean(wealth[:-1] >= target)),
             target=target,

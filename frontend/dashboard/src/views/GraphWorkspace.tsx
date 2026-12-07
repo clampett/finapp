@@ -1,8 +1,10 @@
+import { parseScenarioCsv } from '../workspace/scenario-csv';
 import { useCallback, useMemo, useState } from 'react';
 import { OverspendingWarning } from '../common/OverspendingWarning';
 import { ScenarioCoach } from '../coach/ScenarioCoach';
 import { BudgetingTab } from './BudgetingTab';
 import { scopeGraph } from '../workspace/graph-workspace';
+import { planGraph } from '../workspace/cash-flow-groups';
 import { BudgetControls } from '../workspace/BudgetControls';
 import { DashboardTab } from './DashboardTab';
 import { Investing } from './InvestingTab';
@@ -20,7 +22,7 @@ import { WorkspaceAccountTable } from '../workspace/WorkspaceAccountTable';
 import { WorkspaceConnections } from '../workspace/WorkspaceConnections';
 import { WorkspaceIntro } from '../workspace/WorkspaceIntro';
 import { WorkspaceForecastControls, WorkspaceForecastModal } from '../workspace/WorkspaceForecasts';
-import type { ForecastScope } from '../workspace/WorkspaceForecasts';
+import { canSimulateSelection } from '../workspace/selection-forecast';
 import { SettingsReturnBar } from '../settings/SettingsReturnBar';
 import type { SettingsLeaveGuard } from '../settings/settings-return';
 
@@ -74,19 +76,25 @@ export function GraphWorkspace({
   const [simType, setSimType] = useState<SimulationType | null>(null);
   const editor = useGraphEditing(scenario, view, simType);
   const { importRef, setSelected, selectionIds, selectEdge } = editor;
-  const [scope, setScope] = useState<ForecastScope>('all');
-  const [scopeIds, setScopeIds] = useState<string[]>([]);
-  // Scoped forecast inputs to the whole graph, the selection, or its connected nodes.
+  const [model, setModel] = useState<SimulationType>('monte_carlo');
+  // Used the canvas selection as the only forecast scope, without expanding connected families or adding account-wide data.
   const simulationGraph = useMemo(
-    () => scopeGraph(graph, scope, scopeIds),
-    [graph, scope, scopeIds],
+    () => scopeGraph(graph, 'selected', selectionIds),
+    [graph, selectionIds],
   );
+  function runSimulation(type: SimulationType) {
+    if (!canSimulateSelection(simulationGraph, type)) return;
+    setModel(type);
+    setSimType(type);
+  }
   // Loaded saved forecast defaults only for signed-in accounts.
   const [simulationDefaults, setSimulationDefaults] = useState(() =>
     demo ? undefined : loadSimulationDefaults(userId),
   );
-  const t = totals(graph, portfolioValue);
-  const filtered = live.nodes.filter(
+  // Excluded what-if alternatives from the real plan while leaving them available in Node Graph.
+  const plan = useMemo(() => planGraph(graph), [graph]);
+  const t = totals(plan, portfolioValue);
+  const filtered = (view === 'graph' ? live : plan).nodes.filter(
     (n) =>
       n.name.toLowerCase().includes(search.toLowerCase()) &&
       (view !== 'investing' || ['INVESTMENT', 'SAVINGS'].includes(n.nodeType)) &&
@@ -122,14 +130,19 @@ export function GraphWorkspace({
           ref={importRef}
           type="file"
           className="sr-only"
-          accept=".json,application/json"
-          aria-label="Import scenario JSON"
+          accept=".csv,text/csv,.json,application/json"
+          aria-label="Import scenario file"
           onChange={async (e) => {
             const file = e.target.files?.[0];
             if (!file) return;
             try {
-              if (file.size > 2000000) throw new Error('Choose a JSON file smaller than 2 MB.');
-              update(parseGraph(JSON.parse(await file.text())));
+              if (file.size > 2000000) throw new Error('Choose a scenario file smaller than 2 MB.');
+              const text = await file.text();
+              update(
+                file.name.toLowerCase().endsWith('.csv')
+                  ? parseScenarioCsv(text)
+                  : parseGraph(JSON.parse(text)),
+              );
               setSelected(null);
             } catch (err) {
               setError((err as Error).message);
@@ -158,7 +171,7 @@ export function GraphWorkspace({
       )}
       {loaded && (view === 'cashflow' || view === 'graph') && (
         <BudgetControls
-          graph={live}
+          graph={plan}
           onChange={(assumptions) => update({ ...graph, assumptions })}
           compact
         />
@@ -172,7 +185,7 @@ export function GraphWorkspace({
       {/* Mounted the sample coach and chat independently of account-graph availability. */}
       {view === 'ai' ? (
         <ScenarioCoach
-          graph={loaded && !error ? graph : undefined}
+          graph={loaded && !error ? plan : undefined}
           onOpenGraph={() => onNavigate('graph')}
         />
       ) : !loaded ? (
@@ -193,14 +206,14 @@ export function GraphWorkspace({
               )}
               {view === 'overview' ? (
                 <DashboardTab
-                  graph={live}
+                  graph={plan}
                   portfolioValue={portfolioValue}
                   goalsStorageKey={`${storageKey}:goals`}
                   holdings={holdings}
                 />
               ) : view === 'budgeting' ? (
                 <BudgetingTab
-                  graph={live}
+                  graph={plan}
                   rawGraph={graph}
                   userId={userId}
                   demo={demo}
@@ -249,10 +262,13 @@ export function GraphWorkspace({
                 />
               ) : view === 'graph' ? (
                 <WorkspaceCanvas
+                  onSimulate={runSimulation}
+                  simulationGraph={simulationGraph}
+                  model={model}
+                  onModelChange={setModel}
                   scenario={scenario}
                   editor={editor}
                   search={search}
-                  scopeIds={scopeIds}
                   userId={userId}
                 />
               ) : (
@@ -260,7 +276,7 @@ export function GraphWorkspace({
                   view={view}
                   filtered={filtered}
                   graph={graph}
-                  live={live}
+                  live={plan}
                   update={update}
                 />
               )}
@@ -268,12 +284,9 @@ export function GraphWorkspace({
                 <WorkspaceForecastControls
                   live={live}
                   simulationGraph={simulationGraph}
-                  scope={scope}
-                  setScope={setScope}
-                  scopeIds={scopeIds}
-                  setScopeIds={setScopeIds}
                   selectionIds={selectionIds}
-                  setSimType={setSimType}
+                  onSelect={editor.selectGroup}
+                  onSimulate={runSimulation}
                 />
               )}
             </div>
@@ -300,9 +313,17 @@ export function GraphWorkspace({
       {view === 'graph' && simType && (
         <WorkspaceForecastModal
           onAssumptionsChange={(assumptions) => update({ ...graph, assumptions })}
+          onDebtMinimumChange={(id, amount) =>
+            update({
+              ...graph,
+              nodes: graph.nodes.map((node) =>
+                node.id === id ? { ...node, minPayment: amount } : node,
+              ),
+            })
+          }
           graphData={simulationGraph}
-          scope={scope}
-          scopeLabel={`${scope === 'all' ? 'All active nodes' : scope === 'connected' ? 'Connected selection' : 'Selected nodes only'} · ${simulationGraph.nodes.length} nodes · ${simulationGraph.edges.length} connections`}
+          scope="selected"
+          scopeLabel={`Canvas selection · ${simulationGraph.nodes.length} nodes · ${simulationGraph.edges.length} internal connections`}
           simulationType={simType}
           defaults={simulationDefaults}
           onClose={closeSimulation}

@@ -136,6 +136,37 @@ test('all three overview displays include Financial breakdown and Financial goal
   assert.match(investing, /<FinancialGoals/);
   assert.match(investing, /MarketPriceChart/);
   assert.match(investing, /BalanceBridge/);
+  assert.match(investing, /aria-label="Search stock ticker"/);
+  assert.match(investing, /mostRecentBoughtFromTransactions/);
+  assert.doesNotMatch(investing, /Defaults to your most recently bought stock/);
+  assert.doesNotMatch(investing, /ov-ticker-pill/);
+});
+
+test('mostRecentBoughtFromTransactions and local recent buy tracking pick latest purchase', () => {
+  const store = new Map();
+  const portfolio = loadModule('investing/portfolio.ts', {
+    window: { dispatchEvent: () => {} },
+    CustomEvent: class {},
+    localStorage: {
+      getItem: (k) => store.get(k) ?? null,
+      setItem: (k, v) => store.set(k, v),
+    },
+  });
+
+  assert.equal(
+    portfolio.mostRecentBoughtFromTransactions([
+      { id: 1, ticker: 'AAPL', type: 'buy', transactionDate: '2026-10-01', createdAt: '2026-10-01T10:00:00Z' },
+      { id: 2, ticker: 'TSLA', type: 'sell', transactionDate: '2026-12-05', createdAt: '2026-12-05T10:00:00Z' },
+      { id: 3, ticker: 'MSFT', type: 'buy', transactionDate: '2026-11-15', createdAt: '2026-11-15T09:00:00Z' },
+      { id: 4, ticker: 'nvda', type: 'buy', transactionDate: '2026-11-15', createdAt: '2026-11-15T14:00:00Z' },
+    ]),
+    'NVDA',
+  );
+  assert.equal(portfolio.mostRecentBoughtFromTransactions([{ id: 1, ticker: 'AAPL', type: 'sell' }]), null);
+
+  portfolio.recordLastBoughtTicker('demo:1', 'msft');
+  assert.equal(portfolio.getLastBoughtTicker('demo:1'), 'MSFT');
+  assert.equal(portfolio.getLastBoughtTicker('demo:2'), null);
 });
 
 test('SettingsTab Appearance section exposes Overview Display selector once for all layouts', () => {

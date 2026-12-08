@@ -1,6 +1,8 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { dollars, money, type View } from '../common/finance';
+import { lazy, Suspense, useEffect, useId, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
+import { API_BASE, dollars, money, type View } from '../common/finance';
 import { downloadCsv } from '../common/csv-export';
+import { sessionHeaders } from '../common/session';
 import { revealSearchElement, useSearchTarget } from '../search/SearchNavigation';
 import {
   annualizedDividendTotal,
@@ -11,7 +13,12 @@ import {
 import { BalanceBridge } from '../common/OverviewGraphics';
 import { MarketPriceChart } from '../investing/MarketPriceChart';
 import { FinancialGoals } from '../investing/FinancialGoals';
-import type { Holding } from '../investing/portfolio';
+import {
+  PORTFOLIO_UPDATED_EVENT,
+  getLastBoughtTicker,
+  mostRecentBoughtFromTransactions,
+  type Holding,
+} from '../investing/portfolio';
 
 const OverviewComposition = lazy(() => import('../common/OverviewComposition'));
 
@@ -74,6 +81,90 @@ export function OverviewInvestingDisplay({
   const holdingsSummary = useMemo(() => summarizeHoldings(holdings), [holdings]);
   const annualDividends = useMemo(() => annualizedDividendTotal(dividendFlows), [dividendFlows]);
   const cryptoWatchlist = useMemo(() => readCryptoWatchlist(userId, demo), [userId, demo]);
+  const holdingsStorageKey = `finapp-holdings-v1:${demo ? 'demo' : 'user'}:${demo ? userId || 1 : userId}`;
+  const datalistId = useId();
+
+  const [portfolioVersion, setPortfolioVersion] = useState(0);
+  const [serverRecentBuyState, setServerRecentBuyState] = useState<{
+    scope: string;
+    symbol: string | null;
+  }>({ scope: '', symbol: null });
+  const serverRecentBuy =
+    !demo && userId && serverRecentBuyState.scope === holdingsStorageKey
+      ? serverRecentBuyState.symbol
+      : null;
+  const localRecentBuy = useMemo(() => {
+    void portfolioVersion;
+    void holdings;
+    return getLastBoughtTicker(holdingsStorageKey);
+  }, [holdingsStorageKey, holdings, portfolioVersion]);
+  const [suggestions, setSuggestions] = useState<{ symbol: string; name: string }[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchingStock, setSearchingStock] = useState(false);
+  const [searchError, setSearchError] = useState('');
+  const [searchedStock, setSearchedStock] = useState<{
+    symbol: string;
+    name: string | null;
+  } | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${API_BASE}/market/stocks`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((list) => {
+        if (!controller.signal.aborted && Array.isArray(list)) {
+          setSuggestions(
+            list.filter(
+              (item): item is { symbol: string; name: string } =>
+                typeof item?.symbol === 'string' && typeof item?.name === 'string',
+            ),
+          );
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    let disposed = false;
+    let activeController: AbortController | undefined;
+
+    const loadRecentBuy = async () => {
+      if (demo || !userId) return;
+      activeController?.abort();
+      const controller = new AbortController();
+      activeController = controller;
+      try {
+        const res = await fetch(`${API_BASE}/stock-transactions`, {
+          headers: sessionHeaders(),
+          credentials: 'include',
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const body = await res.json().catch(() => null);
+        if (!disposed && !controller.signal.aborted && Array.isArray(body?.data)) {
+          setServerRecentBuyState({
+            scope: holdingsStorageKey,
+            symbol: mostRecentBoughtFromTransactions(body.data),
+          });
+        }
+      } catch {
+        /* Fallback to local recent buy or holdings list when unavailable. */
+      }
+    };
+
+    void loadRecentBuy();
+    const handleUpdate = () => {
+      setPortfolioVersion((v) => v + 1);
+      void loadRecentBuy();
+    };
+    window.addEventListener(PORTFOLIO_UPDATED_EVENT, handleUpdate);
+    return () => {
+      disposed = true;
+      activeController?.abort();
+      window.removeEventListener(PORTFOLIO_UPDATED_EVENT, handleUpdate);
+    };
+  }, [demo, userId, holdingsStorageKey, holdings.length]);
 
   const investmentNodes = useMemo(
     () =>
@@ -91,17 +182,64 @@ export function OverviewInvestingDisplay({
   );
   const totalInvestments = portfolioValue + nodeInvestmentsTotal;
 
-  const tickerChoices = useMemo(
-    () => holdingsSummary.positions.slice(0, 5).map((p) => p.symbol),
-    [holdingsSummary.positions],
-  );
-  const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
-  const activeSymbol =
-    selectedSymbol && tickerChoices.includes(selectedSymbol)
-      ? selectedSymbol
-      : (tickerChoices[0] ?? 'SPY');
+  const lastOwnedSymbol = useMemo(() => {
+    for (let i = holdings.length - 1; i >= 0; i--) {
+      const sym = holdings[i]?.symbol?.trim().toUpperCase();
+      if (sym) return sym;
+    }
+    return null;
+  }, [holdings]);
+
+  const mostRecentBoughtSymbol =
+    (!demo ? serverRecentBuy : null) ?? localRecentBuy ?? lastOwnedSymbol;
+
+  const defaultSymbol = mostRecentBoughtSymbol ?? holdingsSummary.positions[0]?.symbol ?? 'SPY';
+  const activeSymbol = searchedStock?.symbol ?? defaultSymbol;
+  const activeStockName =
+    searchedStock?.symbol === activeSymbol
+      ? searchedStock.name
+      : (holdingsSummary.positions.find((p) => p.symbol === activeSymbol)?.companyName ??
+        suggestions.find((s) => s.symbol.toUpperCase() === activeSymbol)?.name ??
+        null);
   const isBenchmark =
-    tickerChoices.length === 0 || (activeSymbol === 'SPY' && !tickerChoices.includes('SPY'));
+    !searchedStock && !mostRecentBoughtSymbol && holdingsSummary.positions.length === 0;
+
+  async function handleStockSearch(event: FormEvent) {
+    event.preventDefault();
+    const sym = searchQuery.trim().toUpperCase();
+    if (!sym) return;
+    if (!/^[A-Z][A-Z0-9.-]{0,14}$/.test(sym)) {
+      setSearchError('Enter a valid ticker symbol (letters, numbers, dot, or hyphen).');
+      return;
+    }
+    setSearchingStock(true);
+    setSearchError('');
+    try {
+      const res = await fetch(`${API_BASE}/market/stocks/${encodeURIComponent(sym)}`);
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(
+          typeof body?.detail === 'string'
+            ? body.detail
+            : `Could not find ticker "${sym}".`,
+        );
+      }
+      if (body?.currency !== 'USD') {
+        throw new Error('A verified USD price is unavailable for this stock.');
+      }
+      const resolvedSymbol =
+        typeof body?.symbol === 'string' ? body.symbol.trim().toUpperCase() : sym;
+      setSearchedStock({
+        symbol: resolvedSymbol,
+        name: typeof body?.name === 'string' ? body.name : null,
+      });
+      setSearchQuery('');
+    } catch (err: unknown) {
+      setSearchError(err instanceof Error ? err.message : `Could not load ${sym}.`);
+    } finally {
+      setSearchingStock(false);
+    }
+  }
 
   const topHolding = holdingsSummary.positions[0];
   const highConcentration =
@@ -257,29 +395,63 @@ export function OverviewInvestingDisplay({
           <div className="ov-panel-heading">
             <div>
               <p className="ov-eyebrow">MARKET PERFORMANCE</p>
-              <h3>{isBenchmark ? 'S&P 500 benchmark (SPY)' : `${activeSymbol} price history`}</h3>
-              <p>
-                {tickerChoices.length > 0
-                  ? 'Select one of your holdings to inspect price history.'
-                  : 'Showing S&P 500 benchmark until you add stock holdings.'}
-              </p>
+              <h3>
+                {isBenchmark
+                  ? 'S&P 500 benchmark (SPY)'
+                  : activeStockName
+                    ? `${activeSymbol} · ${activeStockName}`
+                    : `${activeSymbol} price history`}
+              </h3>
             </div>
-            {tickerChoices.length > 0 && (
-              <div className="ov-ticker-pills" role="group" aria-label="Select holding chart">
-                {tickerChoices.map((sym) => (
-                  <button
-                    key={sym}
-                    type="button"
-                    aria-pressed={activeSymbol === sym}
-                    className="ov-ticker-pill"
-                    onClick={() => setSelectedSymbol(sym)}
-                  >
-                    {sym}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
+
+          <form className="ov-market-search" onSubmit={(e) => void handleStockSearch(e)}>
+            <input
+              type="search"
+              aria-label="Search stock ticker"
+              placeholder="Search any stock ticker (e.g. NVDA, TSLA)"
+              list={datalistId}
+              maxLength={15}
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                if (searchError) setSearchError('');
+              }}
+            />
+            <datalist id={datalistId}>
+              {suggestions.map((item) => (
+                <option key={item.symbol} value={item.symbol}>
+                  {item.name}
+                </option>
+              ))}
+            </datalist>
+            <button
+              type="submit"
+              className="ov-button ov-button-accent"
+              disabled={!searchQuery.trim() || searchingStock}
+            >
+              {searchingStock ? 'Looking up…' : 'View chart'}
+            </button>
+            {searchedStock && (
+              <button
+                type="button"
+                className="ov-button"
+                onClick={() => {
+                  setSearchedStock(null);
+                  setSearchError('');
+                }}
+              >
+                Reset to {defaultSymbol}
+              </button>
+            )}
+          </form>
+
+          {searchError && (
+            <p className="ov-note ov-coral" role="alert">
+              {searchError}
+            </p>
+          )}
+
           <MarketPriceChart
             key={`${isBenchmark ? 'benchmark' : 'stock'}:${activeSymbol}`}
             symbol={activeSymbol}

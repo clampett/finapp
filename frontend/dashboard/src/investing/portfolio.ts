@@ -68,6 +68,77 @@ export function notifyPortfolioUpdated() {
   }
 }
 
+export function recordLastBoughtTicker(storageKey: string, symbol: string) {
+  const sym = symbol.trim().toUpperCase();
+  if (!/^[A-Z][A-Z0-9.-]{0,14}$/.test(sym)) return;
+  try {
+    localStorage.setItem(`finapp-last-bought:${storageKey}`, sym);
+  } catch {
+    /* Ignore private browsing quota errors */
+  }
+}
+
+export function getLastBoughtTicker(storageKey: string): string | null {
+  try {
+    const raw = localStorage.getItem(`finapp-last-bought:${storageKey}`);
+    if (!raw) return null;
+    const sym = raw.trim().toUpperCase();
+    return /^[A-Z][A-Z0-9.-]{0,14}$/.test(sym) ? sym : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface StockTransactionOrderItem {
+  id?: number;
+  ticker?: string | null;
+  type?: string | null;
+  transactionDate?: string | null;
+  createdAt?: string | null;
+}
+
+export function mostRecentBoughtFromTransactions(
+  transactions: StockTransactionOrderItem[],
+): string | null {
+  let best: StockTransactionOrderItem | null = null;
+  let bestTicker: string | null = null;
+  for (const txn of transactions) {
+    if (String(txn?.type ?? '').toLowerCase() !== 'buy') continue;
+    const sym = String(txn?.ticker ?? '')
+      .trim()
+      .toUpperCase();
+    if (!/^[A-Z][A-Z0-9.-]{0,14}$/.test(sym)) continue;
+    if (!best) {
+      best = txn;
+      bestTicker = sym;
+      continue;
+    }
+    const dateCmp = String(txn.transactionDate ?? '').localeCompare(
+      String(best.transactionDate ?? ''),
+    );
+    if (dateCmp !== 0) {
+      if (dateCmp > 0) {
+        best = txn;
+        bestTicker = sym;
+      }
+      continue;
+    }
+    const createdCmp = String(txn.createdAt ?? '').localeCompare(String(best.createdAt ?? ''));
+    if (createdCmp !== 0) {
+      if (createdCmp > 0) {
+        best = txn;
+        bestTicker = sym;
+      }
+      continue;
+    }
+    if (Number(txn.id ?? 0) > Number(best.id ?? 0)) {
+      best = txn;
+      bestTicker = sym;
+    }
+  }
+  return bestTicker;
+}
+
 export const DEFAULT_DEMO_HOLDINGS: Record<number, Holding[]> = {
   1: [
     {
@@ -441,6 +512,9 @@ export async function addStockUnified({
   }
 
   saveLocalHoldings(storageKey, updated);
+  if (!stockId && shares > 0) {
+    recordLastBoughtTicker(storageKey, sym);
+  }
   notifyPortfolioUpdated();
   return updated.find((h) => h.stockId === newStockId) || updated[updated.length - 1];
 }
@@ -499,6 +573,9 @@ export async function updateSharesUnified({
       : h,
   );
   saveLocalHoldings(storageKey, updated);
+  if (delta > 0) {
+    recordLastBoughtTicker(storageKey, sym);
+  }
   notifyPortfolioUpdated();
 }
 

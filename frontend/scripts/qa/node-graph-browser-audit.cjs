@@ -689,7 +689,26 @@ let edge, ws;
       g.nodes.find((n) => n.id === 'debt').amountOrBalance = 30000;
       g.nodes.find((n) => n.id === 'cash').amountOrBalance = -500;
       g.nodes.find((n) => n.id === 'pay').disabled = true;
-      localStorage.setItem('finapp-scenario-v2:demo:2', JSON.stringify(g));
+      const sanitized = {
+        ...g,
+        nodes: Array.isArray(g.nodes)
+          ? g.nodes.map(
+              ({
+                amountOrBalance,
+                monthlyIncome,
+                monthlyExpense,
+                minPayment,
+                interestRateApr,
+                apr,
+                ...node
+              }) => node,
+            )
+          : g.nodes,
+        edges: Array.isArray(g.edges)
+          ? g.edges.map(({ monthlyFixedFlow, monthlyVariableFlow, amount, ...edge }) => edge)
+          : g.edges,
+      };
+      localStorage.setItem('finapp-scenario-v2:demo:2', JSON.stringify(sanitized));
     });
     await call('Page.reload');
     await wait(`document.querySelector('.ov-status-warning')`);

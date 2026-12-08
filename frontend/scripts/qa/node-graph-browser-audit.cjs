@@ -692,8 +692,21 @@ let edge, ws;
       const sanitized = {
         ...g,
         nodes: Array.isArray(g.nodes)
-          ? g.nodes.map(({ amountOrBalance, ...node }) => node)
+          ? g.nodes.map(
+              ({
+                amountOrBalance,
+                monthlyIncome,
+                monthlyExpense,
+                minPayment,
+                interestRateApr,
+                apr,
+                ...node
+              }) => node,
+            )
           : g.nodes,
+        edges: Array.isArray(g.edges)
+          ? g.edges.map(({ monthlyFixedFlow, monthlyVariableFlow, amount, ...edge }) => edge)
+          : g.edges,
       };
       localStorage.setItem('finapp-scenario-v2:demo:2', JSON.stringify(sanitized));
     });

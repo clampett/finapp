@@ -28,6 +28,7 @@ import type {
 } from '../budgeting/types';
 import { PersonalAssets } from '../assets/PersonalAssets';
 import { BudgetSummaryCards } from '../budgeting/BudgetSummaryCards';
+import { BudgetStrategyPanel } from '../budgeting/BudgetStrategyCard';
 import { TransactionSection } from '../budgeting/TransactionSection';
 import { StockSection } from '../budgeting/StockSection';
 import { RecurringSection } from '../budgeting/RecurringSection';
@@ -254,6 +255,7 @@ export function BudgetingTab(props: BudgetingTabProps) {
   const scenarioSalary = getScenarioSalary(graph);
   const scenarioDebts = getScenarioDebts(graph);
   const budgetComparison = getScenarioBudgetComparison(graph, totalIncome, totalExpense);
+  const strategyScope = `${isDemo ? 'demo' : 'user'}:${isDemo ? userId || 1 : userId}`;
 
   const matchedDebtNode = graph?.nodes?.find(
     (n) =>
@@ -331,6 +333,16 @@ export function BudgetingTab(props: BudgetingTabProps) {
             setActiveSubTab('recurring');
             revealRecords();
           }}
+        />
+
+        <BudgetStrategyPanel
+          key={strategyScope}
+          userId={userId}
+          isDemo={isDemo}
+          transactions={transactions}
+          recurring={recurringList}
+          totalPortfolioValue={totalPortfolioValue}
+          graphNodes={assetSourceGraph.nodes}
         />
 
         {/* Framed the original ledger workflows beneath the recorded activity dashboard. */}

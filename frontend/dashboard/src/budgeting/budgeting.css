@@ -876,6 +876,16 @@
   color: var(--color-muted);
   line-height: 1.6;
 }
+.bd-strategy-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--color-coral) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-coral) 12%, var(--color-raised));
+  color: var(--color-coral);
+  font-size: 12px;
+  line-height: 1.5;
+}
 .bd-strategy-bars {
   display: grid;
   gap: 12px;

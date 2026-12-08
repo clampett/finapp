@@ -15,6 +15,7 @@ export interface Transaction {
   accountName?: string | null;
   categoryId?: number | null;
   categoryName?: string | null;
+  recurringTransactionId?: number | null;
   description: string;
   amount: number;
   transactionDate?: string;

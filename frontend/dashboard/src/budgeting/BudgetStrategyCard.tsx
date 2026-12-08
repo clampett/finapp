@@ -1,7 +1,14 @@
+import { useMemo, useState } from 'react';
 import { dollars } from '../common/finance';
+import type { GraphNode } from '../common/finance';
 import {
   BUDGET_STRATEGY_PRESETS,
+  DEFAULT_BUDGET_STRATEGY,
   budgetStrategyLabel,
+  evaluateBudgetStrategy,
+  loadSavedBudgetStrategy,
+  normalizeBudgetStrategyConfig,
+  saveBudgetStrategy,
   strategyFromPreset,
   strategyFromStocksAssetsPct,
   strategyFromTransactionsPct,
@@ -11,17 +18,49 @@ import type {
   BudgetStrategyEvaluation,
   BudgetStrategyId,
 } from './budget-strategy';
+import type { RecurringTransaction, Transaction } from './types';
 
 export interface BudgetStrategyCardProps {
   savedConfig: BudgetStrategyConfig | null;
   draftConfig: BudgetStrategyConfig;
   evaluation: BudgetStrategyEvaluation;
   isSelecting: boolean;
+  saveError?: string | null;
   onChangeDraft: (next: BudgetStrategyConfig) => void;
   onSaveStrategy: (next: BudgetStrategyConfig) => void;
   onStartChangeStrategy: () => void;
   onCancelChangeStrategy: () => void;
   onResetDraftDefault: () => void;
+}
+
+function PctNumberInput({
+  value,
+  ariaLabel,
+  onCommit,
+}: {
+  value: number;
+  ariaLabel: string;
+  onCommit: (next: number) => void;
+}) {
+  const [draftText, setDraftText] = useState<string | null>(null);
+  return (
+    <input
+      type="number"
+      min={0}
+      max={100}
+      step={1}
+      value={draftText ?? String(value)}
+      aria-label={ariaLabel}
+      onChange={(e) => {
+        const raw = e.target.value;
+        setDraftText(raw);
+        if (raw.trim() === '') return;
+        const num = Number(raw);
+        if (Number.isFinite(num)) onCommit(num);
+      }}
+      onBlur={() => setDraftText(null)}
+    />
+  );
 }
 
 function formatDeltaPts(delta: number): string {
@@ -35,6 +74,7 @@ export function BudgetStrategyCard({
   draftConfig,
   evaluation,
   isSelecting,
+  saveError,
   onChangeDraft,
   onSaveStrategy,
   onStartChangeStrategy,
@@ -117,34 +157,28 @@ export function BudgetStrategyCard({
             <div className="bd-strategy-pct-pair">
               <label className="bd-strategy-field">
                 <span>Transactions &amp; recurring (%)</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={1}
+                <PctNumberInput
                   value={draftConfig.transactionsPct}
-                  aria-label="Transactions and recurring percentage"
-                  onChange={(e) =>
-                    onChangeDraft(strategyFromTransactionsPct(Number(e.target.value)))
-                  }
+                  ariaLabel="Transactions and recurring percentage"
+                  onCommit={(val) => onChangeDraft(strategyFromTransactionsPct(val))}
                 />
               </label>
               <label className="bd-strategy-field">
                 <span>Stocks &amp; assets (%)</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={1}
+                <PctNumberInput
                   value={draftConfig.stocksAssetsPct}
-                  aria-label="Stocks and assets percentage"
-                  onChange={(e) =>
-                    onChangeDraft(strategyFromStocksAssetsPct(Number(e.target.value)))
-                  }
+                  ariaLabel="Stocks and assets percentage"
+                  onCommit={(val) => onChangeDraft(strategyFromStocksAssetsPct(val))}
                 />
               </label>
             </div>
           </div>
+
+          {saveError && (
+            <p className="bd-strategy-error" role="alert">
+              {saveError}
+            </p>
+          )}
 
           <div className="bd-strategy-setup-footer">
             <p className="bd-strategy-desc">
@@ -212,14 +246,18 @@ export function BudgetStrategyCard({
             role="img"
             aria-label={`Target ${savedConfig.transactionsPct}% transactions and ${savedConfig.stocksAssetsPct}% stocks and assets`}
           >
-            <span
-              className="bd-strategy-fill-tx"
-              style={{ width: `${savedConfig.transactionsPct}%` }}
-            />
-            <span
-              className="bd-strategy-fill-assets"
-              style={{ width: `${savedConfig.stocksAssetsPct}%` }}
-            />
+            {savedConfig.transactionsPct > 0 && (
+              <span
+                className="bd-strategy-fill-tx"
+                style={{ width: `${savedConfig.transactionsPct}%` }}
+              />
+            )}
+            {savedConfig.stocksAssetsPct > 0 && (
+              <span
+                className="bd-strategy-fill-assets"
+                style={{ width: `${savedConfig.stocksAssetsPct}%` }}
+              />
+            )}
           </div>
         </div>
 
@@ -243,14 +281,18 @@ export function BudgetStrategyCard({
           >
             {evaluation.hasData && (
               <>
-                <span
-                  className="bd-strategy-fill-tx"
-                  style={{ width: `${evaluation.actualTransactionsPct}%` }}
-                />
-                <span
-                  className="bd-strategy-fill-assets"
-                  style={{ width: `${evaluation.actualStocksAssetsPct}%` }}
-                />
+                {evaluation.actualTransactionsPct > 0 && (
+                  <span
+                    className="bd-strategy-fill-tx"
+                    style={{ width: `${evaluation.actualTransactionsPct}%` }}
+                  />
+                )}
+                {evaluation.actualStocksAssetsPct > 0 && (
+                  <span
+                    className="bd-strategy-fill-assets"
+                    style={{ width: `${evaluation.actualStocksAssetsPct}%` }}
+                  />
+                )}
               </>
             )}
           </div>
@@ -321,5 +363,100 @@ export function BudgetStrategyCard({
           : 'Record an expense transaction, add a recurring bill, track a stock position, or add a personal asset below to measure how closely you follow your selected strategy.'}
       </p>
     </section>
+  );
+}
+
+export interface BudgetStrategyPanelProps {
+  userId: number;
+  isDemo: boolean;
+  transactions: Transaction[];
+  recurring: RecurringTransaction[];
+  totalPortfolioValue: number;
+  graphNodes: GraphNode[];
+}
+
+// Keyed by account scope in BudgetingTab so switching accounts resets draft/selection state cleanly.
+export function BudgetStrategyPanel({
+  userId,
+  isDemo,
+  transactions,
+  recurring,
+  totalPortfolioValue,
+  graphNodes,
+}: BudgetStrategyPanelProps) {
+  const [savedConfig, setSavedConfig] = useState<BudgetStrategyConfig | null>(() =>
+    loadSavedBudgetStrategy(userId, isDemo),
+  );
+  const [draftConfig, setDraftConfig] = useState<BudgetStrategyConfig>(
+    () => savedConfig ?? { ...DEFAULT_BUDGET_STRATEGY },
+  );
+  const [isSelecting, setIsSelecting] = useState(() => savedConfig === null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const activeConfig = savedConfig ?? draftConfig;
+  const evaluation = useMemo(
+    () =>
+      evaluateBudgetStrategy({
+        transactions,
+        recurring,
+        totalPortfolioValue,
+        graphNodes,
+        config: activeConfig,
+      }),
+    [transactions, recurring, totalPortfolioValue, graphNodes, activeConfig],
+  );
+
+  const handleChangeDraft = (next: BudgetStrategyConfig) => {
+    setSaveError(null);
+    setDraftConfig(next);
+    setIsSelecting(true);
+  };
+
+  const handleSaveStrategy = (next: BudgetStrategyConfig) => {
+    const normalized = normalizeBudgetStrategyConfig(next);
+    if (!saveBudgetStrategy(userId, isDemo, normalized)) {
+      setSaveError(
+        !isDemo && userId <= 0
+          ? 'Sign in to save your budgeting strategy.'
+          : 'Could not save your budgeting strategy to browser storage. Check storage permissions and try again.',
+      );
+      return;
+    }
+    setSaveError(null);
+    setSavedConfig(normalized);
+    setDraftConfig(normalized);
+    setIsSelecting(false);
+  };
+
+  const handleStartChangeStrategy = () => {
+    setSaveError(null);
+    setDraftConfig(savedConfig ?? { ...DEFAULT_BUDGET_STRATEGY });
+    setIsSelecting(true);
+  };
+
+  const handleCancelChangeStrategy = () => {
+    if (!savedConfig) return;
+    setSaveError(null);
+    setDraftConfig(savedConfig);
+    setIsSelecting(false);
+  };
+
+  const handleResetDraftDefault = () => {
+    handleChangeDraft({ ...DEFAULT_BUDGET_STRATEGY });
+  };
+
+  return (
+    <BudgetStrategyCard
+      savedConfig={savedConfig}
+      draftConfig={draftConfig}
+      evaluation={evaluation}
+      isSelecting={isSelecting}
+      saveError={saveError}
+      onChangeDraft={handleChangeDraft}
+      onSaveStrategy={handleSaveStrategy}
+      onStartChangeStrategy={handleStartChangeStrategy}
+      onCancelChangeStrategy={handleCancelChangeStrategy}
+      onResetDraftDefault={handleResetDraftDefault}
+    />
   );
 }

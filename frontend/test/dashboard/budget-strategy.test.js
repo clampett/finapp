@@ -8,6 +8,7 @@ const { buildSync } = require('../../landing/node_modules/esbuild');
 const dashboardRoot = path.resolve(__dirname, '../../dashboard/src');
 const requireDashboard = createRequire(path.join(dashboardRoot, '../package.json'));
 const { renderToStaticMarkup } = requireDashboard('react-dom/server');
+const React = requireDashboard('react');
 
 function loadModule(entryFile, extraGlobals = {}) {
   const context = {
@@ -41,7 +42,7 @@ function createStorage() {
 
 const mockStorage = createStorage();
 const strategy = loadModule('budgeting/budget-strategy.ts', { localStorage: mockStorage });
-const { BudgetStrategyCard } = loadModule('budgeting/BudgetStrategyCard.tsx', {
+const { BudgetStrategyCard, BudgetStrategyPanel } = loadModule('budgeting/BudgetStrategyCard.tsx', {
   localStorage: mockStorage,
 });
 
@@ -115,19 +116,34 @@ test('strategy selection, custom coupling, clamping, and persistence work across
   assert.deepEqual(strategy.loadBudgetStrategy(7, false), custom);
   assert.equal(strategy.loadSavedBudgetStrategy(7, true), null);
   assert.deepEqual(strategy.loadBudgetStrategy(7, true), strategy.DEFAULT_BUDGET_STRATEGY);
+
+  // Preserves custom strategyId across save/load even when percentages match a preset.
+  const custom60 = strategy.strategyFromPreset('custom', strategy.DEFAULT_BUDGET_STRATEGY);
+  assert.equal(custom60.strategyId, 'custom');
+  assert.equal(strategy.saveBudgetStrategy(8, false, custom60), true);
+  assert.deepEqual(strategy.loadSavedBudgetStrategy(8, false), custom60);
+
+  // Unauthenticated non-demo scope (userId 0) never aliases to user 1.
+  strategy.saveBudgetStrategy(1, false, custom);
+  assert.equal(strategy.saveBudgetStrategy(0, false, preset80), false);
+  assert.equal(strategy.loadSavedBudgetStrategy(0, false), null);
+  assert.deepEqual(strategy.loadSavedBudgetStrategy(1, false), custom);
 });
 
 test('strategy evaluation computes exact 60/40 match without double-counting generated recurring occurrences', () => {
   const result = strategy.evaluateBudgetStrategy({
     transactions: [
       tx('expense', 100),
-      // Generated occurrence for active rule #10 should not be double-counted.
+      // Generated occurrence for active rule #10 (demo notes format) should not be double-counted.
       tx('expense', 500, '[recurring-id:10][due:2026-12-01]'),
+      // Generated occurrence for active rule #12 (backend recurringTransactionId field) should not be double-counted.
+      { ...tx('expense', 250, 'Rent'), recurringTransactionId: 12 },
       // Income is excluded from the expense bucket.
       tx('income', 4000),
     ],
     recurring: [
-      recurring(10, 'expense', 500, 'monthly', true),
+      recurring(10, 'expense', 250, 'monthly', true),
+      recurring(12, 'expense', 250, 'monthly', true),
       // Inactive rule is ignored (any recorded txns from it are not in activeRuleIds).
       recurring(11, 'expense', 999, 'monthly', false),
     ],
@@ -281,4 +297,64 @@ test('BudgetStrategyCard renders selection screen when unselected and split view
   );
   assert.ok(reselectHtml.includes('Cancel'));
   assert.ok(reselectHtml.includes('Save strategy'));
+
+  // 4. Error banner renders in selector mode when saveError is present.
+  const errorHtml = renderToStaticMarkup(
+    BudgetStrategyCard({
+      savedConfig: null,
+      draftConfig: strategy.DEFAULT_BUDGET_STRATEGY,
+      evaluation,
+      isSelecting: true,
+      saveError: 'Could not save your budgeting strategy to browser storage.',
+      onChangeDraft: () => {},
+      onSaveStrategy: () => {},
+      onStartChangeStrategy: () => {},
+      onCancelChangeStrategy: () => {},
+      onResetDraftDefault: () => {},
+    }),
+  );
+  assert.ok(errorHtml.includes('role="alert"'));
+  assert.ok(errorHtml.includes('Could not save your budgeting strategy to browser storage.'));
+
+  // 5. 100%/0% bars omit zero-width fill spans so there is no trailing gap.
+  const allTxConfig = strategy.strategyFromTransactionsPct(100);
+  const allTxEval = strategy.evaluateBudgetStrategy({
+    transactions: [tx('expense', 500)],
+    recurring: [],
+    totalPortfolioValue: 0,
+    graphNodes: [],
+    config: allTxConfig,
+  });
+  const allTxHtml = renderToStaticMarkup(
+    BudgetStrategyCard({
+      savedConfig: allTxConfig,
+      draftConfig: allTxConfig,
+      evaluation: allTxEval,
+      isSelecting: false,
+      onChangeDraft: () => {},
+      onSaveStrategy: () => {},
+      onStartChangeStrategy: () => {},
+      onCancelChangeStrategy: () => {},
+      onResetDraftDefault: () => {},
+    }),
+  );
+  assert.ok(allTxHtml.includes('bd-strategy-fill-tx'));
+  assert.ok(!allTxHtml.includes('bd-strategy-fill-assets'));
+
+  // 6. BudgetStrategyPanel renders persisted saved view when scoped storage already contains a strategy.
+  mockStorage.clear();
+  strategy.saveBudgetStrategy(42, false, strategy.strategyFromPreset('wealth_builder_70_30'));
+  const panelHtml = renderToStaticMarkup(
+    React.createElement(BudgetStrategyPanel, {
+      userId: 42,
+      isDemo: false,
+      transactions: [tx('expense', 700)],
+      recurring: [],
+      totalPortfolioValue: 300,
+      graphNodes: [],
+    }),
+  );
+  assert.ok(panelHtml.includes('70 / 30 Wealth Builder'));
+  assert.ok(panelHtml.includes('100.0% accurate'));
+  assert.ok(panelHtml.includes('Change strategy'));
 });

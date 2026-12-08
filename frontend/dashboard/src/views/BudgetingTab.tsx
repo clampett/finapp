@@ -1,5 +1,5 @@
 import { localBudgetDate } from '../budgeting/budget-validation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useSearchTarget, useSearchCommand, revealSearchElement } from '../search/SearchNavigation';
 import {
   getScenarioSalary,
@@ -28,14 +28,7 @@ import type {
 } from '../budgeting/types';
 import { PersonalAssets } from '../assets/PersonalAssets';
 import { BudgetSummaryCards } from '../budgeting/BudgetSummaryCards';
-import { BudgetStrategyCard } from '../budgeting/BudgetStrategyCard';
-import {
-  DEFAULT_BUDGET_STRATEGY,
-  evaluateBudgetStrategy,
-  loadSavedBudgetStrategy,
-  saveBudgetStrategy,
-} from '../budgeting/budget-strategy';
-import type { BudgetStrategyConfig } from '../budgeting/budget-strategy';
+import { BudgetStrategyPanel } from '../budgeting/BudgetStrategyCard';
 import { TransactionSection } from '../budgeting/TransactionSection';
 import { StockSection } from '../budgeting/StockSection';
 import { RecurringSection } from '../budgeting/RecurringSection';
@@ -262,108 +255,7 @@ export function BudgetingTab(props: BudgetingTabProps) {
   const scenarioSalary = getScenarioSalary(graph);
   const scenarioDebts = getScenarioDebts(graph);
   const budgetComparison = getScenarioBudgetComparison(graph, totalIncome, totalExpense);
-
-  const strategyScope = `${isDemo ? 'demo' : 'user'}:${userId || 1}`;
-  const [strategyState, setStrategyState] = useState<{
-    scope: string;
-    savedConfig: BudgetStrategyConfig | null;
-    draftConfig: BudgetStrategyConfig;
-    isSelecting: boolean;
-  }>(() => {
-    const saved = loadSavedBudgetStrategy(userId, isDemo);
-    return {
-      scope: strategyScope,
-      savedConfig: saved,
-      draftConfig: saved ?? { ...DEFAULT_BUDGET_STRATEGY },
-      isSelecting: saved === null,
-    };
-  });
-  useEffect(() => {
-    if (strategyState.scope !== strategyScope) {
-      const saved = loadSavedBudgetStrategy(userId, isDemo);
-      setStrategyState({
-        scope: strategyScope,
-        savedConfig: saved,
-        draftConfig: saved ?? { ...DEFAULT_BUDGET_STRATEGY },
-        isSelecting: saved === null,
-      });
-    }
-  }, [strategyScope, strategyState.scope, userId, isDemo]);
-
-  const savedStrategyConfig =
-    strategyState.scope === strategyScope
-      ? strategyState.savedConfig
-      : loadSavedBudgetStrategy(userId, isDemo);
-  const draftStrategyConfig =
-    strategyState.scope === strategyScope
-      ? strategyState.draftConfig
-      : (savedStrategyConfig ?? { ...DEFAULT_BUDGET_STRATEGY });
-  const isSelectingStrategy =
-    strategyState.scope === strategyScope
-      ? strategyState.isSelecting
-      : savedStrategyConfig === null;
-
-  const handleChangeStrategyDraft = (next: BudgetStrategyConfig) => {
-    setStrategyState((prev) => ({
-      scope: strategyScope,
-      savedConfig: prev.scope === strategyScope ? prev.savedConfig : savedStrategyConfig,
-      draftConfig: next,
-      isSelecting: true,
-    }));
-  };
-
-  const handleSaveStrategy = (next: BudgetStrategyConfig) => {
-    saveBudgetStrategy(userId, isDemo, next);
-    setStrategyState({
-      scope: strategyScope,
-      savedConfig: next,
-      draftConfig: next,
-      isSelecting: false,
-    });
-  };
-
-  const handleStartChangeStrategy = () => {
-    setStrategyState({
-      scope: strategyScope,
-      savedConfig: savedStrategyConfig,
-      draftConfig: savedStrategyConfig ?? { ...DEFAULT_BUDGET_STRATEGY },
-      isSelecting: true,
-    });
-  };
-
-  const handleCancelChangeStrategy = () => {
-    if (!savedStrategyConfig) return;
-    setStrategyState({
-      scope: strategyScope,
-      savedConfig: savedStrategyConfig,
-      draftConfig: savedStrategyConfig,
-      isSelecting: false,
-    });
-  };
-
-  const handleResetStrategyDraft = () => {
-    handleChangeStrategyDraft({ ...DEFAULT_BUDGET_STRATEGY });
-  };
-
-  const activeStrategyConfig = savedStrategyConfig ?? draftStrategyConfig;
-
-  const strategyEvaluation = useMemo(
-    () =>
-      evaluateBudgetStrategy({
-        transactions: reportingTransactions,
-        recurring: recurringList,
-        totalPortfolioValue,
-        graphNodes: assetSourceGraph.nodes,
-        config: activeStrategyConfig,
-      }),
-    [
-      reportingTransactions,
-      recurringList,
-      totalPortfolioValue,
-      assetSourceGraph.nodes,
-      activeStrategyConfig,
-    ],
-  );
+  const strategyScope = `${isDemo ? 'demo' : 'user'}:${isDemo ? userId || 1 : userId}`;
 
   const matchedDebtNode = graph?.nodes?.find(
     (n) =>
@@ -443,16 +335,14 @@ export function BudgetingTab(props: BudgetingTabProps) {
           }}
         />
 
-        <BudgetStrategyCard
-          savedConfig={savedStrategyConfig}
-          draftConfig={draftStrategyConfig}
-          evaluation={strategyEvaluation}
-          isSelecting={isSelectingStrategy}
-          onChangeDraft={handleChangeStrategyDraft}
-          onSaveStrategy={handleSaveStrategy}
-          onStartChangeStrategy={handleStartChangeStrategy}
-          onCancelChangeStrategy={handleCancelChangeStrategy}
-          onResetDraftDefault={handleResetStrategyDraft}
+        <BudgetStrategyPanel
+          key={strategyScope}
+          userId={userId}
+          isDemo={isDemo}
+          transactions={transactions}
+          recurring={recurringList}
+          totalPortfolioValue={totalPortfolioValue}
+          graphNodes={assetSourceGraph.nodes}
         />
 
         {/* Framed the original ledger workflows beneath the recorded activity dashboard. */}

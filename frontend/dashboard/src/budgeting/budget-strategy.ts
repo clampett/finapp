@@ -119,8 +119,28 @@ export function strategyFromPreset(
   };
 }
 
+export function normalizeBudgetStrategyConfig(
+  config: Partial<BudgetStrategyConfig> | null | undefined,
+): BudgetStrategyConfig {
+  const { transactionsPct, stocksAssetsPct } = normalizeStrategyPercentages(
+    Number(config?.transactionsPct),
+  );
+  const derivedId = matchingPresetId(transactionsPct);
+  const strategyId: BudgetStrategyId = config?.strategyId === 'custom' ? 'custom' : derivedId;
+  return {
+    strategyId,
+    transactionsPct,
+    stocksAssetsPct,
+  };
+}
+
+function hasValidStrategyScope(userId: number, isDemo: boolean): boolean {
+  return isDemo || (Number.isFinite(userId) && userId > 0);
+}
+
 export function budgetStrategyStorageKey(userId: number, isDemo: boolean): string {
-  return `finapp-budget-strategy-v1:${isDemo ? 'demo' : 'user'}:${userId || 1}`;
+  const scopedId = isDemo ? userId || 1 : Number.isFinite(userId) && userId > 0 ? userId : 0;
+  return `finapp-budget-strategy-v1:${isDemo ? 'demo' : 'user'}:${scopedId}`;
 }
 
 export function budgetStrategyLabel(config: BudgetStrategyConfig): string {
@@ -132,7 +152,7 @@ export function loadSavedBudgetStrategy(
   userId: number,
   isDemo: boolean,
 ): BudgetStrategyConfig | null {
-  if (typeof localStorage === 'undefined') return null;
+  if (typeof localStorage === 'undefined' || !hasValidStrategyScope(userId, isDemo)) return null;
   try {
     const raw = localStorage.getItem(budgetStrategyStorageKey(userId, isDemo));
     if (!raw) return null;
@@ -140,15 +160,7 @@ export function loadSavedBudgetStrategy(
     if (!parsed || typeof parsed !== 'object' || !Number.isFinite(Number(parsed.transactionsPct))) {
       return null;
     }
-    const tx = clampPct(Number(parsed.transactionsPct), DEFAULT_BUDGET_STRATEGY.transactionsPct);
-    const derivedId = matchingPresetId(tx);
-    const strategyId: BudgetStrategyId =
-      parsed.strategyId === 'custom' && derivedId === 'custom' ? 'custom' : derivedId;
-    return {
-      strategyId,
-      transactionsPct: tx,
-      stocksAssetsPct: 100 - tx,
-    };
+    return normalizeBudgetStrategyConfig(parsed);
   } catch {
     return null;
   }
@@ -163,16 +175,9 @@ export function saveBudgetStrategy(
   isDemo: boolean,
   config: BudgetStrategyConfig,
 ): boolean {
-  if (typeof localStorage === 'undefined') return false;
+  if (typeof localStorage === 'undefined' || !hasValidStrategyScope(userId, isDemo)) return false;
   try {
-    const { transactionsPct, stocksAssetsPct } = normalizeStrategyPercentages(
-      config.transactionsPct,
-    );
-    const payload: BudgetStrategyConfig = {
-      strategyId: config.strategyId === 'custom' ? 'custom' : matchingPresetId(transactionsPct),
-      transactionsPct,
-      stocksAssetsPct,
-    };
+    const payload = normalizeBudgetStrategyConfig(config);
     localStorage.setItem(budgetStrategyStorageKey(userId, isDemo), JSON.stringify(payload));
     return true;
   } catch {
@@ -239,8 +244,14 @@ export function evaluateBudgetStrategy({
     const cents = toCents(tx.amount);
     if (cents <= 0) continue;
     // Excluded generated occurrences belonging to an active recurring rule already counted below.
-    const match = tx.notes?.match(/\[recurring-id:(\d+)\]/);
-    if (match && activeRuleIds.has(Number(match[1]))) continue;
+    const recurringId =
+      typeof tx.recurringTransactionId === 'number' && Number.isFinite(tx.recurringTransactionId)
+        ? tx.recurringTransactionId
+        : (() => {
+            const match = tx.notes?.match(/\[recurring-id:(\d+)\]/);
+            return match ? Number(match[1]) : null;
+          })();
+    if (recurringId !== null && activeRuleIds.has(recurringId)) continue;
     recordedCents += cents;
   }
 

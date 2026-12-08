@@ -134,6 +134,8 @@ function workspace() {
       useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
       useMemo: (fn) => fn(),
       useCallback: (fn) => fn,
+      lazy: (loader) => loader,
+      Suspense: 'suspense',
     },
     'react/jsx-runtime': jsxRuntime,
     '../common/finance': finance,

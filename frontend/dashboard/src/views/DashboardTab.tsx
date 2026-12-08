@@ -8,9 +8,13 @@ import { overviewCsv, overviewInsights } from '../common/overview-insights';
 import type { OverviewLayout } from '../common/overview-layout';
 import { BalanceBridge, BudgetCompass } from '../common/OverviewGraphics';
 import { downloadCsv } from '../common/csv-export';
-import { OverviewBudgetDisplay } from './OverviewBudgetDisplay';
-import { OverviewInvestingDisplay } from './OverviewInvestingDisplay';
 const OverviewComposition = lazy(() => import('../common/OverviewComposition'));
+const OverviewBudgetDisplay = lazy(() =>
+  import('./OverviewBudgetDisplay').then((m) => ({ default: m.OverviewBudgetDisplay })),
+);
+const OverviewInvestingDisplay = lazy(() =>
+  import('./OverviewInvestingDisplay').then((m) => ({ default: m.OverviewInvestingDisplay })),
+);
 
 interface DashboardTabProps {
   graph: GraphData;
@@ -47,35 +51,51 @@ export function DashboardTab({
   if (layout === 'budgeting') {
     return (
       <div className={`ov-workspace ${paused ? 'ov-paused' : ''}`}>
-        <OverviewBudgetDisplay
-          model={model}
-          userId={userId}
-          demo={demo}
-          portfolioValue={portfolioValue}
-          goalsStorageKey={goalsStorageKey}
-          holdings={holdings}
-          paused={paused}
-          onTogglePause={() => setPaused((p) => !p)}
-          onNavigate={onNavigate}
-        />
+        <Suspense
+          fallback={
+            <div className="ov-panel" role="status">
+              Loading budgeting overview…
+            </div>
+          }
+        >
+          <OverviewBudgetDisplay
+            model={model}
+            userId={userId}
+            demo={demo}
+            portfolioValue={portfolioValue}
+            goalsStorageKey={goalsStorageKey}
+            holdings={holdings}
+            paused={paused}
+            onTogglePause={() => setPaused((p) => !p)}
+            onNavigate={onNavigate}
+          />
+        </Suspense>
       </div>
     );
   }
   if (layout === 'investing') {
     return (
       <div className={`ov-workspace ${paused ? 'ov-paused' : ''}`}>
-        <OverviewInvestingDisplay
-          model={model}
-          userId={userId}
-          demo={demo}
-          portfolioValue={portfolioValue}
-          goalsStorageKey={goalsStorageKey}
-          holdings={holdings}
-          dividendFlows={dividendFlows}
-          paused={paused}
-          onTogglePause={() => setPaused((p) => !p)}
-          onNavigate={onNavigate}
-        />
+        <Suspense
+          fallback={
+            <div className="ov-panel" role="status">
+              Loading portfolio overview…
+            </div>
+          }
+        >
+          <OverviewInvestingDisplay
+            model={model}
+            userId={userId}
+            demo={demo}
+            portfolioValue={portfolioValue}
+            goalsStorageKey={goalsStorageKey}
+            holdings={holdings}
+            dividendFlows={dividendFlows}
+            paused={paused}
+            onTogglePause={() => setPaused((p) => !p)}
+            onNavigate={onNavigate}
+          />
+        </Suspense>
       </div>
     );
   }

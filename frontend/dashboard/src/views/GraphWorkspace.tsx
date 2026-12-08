@@ -31,9 +31,7 @@ const ScenarioCoach = lazy(() =>
 const BudgetingTab = lazy(() =>
   import('./BudgetingTab').then((m) => ({ default: m.BudgetingTab })),
 );
-const Investing = lazy(() =>
-  import('./InvestingTab').then((m) => ({ default: m.Investing })),
-);
+const Investing = lazy(() => import('./InvestingTab').then((m) => ({ default: m.Investing })));
 const SettingsTab = lazy(() => import('./SettingsTab'));
 const BalancePreferences = lazy(() =>
   import('../investing/FinancialPreferences').then((m) => ({ default: m.BalancePreferences })),

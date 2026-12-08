@@ -1,6 +1,7 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { dollars, money, type View } from '../common/finance';
 import { downloadCsv } from '../common/csv-export';
+import { revealSearchElement, useSearchTarget } from '../search/SearchNavigation';
 import {
   annualizedDividendTotal,
   overviewCsv,
@@ -65,6 +66,11 @@ export function OverviewInvestingDisplay({
   onNavigate,
 }: OverviewInvestingDisplayProps) {
   const { t } = model;
+  const searchTarget = useSearchTarget('overview');
+  useEffect(() => {
+    if (searchTarget?.section === 'goals')
+      revealSearchElement(document.querySelector<HTMLElement>('.ov-goals'));
+  }, [searchTarget]);
   const holdingsSummary = useMemo(() => summarizeHoldings(holdings), [holdings]);
   const annualDividends = useMemo(() => annualizedDividendTotal(dividendFlows), [dividendFlows]);
   const cryptoWatchlist = useMemo(() => readCryptoWatchlist(userId, demo), [userId, demo]);
@@ -94,7 +100,8 @@ export function OverviewInvestingDisplay({
     selectedSymbol && tickerChoices.includes(selectedSymbol)
       ? selectedSymbol
       : (tickerChoices[0] ?? 'SPY');
-  const isBenchmark = tickerChoices.length === 0 || activeSymbol === 'SPY' && !tickerChoices.includes('SPY');
+  const isBenchmark =
+    tickerChoices.length === 0 || (activeSymbol === 'SPY' && !tickerChoices.includes('SPY'));
 
   const topHolding = holdingsSummary.positions[0];
   const highConcentration =
@@ -220,10 +227,7 @@ export function OverviewInvestingDisplay({
         ))}
       </div>
 
-      <div
-        className={`ov-status ${highConcentration ? 'ov-status-warning' : ''}`}
-        role="status"
-      >
+      <div className={`ov-status ${highConcentration ? 'ov-status-warning' : ''}`} role="status">
         <span aria-hidden="true">{highConcentration ? '!' : '↗'}</span>
         <div>
           <strong>
@@ -253,9 +257,7 @@ export function OverviewInvestingDisplay({
           <div className="ov-panel-heading">
             <div>
               <p className="ov-eyebrow">MARKET PERFORMANCE</p>
-              <h3>
-                {isBenchmark ? 'S&P 500 benchmark (SPY)' : `${activeSymbol} price history`}
-              </h3>
+              <h3>{isBenchmark ? 'S&P 500 benchmark (SPY)' : `${activeSymbol} price history`}</h3>
               <p>
                 {tickerChoices.length > 0
                   ? 'Select one of your holdings to inspect price history.'

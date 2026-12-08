@@ -45,9 +45,9 @@ export function DashboardTab({
   const [paused, setPaused] = useState(false);
   const searchTarget = useSearchTarget('overview');
   useEffect(() => {
-    if (searchTarget?.section === 'goals')
+    if (layout === 'default' && searchTarget?.section === 'goals')
       revealSearchElement(document.querySelector<HTMLElement>('.ov-goals'));
-  }, [searchTarget]);
+  }, [layout, searchTarget]);
   if (layout === 'budgeting') {
     return (
       <div className={`ov-workspace ${paused ? 'ov-paused' : ''}`}>

@@ -1,9 +1,10 @@
-import { lazy, Suspense, useMemo } from 'react';
+import { lazy, Suspense, useEffect, useMemo } from 'react';
 import { dollars, money, type View } from '../common/finance';
 import { downloadCsv } from '../common/csv-export';
 import { overviewCsv, type overviewInsights } from '../common/overview-insights';
 import { BudgetCompass } from '../common/OverviewGraphics';
 import { useOverviewBudgetSnapshot } from '../common/useOverviewBudgetSnapshot';
+import { revealSearchElement, useSearchTarget } from '../search/SearchNavigation';
 import { BudgetMovementChart } from '../budgeting/BudgetActivityCharts';
 import { budgetActivity, nextBudgetItems } from '../budgeting/budget-activity';
 import { localBudgetDate } from '../budgeting/budget-validation';
@@ -45,8 +46,16 @@ export function OverviewBudgetDisplay({
   const { t } = model;
   const today = localBudgetDate();
   const budget = useOverviewBudgetSnapshot(userId, demo, model.graph, true);
+  const searchTarget = useSearchTarget('overview');
+  useEffect(() => {
+    if (searchTarget?.section === 'goals')
+      revealSearchElement(document.querySelector<HTMLElement>('.ov-goals'));
+  }, [searchTarget]);
   const activity = useMemo(() => budgetActivity(budget.transactions), [budget.transactions]);
-  const upcoming = useMemo(() => nextBudgetItems(budget.recurring, today), [budget.recurring, today]);
+  const upcoming = useMemo(
+    () => nextBudgetItems(budget.recurring, today),
+    [budget.recurring, today],
+  );
 
   const strategyConfig = useMemo(() => loadBudgetStrategy(userId, demo), [userId, demo]);
   const strategyEval = useMemo(
@@ -167,10 +176,17 @@ export function OverviewBudgetDisplay({
           {
             label: 'Recorded net activity',
             value: activity.net,
-            hint: budget.loaded
-              ? `${activity.count} recorded ${activity.count === 1 ? 'entry' : 'entries'}`
-              : 'Loading ledger records…',
-            tone: activity.net < 0 ? 'coral' : 'mint',
+            displayValue: !budget.loaded
+              ? '—'
+              : budget.transactionsError
+                ? 'Unavailable'
+                : undefined,
+            hint: !budget.loaded
+              ? 'Loading ledger records…'
+              : budget.transactionsError
+                ? 'Could not load ledger records right now'
+                : `${activity.count} recorded ${activity.count === 1 ? 'entry' : 'entries'}`,
+            tone: budget.transactionsError ? 'amber' : activity.net < 0 ? 'coral' : 'mint',
           },
           {
             label: 'Liquid reserves',
@@ -184,7 +200,7 @@ export function OverviewBudgetDisplay({
         ].map((k) => (
           <article key={k.label} className={`ov-kpi bg-surface ov-tone-${k.tone}`}>
             <span>{k.label}</span>
-            <strong>{dollars(k.value)}</strong>
+            <strong>{k.displayValue ?? dollars(k.value)}</strong>
             <small>{k.hint}</small>
           </article>
         ))}
@@ -201,7 +217,9 @@ export function OverviewBudgetDisplay({
           <p>
             {strategyEval.hasData
               ? `Strategy (${budgetStrategyLabel(strategyConfig)}): ${strategyEval.statusLabel} · ${strategyEval.actualTransactionsPct.toFixed(1)}% transactions vs ${strategyEval.targetTransactionsPct}% target.`
-              : `Recorded ledger: ${dollars(activity.income)} in, ${dollars(activity.expense)} out.`}
+              : budget.transactionsError
+                ? 'Recorded ledger is currently unavailable.'
+                : `Recorded ledger: ${dollars(activity.income)} in, ${dollars(activity.expense)} out.`}
           </p>
         </div>
         {onNavigate && (
@@ -212,14 +230,20 @@ export function OverviewBudgetDisplay({
       </div>
 
       <div className="ov-chart-grid">
-        {budget.loaded ? (
-          <BudgetMovementChart activity={activity} />
-        ) : (
+        {!budget.loaded ? (
           <article className="ov-panel" role="status">
             <p className="ov-eyebrow">RECORDED ACTIVITY</p>
             <h3>Recorded income and expenses</h3>
             <p className="ov-note">Loading recorded budget activity…</p>
           </article>
+        ) : budget.transactionsError ? (
+          <article className="ov-panel" role="status">
+            <p className="ov-eyebrow">RECORDED ACTIVITY</p>
+            <h3>Recorded income and expenses</h3>
+            <p className="ov-note">Could not load recorded budget activity right now.</p>
+          </article>
+        ) : (
+          <BudgetMovementChart activity={activity} />
         )}
         <BudgetCompass model={model} />
       </div>
@@ -267,7 +291,7 @@ export function OverviewBudgetDisplay({
             </div>
           ) : (
             <p className="ov-note">
-              {budget.error
+              {budget.recurringError
                 ? 'Could not load recurring schedules right now.'
                 : 'No active recurring schedules yet. Add repeating bills or paychecks in Budgeting.'}
             </p>
@@ -288,7 +312,10 @@ export function OverviewBudgetDisplay({
             <div>
               <p className="ov-eyebrow">SPENDING &amp; STRATEGY</p>
               <h3>Top spending &amp; target split</h3>
-              <p>Recorded expense categories alongside your {budgetStrategyLabel(strategyConfig)} split.</p>
+              <p>
+                Recorded expense categories alongside your {budgetStrategyLabel(strategyConfig)}{' '}
+                split.
+              </p>
             </div>
             <span className="ov-chip">{strategyEval.statusLabel}</span>
           </div>
@@ -336,7 +363,9 @@ export function OverviewBudgetDisplay({
             </div>
           ) : (
             <p className="ov-note">
-              No recorded expenses yet. Category spending bars appear as you log transactions.
+              {budget.transactionsError
+                ? 'Could not load recorded expenses right now.'
+                : 'No recorded expenses yet. Category spending bars appear as you log transactions.'}
             </p>
           )}
 

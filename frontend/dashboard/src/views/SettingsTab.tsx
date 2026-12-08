@@ -203,8 +203,10 @@ export default function SettingsTab({
     onSelectTheme(choice);
   };
 
+  const layoutEditable = demo || profileStatus === 'ready';
+
   const handleOverviewLayoutChange = async (choice: OverviewLayout) => {
-    if (!onSelectOverviewLayout || savingLayout) return;
+    if (!onSelectOverviewLayout || savingLayout || !layoutEditable) return;
     setSavingLayout(true);
     setLayoutNotice(null);
     try {
@@ -708,7 +710,7 @@ export default function SettingsTab({
                     <button
                       key={option.id}
                       type="button"
-                      disabled={!onSelectOverviewLayout || savingLayout}
+                      disabled={!onSelectOverviewLayout || savingLayout || !layoutEditable}
                       onClick={() => void handleOverviewLayoutChange(option.id)}
                       aria-pressed={selected}
                       className={`border rounded-xl p-4 text-left cursor-pointer transition-all flex flex-col justify-between disabled:opacity-60 ${

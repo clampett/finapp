@@ -66,6 +66,7 @@ export default function App() {
   // the query parameter selected examples without changing account ownership.
   const [profile, setProfile] = useState(demo ? initialDemoProfile : userId);
   const layoutScope = `${demo ? 'demo' : 'user'}:${profile}`;
+  const layoutMutationRef = useRef(0);
   const [overviewLayoutState, setOverviewLayoutState] = useState<{
     scope: string;
     layout: OverviewLayout;
@@ -130,6 +131,7 @@ export default function App() {
     } else if (userId) {
       // Kept editing locked until the account fields were loaded successfully.
       const controller = new AbortController();
+      const layoutEpochAtFetch = layoutMutationRef.current;
       setProfileStatus('loading');
       fetch(`${API_BASE}/users/me`, {
         headers: sessionHeaders(),
@@ -141,16 +143,19 @@ export default function App() {
           const { data } = await res.json();
           if (controller.signal.aborted) return;
           const serverLayout = parseOverviewLayout(data.overviewLayout);
-          saveOverviewLayoutLocally(layoutScope, serverLayout);
-          setOverviewLayoutState({ scope: layoutScope, layout: serverLayout });
-          setUserProfile({
+          const layoutUnchangedDuringFetch = layoutMutationRef.current === layoutEpochAtFetch;
+          if (layoutUnchangedDuringFetch) {
+            saveOverviewLayoutLocally(layoutScope, serverLayout);
+            setOverviewLayoutState({ scope: layoutScope, layout: serverLayout });
+          }
+          setUserProfile((current) => ({
             id: data.id,
             username: data.username,
             email: data.email,
             displayName: data.displayName || data.username,
             profilePicture: data.profilePicture || null,
-            overviewLayout: serverLayout,
-          });
+            overviewLayout: layoutUnchangedDuringFetch ? serverLayout : current.overviewLayout,
+          }));
           setProfileStatus('ready');
         })
         .catch(() => {
@@ -221,6 +226,7 @@ export default function App() {
   async function selectOverviewLayout(choice: OverviewLayout) {
     const normalized = parseOverviewLayout(choice);
     const previous = overviewLayout;
+    const mutationVersion = ++layoutMutationRef.current;
     setOverviewLayoutState({ scope: layoutScope, layout: normalized });
     if (!demo && userId) {
       const res = await fetch(`${API_BASE}/users/me`, {
@@ -233,15 +239,19 @@ export default function App() {
         body: JSON.stringify({ overviewLayout: normalized }),
       });
       if (!res.ok) {
-        setOverviewLayoutState({ scope: layoutScope, layout: previous });
+        if (layoutMutationRef.current === mutationVersion) {
+          setOverviewLayoutState({ scope: layoutScope, layout: previous });
+        }
         const errJson = await res.json().catch(() => ({}));
         throw new Error(errJson.message || 'Failed to save overview display.');
       }
       const body = await res.json().catch(() => null);
       const confirmed = parseOverviewLayout(body?.data?.overviewLayout ?? normalized);
-      saveOverviewLayoutLocally(layoutScope, confirmed);
-      setOverviewLayoutState({ scope: layoutScope, layout: confirmed });
-      setUserProfile((current) => ({ ...current, overviewLayout: confirmed }));
+      if (layoutMutationRef.current === mutationVersion) {
+        saveOverviewLayoutLocally(layoutScope, confirmed);
+        setOverviewLayoutState({ scope: layoutScope, layout: confirmed });
+        setUserProfile((current) => ({ ...current, overviewLayout: confirmed }));
+      }
       return;
     }
     saveOverviewLayoutLocally(layoutScope, normalized);

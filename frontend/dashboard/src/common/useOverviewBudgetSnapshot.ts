@@ -11,6 +11,12 @@ export interface OverviewBudgetSnapshot {
   recurring: RecurringTransaction[];
   loaded: boolean;
   error: boolean;
+  transactionsError: boolean;
+  recurringError: boolean;
+}
+
+interface ScopedOverviewBudgetSnapshot extends OverviewBudgetSnapshot {
+  scope: string;
 }
 
 const EMPTY_SNAPSHOT: OverviewBudgetSnapshot = {
@@ -18,6 +24,8 @@ const EMPTY_SNAPSHOT: OverviewBudgetSnapshot = {
   recurring: [],
   loaded: false,
   error: false,
+  transactionsError: false,
+  recurringError: false,
 };
 
 // Loaded recorded transactions and recurring schedules on demand for the Budgeting Focus overview display.
@@ -27,7 +35,12 @@ export function useOverviewBudgetSnapshot(
   graph: GraphData,
   enabled: boolean,
 ): OverviewBudgetSnapshot {
-  const [snapshot, setSnapshot] = useState<OverviewBudgetSnapshot>(EMPTY_SNAPSHOT);
+  const scope = `${demo ? 'demo' : 'user'}:${demo ? userId || 1 : userId}`;
+  const demoGraph = demo ? graph : null;
+  const [snapshot, setSnapshot] = useState<ScopedOverviewBudgetSnapshot>({
+    ...EMPTY_SNAPSHOT,
+    scope,
+  });
 
   useEffect(() => {
     if (!enabled) return;
@@ -36,8 +49,7 @@ export function useOverviewBudgetSnapshot(
 
     async function load() {
       if (demo) {
-        const demoId = userId || 1;
-        const key = `finapp-budget-v1:demo:${demoId}`;
+        const key = `finapp-budget-v1:${scope}`;
         try {
           const raw = localStorage.getItem(key);
           const parsed = await decryptFromDemoStorage<{
@@ -51,25 +63,45 @@ export function useOverviewBudgetSnapshot(
               : []
             : initialDemoTransactions();
           const recurring = syncGraphNodesToRecurring(
-            graph,
+            demoGraph!,
             Array.isArray(parsed?.recurring) ? parsed.recurring : [],
           ).updatedRecurring;
+          const corrupt = Boolean(raw && !parsed);
           setSnapshot({
+            scope,
             transactions,
             recurring,
             loaded: true,
-            error: Boolean(raw && !parsed),
+            error: corrupt,
+            transactionsError: corrupt,
+            recurringError: corrupt,
           });
         } catch {
           if (!cancelled) {
-            setSnapshot({ transactions: [], recurring: [], loaded: true, error: true });
+            setSnapshot({
+              scope,
+              transactions: [],
+              recurring: [],
+              loaded: true,
+              error: true,
+              transactionsError: true,
+              recurringError: true,
+            });
           }
         }
         return;
       }
 
       if (!userId) {
-        setSnapshot({ transactions: [], recurring: [], loaded: true, error: false });
+        setSnapshot({
+          scope,
+          transactions: [],
+          recurring: [],
+          loaded: true,
+          error: false,
+          transactionsError: false,
+          recurringError: false,
+        });
         return;
       }
 
@@ -89,21 +121,35 @@ export function useOverviewBudgetSnapshot(
           request('recurring-transactions'),
         ]);
         if (cancelled) return;
-        const transactions =
-          txRes.status === 'fulfilled' && Array.isArray(txRes.value?.data) ? txRes.value.data : [];
-        const recurring =
-          recRes.status === 'fulfilled' && Array.isArray(recRes.value?.data)
-            ? recRes.value.data
-            : [];
-        const error =
+        const transactionsError =
           txRes.status === 'rejected' ||
+          (txRes.status === 'fulfilled' && !Array.isArray(txRes.value?.data));
+        const recurringError =
           recRes.status === 'rejected' ||
-          (txRes.status === 'fulfilled' && !Array.isArray(txRes.value?.data)) ||
           (recRes.status === 'fulfilled' && !Array.isArray(recRes.value?.data));
-        setSnapshot({ transactions, recurring, loaded: true, error });
+        const transactions =
+          !transactionsError && txRes.status === 'fulfilled' ? txRes.value.data : [];
+        const recurring = !recurringError && recRes.status === 'fulfilled' ? recRes.value.data : [];
+        setSnapshot({
+          scope,
+          transactions,
+          recurring,
+          loaded: true,
+          error: transactionsError || recurringError,
+          transactionsError,
+          recurringError,
+        });
       } catch {
         if (!cancelled) {
-          setSnapshot({ transactions: [], recurring: [], loaded: true, error: true });
+          setSnapshot({
+            scope,
+            transactions: [],
+            recurring: [],
+            loaded: true,
+            error: true,
+            transactionsError: true,
+            recurringError: true,
+          });
         }
       }
     }
@@ -113,7 +159,7 @@ export function useOverviewBudgetSnapshot(
       cancelled = true;
       controller.abort();
     };
-  }, [enabled, demo, userId, graph]);
+  }, [enabled, demo, userId, scope, demoGraph]);
 
-  return snapshot;
+  return snapshot.scope === scope ? snapshot : EMPTY_SNAPSHOT;
 }

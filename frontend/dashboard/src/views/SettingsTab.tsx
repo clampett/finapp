@@ -7,6 +7,7 @@ import { SettingsExitDialog } from '../settings/SettingsExitGuard';
 import { useSettingsExit } from '../settings/useSettingsExit';
 import type { SettingsLeaveGuard } from '../settings/settings-return';
 import { useSearchTarget, useSearchCommand } from '../search/SearchNavigation';
+import { OVERVIEW_LAYOUT_OPTIONS, type OverviewLayout } from '../common/overview-layout';
 
 export interface UserProfile {
   id?: number;
@@ -14,6 +15,7 @@ export interface UserProfile {
   email?: string;
   displayName: string;
   profilePicture: string | null;
+  overviewLayout?: OverviewLayout;
 }
 
 interface SettingsTabProps {
@@ -27,6 +29,8 @@ interface SettingsTabProps {
   onUpdateProfile: (updated: UserProfile) => void;
   activeTheme: 'light' | 'dark';
   onSelectTheme: (theme: 'light' | 'dark' | 'system') => void;
+  overviewLayout?: OverviewLayout;
+  onSelectOverviewLayout?: (layout: OverviewLayout) => Promise<void> | void;
   registerLeaveGuard?: (guard: SettingsLeaveGuard | null) => void;
 }
 
@@ -85,6 +89,8 @@ export default function SettingsTab({
   onUpdateProfile,
   activeTheme,
   onSelectTheme,
+  overviewLayout = 'default',
+  onSelectOverviewLayout,
   registerLeaveGuard,
 }: SettingsTabProps) {
   const [displayName, setDisplayName] = useState(profile.displayName || profile.username || '');
@@ -186,9 +192,39 @@ export default function SettingsTab({
     setStatusMessage(null);
   };
 
+  const [savingLayout, setSavingLayout] = useState(false);
+  const [layoutNotice, setLayoutNotice] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
   const handleThemeChange = (choice: 'dark' | 'light' | 'system') => {
     setThemeMode(choice);
     onSelectTheme(choice);
+  };
+
+  const layoutEditable = demo || profileStatus === 'ready';
+
+  const handleOverviewLayoutChange = async (choice: OverviewLayout) => {
+    if (!onSelectOverviewLayout || savingLayout || !layoutEditable) return;
+    setSavingLayout(true);
+    setLayoutNotice(null);
+    try {
+      await onSelectOverviewLayout(choice);
+      const optionTitle =
+        OVERVIEW_LAYOUT_OPTIONS.find((item) => item.id === choice)?.title ?? choice;
+      setLayoutNotice({
+        type: 'success',
+        text: demo
+          ? `Overview set to ${optionTitle} for this demo profile.`
+          : `Overview set to ${optionTitle} and saved to your account.`,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to save overview display.';
+      setLayoutNotice({ type: 'error', text: msg });
+    } finally {
+      setSavingLayout(false);
+    }
   };
 
   const handleSave = async () => {
@@ -642,6 +678,145 @@ export default function SettingsTab({
                   </span>
                 </button>
               </div>
+            </section>
+
+            {/* Card 4: Overview Display Layout */}
+            <section className="border border-border rounded-xl bg-surface p-6 shadow-sm">
+              <div className="flex items-start justify-between gap-4 mb-2 flex-wrap">
+                <div>
+                  <h3 className="text-base font-semibold text-text m-0">Overview Display</h3>
+                  <p className="text-xs text-muted mt-1 mb-0 leading-relaxed">
+                    Choose which Overview layout opens on your dashboard. Financial breakdown and
+                    financial goals remain available in every display.
+                  </p>
+                </div>
+                <span className="text-[11px] text-subtle border border-border px-2 py-1 rounded bg-raised whitespace-nowrap">
+                  Active:{' '}
+                  <strong className="text-text">
+                    {OVERVIEW_LAYOUT_OPTIONS.find((item) => item.id === overviewLayout)?.title ??
+                      'Balanced Overview'}
+                  </strong>
+                </span>
+              </div>
+
+              <div
+                className="grid grid-cols-1 md:grid-cols-3 gap-3.5 mt-4"
+                role="group"
+                aria-label="Overview display layout"
+              >
+                {OVERVIEW_LAYOUT_OPTIONS.map((option) => {
+                  const selected = overviewLayout === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      disabled={!onSelectOverviewLayout || savingLayout || !layoutEditable}
+                      onClick={() => void handleOverviewLayoutChange(option.id)}
+                      aria-pressed={selected}
+                      className={`border rounded-xl p-4 text-left cursor-pointer transition-all flex flex-col justify-between disabled:opacity-60 ${
+                        selected
+                          ? 'border-primary bg-active-bg ring-1 ring-primary'
+                          : 'border-border bg-raised hover:border-muted hover:bg-hover-bg'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-3">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-xs font-semibold text-text">{option.title}</span>
+                            {option.badge && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-surface border border-border text-muted">
+                                {option.badge}
+                              </span>
+                            )}
+                          </div>
+                          <span
+                            className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
+                              selected
+                                ? 'border-primary bg-primary'
+                                : 'border-subtle bg-transparent'
+                            }`}
+                          >
+                            {selected && <span className="w-1.5 h-1.5 rounded-full bg-base" />}
+                          </span>
+                        </div>
+
+                        {/* Mini layout schematic preview */}
+                        <div
+                          className="rounded-lg border border-border bg-base/60 p-2.5 mb-3 space-y-1.5"
+                          aria-hidden="true"
+                        >
+                          {option.id === 'default' && (
+                            <>
+                              <div className="grid grid-cols-[1.2fr_1fr] gap-1.5">
+                                <span className="h-3 rounded-sm bg-mint/25 block" />
+                                <span className="h-3 rounded-sm bg-border block" />
+                              </div>
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <span className="h-4 rounded-sm bg-surface border border-border block" />
+                                <span className="h-4 rounded-sm bg-surface border border-border block" />
+                              </div>
+                              <span className="h-2.5 rounded-sm bg-primary/25 block" />
+                            </>
+                          )}
+                          {option.id === 'budgeting' && (
+                            <>
+                              <div className="h-2.5 rounded-sm bg-blue-400/25 flex overflow-hidden">
+                                <span className="w-1/2 bg-amber-400/60" />
+                                <span className="w-1/4 bg-blue-400/60" />
+                                <span className="w-1/4 bg-mint/60" />
+                              </div>
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <span className="h-4 rounded-sm bg-blue-400/20 border border-border block" />
+                                <span className="h-4 rounded-sm bg-surface border border-border block" />
+                              </div>
+                              <span className="h-2.5 rounded-sm bg-mint/25 block" />
+                            </>
+                          )}
+                          {option.id === 'investing' && (
+                            <>
+                              <div className="grid grid-cols-[1fr_1fr] gap-1.5">
+                                <span className="h-3 rounded-sm bg-purple-400/30 block" />
+                                <span className="h-3 rounded-sm bg-mint/25 block" />
+                              </div>
+                              <div className="grid grid-cols-[1.2fr_0.8fr] gap-1.5">
+                                <span className="h-4 rounded-sm bg-purple-400/20 border border-border block" />
+                                <span className="h-4 rounded-sm bg-surface border border-border block" />
+                              </div>
+                              <span className="h-2.5 rounded-sm bg-purple-400/25 block" />
+                            </>
+                          )}
+                        </div>
+
+                        <p className="text-[11px] text-muted m-0 leading-relaxed">
+                          {option.description}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1 mt-3 pt-2.5 border-t border-border/60">
+                        {option.highlights.map((tag) => (
+                          <span
+                            key={tag}
+                            className="text-[10px] text-subtle bg-surface border border-border rounded px-1.5 py-0.5"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {layoutNotice && (
+                <p
+                  role="status"
+                  className={`text-xs mt-3 mb-0 ${
+                    layoutNotice.type === 'error' ? 'text-coral' : 'text-mint'
+                  }`}
+                >
+                  {layoutNotice.text}
+                </p>
+              )}
             </section>
           </>
         )}

@@ -120,4 +120,28 @@ class UserControllerTest {
         );
         assertEquals(HttpStatus.UNAUTHORIZED, ex.getStatusCode());
     }
+
+    @Test
+    void updateProfile_overviewLayout_returnsUpdatedLayout() {
+        when(authentication.getPrincipal()).thenReturn(sessionUser);
+        UpdateUserProfileRequest request = new UpdateUserProfileRequest(null, null, "budgeting");
+        UserProfileDTO mockProfile = new UserProfileDTO(
+            15L,
+            "johndoe",
+            "john@example.com",
+            "John Doe",
+            null,
+            "budgeting"
+        );
+        when(userService.updateProfile(15L, request)).thenReturn(mockProfile);
+
+        ResponseEntity<ApiResponse<UserProfileDTO>> response = userController.updateProfile(
+            request,
+            authentication
+        );
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals("budgeting", response.getBody().getData().overviewLayout());
+    }
 }

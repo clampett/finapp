@@ -1,18 +1,13 @@
-import { CashFlowTab } from '../cashflow/CashFlowTab';
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { parseScenarioCsv } from '../workspace/scenario-csv';
-import { useCallback, useMemo, useState } from 'react';
 import { OverspendingWarning } from '../common/OverspendingWarning';
-import { ScenarioCoach } from '../coach/ScenarioCoach';
-import { BudgetingTab } from './BudgetingTab';
 import { scopeGraph } from '../workspace/graph-workspace';
 import { planGraph } from '../workspace/cash-flow-groups';
 import { BudgetControls } from '../workspace/BudgetControls';
 import { DashboardTab } from './DashboardTab';
-import { Investing } from './InvestingTab';
-import SettingsTab from './SettingsTab';
-import { BalancePreferences, SimulationPreferences } from '../investing/FinancialPreferences';
 import { loadSimulationDefaults, simulationSettingsKey } from '../simulation/simulationPreferences';
 import type { UserProfile } from './SettingsTab';
+import type { OverviewLayout } from '../common/overview-layout';
 import { money, parseGraph, totals } from '../common/finance';
 import type { SimulationType, View } from '../common/finance';
 import { useScenarioGraph } from '../workspace/useScenarioGraph';
@@ -27,6 +22,24 @@ import { canSimulateSelection } from '../workspace/selection-forecast';
 import { SettingsReturnBar } from '../settings/SettingsReturnBar';
 import type { SettingsLeaveGuard } from '../settings/settings-return';
 
+const CashFlowTab = lazy(() =>
+  import('../cashflow/CashFlowTab').then((m) => ({ default: m.CashFlowTab })),
+);
+const ScenarioCoach = lazy(() =>
+  import('../coach/ScenarioCoach').then((m) => ({ default: m.ScenarioCoach })),
+);
+const BudgetingTab = lazy(() =>
+  import('./BudgetingTab').then((m) => ({ default: m.BudgetingTab })),
+);
+const Investing = lazy(() => import('./InvestingTab').then((m) => ({ default: m.Investing })));
+const SettingsTab = lazy(() => import('./SettingsTab'));
+const BalancePreferences = lazy(() =>
+  import('../investing/FinancialPreferences').then((m) => ({ default: m.BalancePreferences })),
+);
+const SimulationPreferences = lazy(() =>
+  import('../investing/FinancialPreferences').then((m) => ({ default: m.SimulationPreferences })),
+);
+
 export function GraphWorkspace({
   userId,
   demo,
@@ -38,6 +51,8 @@ export function GraphWorkspace({
   onUpdateProfile,
   activeTheme,
   onSelectTheme,
+  overviewLayout,
+  onSelectOverviewLayout,
   onNavigate,
   settingsReturnLabel,
   onCloseSettings,
@@ -53,6 +68,8 @@ export function GraphWorkspace({
   onUpdateProfile: (updated: UserProfile) => void;
   activeTheme: 'light' | 'dark';
   onSelectTheme: (theme: 'light' | 'dark' | 'system') => void;
+  overviewLayout: OverviewLayout;
+  onSelectOverviewLayout: (layout: OverviewLayout) => Promise<void> | void;
   onNavigate: (view: View) => void;
   settingsReturnLabel: string;
   onCloseSettings: () => void;
@@ -190,10 +207,18 @@ export function GraphWorkspace({
       )}
       {/* Mounted the sample coach and chat independently of account-graph availability. */}
       {view === 'ai' ? (
-        <ScenarioCoach
-          graph={loaded && !error ? plan : undefined}
-          onOpenGraph={() => onNavigate('graph')}
-        />
+        <Suspense
+          fallback={
+            <div className="py-17.5 px-6 text-center text-(--ui-text-8d9fba) text-xs" role="status">
+              Loading AI Coach…
+            </div>
+          }
+        >
+          <ScenarioCoach
+            graph={loaded && !error ? plan : undefined}
+            onOpenGraph={() => onNavigate('graph')}
+          />
+        </Suspense>
       ) : !loaded ? (
         <div className="py-17.5 px-6 text-center text-(--ui-text-8d9fba) text-xs" role="status">
           Loading your workspace…
@@ -202,98 +227,115 @@ export function GraphWorkspace({
         <>
           <div className="flex gap-4 items-stretch max-[1100px]:flex-col">
             <div className="min-w-0 flex-1">
-              {view === 'investing' && (
-                <Investing
-                  key={`${demo}:${userId}`}
-                  storageKey={`finapp-holdings-v1:${demo ? 'demo' : 'user'}:${userId}`}
-                  userId={userId}
-                  demo={demo}
-                />
-              )}
-              {view === 'overview' ? (
-                <DashboardTab
-                  graph={plan}
-                  portfolioValue={portfolioValue}
-                  goalsStorageKey={`${storageKey}:goals`}
-                  holdings={holdings}
-                  onNavigate={onNavigate}
-                />
-              ) : view === 'cashflow' ? (
-                <CashFlowTab
-                  graph={graph}
-                  onUpdate={update}
-                  onNavigate={onNavigate}
-                  search={search}
-                />
-              ) : view === 'budgeting' ? (
-                <BudgetingTab
-                  graph={plan}
-                  rawGraph={graph}
-                  userId={userId}
-                  demo={demo}
-                  portfolioValue={portfolioValue}
-                  onUpdateGraph={update}
-                />
-              ) : view === 'settings' ? (
-                <SettingsTab
-                  userId={userId}
-                  demo={demo}
-                  profile={userProfile}
-                  profileStatus={profileStatus}
-                  onRetryProfile={onRetryProfile}
-                  onUpdateProfile={onUpdateProfile}
-                  activeTheme={activeTheme}
-                  onSelectTheme={onSelectTheme}
-                  registerLeaveGuard={registerSettingsGuard}
-                  simulationSettings={
-                    !demo &&
-                    simulationDefaults && (
-                      <SimulationPreferences
-                        defaults={simulationDefaults}
-                        onSave={(value) => {
-                          localStorage.setItem(
-                            simulationSettingsKey(userId),
-                            JSON.stringify(value),
-                          );
-                          setSimulationDefaults(value);
-                        }}
-                        graph={graph}
-                        onUpdate={update}
-                        ready={loaded && !error}
-                      />
-                    )
-                  }
-                  financialSettings={
-                    !demo &&
-                    (loaded && !error ? (
-                      <BalancePreferences graph={graph} onUpdate={update} userId={userId} />
-                    ) : (
-                      <p role="status" className="text-sm text-muted">
-                        Scenario balances are currently unavailable.
-                      </p>
-                    ))
-                  }
-                />
-              ) : view === 'graph' ? (
-                <WorkspaceCanvas
-                  onSimulate={runSimulation}
-                  simulationGraph={simulationGraph}
-                  model={model}
-                  onModelChange={setModel}
-                  scenario={scenario}
-                  editor={editor}
-                  search={search}
-                  userId={userId}
-                />
-              ) : (
-                <WorkspaceAccountTable
-                  view={view}
-                  filtered={filtered}
-                  graph={graph}
-                  live={plan}
-                  update={update}
-                />
-              )}
+              <Suspense
+                fallback={
+                  <div
+                    className="py-17.5 px-6 text-center text-(--ui-text-8d9fba) text-xs"
+                    role="status"
+                  >
+                    Loading view…
+                  </div>
+                }
+              >
+                {view === 'investing' && (
+                  <Investing
+                    key={`${demo}:${userId}`}
+                    storageKey={`finapp-holdings-v1:${demo ? 'demo' : 'user'}:${userId}`}
+                    userId={userId}
+                    demo={demo}
+                  />
+                )}
+                {view === 'overview' ? (
+                  <DashboardTab
+                    graph={plan}
+                    portfolioValue={portfolioValue}
+                    goalsStorageKey={`${storageKey}:goals`}
+                    holdings={holdings}
+                    dividendFlows={dividendFlows}
+                    userId={userId}
+                    demo={demo}
+                    layout={overviewLayout}
+                    onNavigate={onNavigate}
+                  />
+                ) : view === 'cashflow' ? (
+                  <CashFlowTab
+                    graph={graph}
+                    onUpdate={update}
+                    onNavigate={onNavigate}
+                    search={search}
+                  />
+                ) : view === 'budgeting' ? (
+                  <BudgetingTab
+                    graph={plan}
+                    rawGraph={graph}
+                    userId={userId}
+                    demo={demo}
+                    portfolioValue={portfolioValue}
+                    onUpdateGraph={update}
+                  />
+                ) : view === 'settings' ? (
+                  <SettingsTab
+                    userId={userId}
+                    demo={demo}
+                    profile={userProfile}
+                    profileStatus={profileStatus}
+                    onRetryProfile={onRetryProfile}
+                    onUpdateProfile={onUpdateProfile}
+                    activeTheme={activeTheme}
+                    onSelectTheme={onSelectTheme}
+                    overviewLayout={overviewLayout}
+                    onSelectOverviewLayout={onSelectOverviewLayout}
+                    registerLeaveGuard={registerSettingsGuard}
+                    simulationSettings={
+                      !demo &&
+                      simulationDefaults && (
+                        <SimulationPreferences
+                          defaults={simulationDefaults}
+                          onSave={(value) => {
+                            localStorage.setItem(
+                              simulationSettingsKey(userId),
+                              JSON.stringify(value),
+                            );
+                            setSimulationDefaults(value);
+                          }}
+                          graph={graph}
+                          onUpdate={update}
+                          ready={loaded && !error}
+                        />
+                      )
+                    }
+                    financialSettings={
+                      !demo &&
+                      (loaded && !error ? (
+                        <BalancePreferences graph={graph} onUpdate={update} userId={userId} />
+                      ) : (
+                        <p role="status" className="text-sm text-muted">
+                          Scenario balances are currently unavailable.
+                        </p>
+                      ))
+                    }
+                  />
+                ) : view === 'graph' ? (
+                  <WorkspaceCanvas
+                    onSimulate={runSimulation}
+                    simulationGraph={simulationGraph}
+                    model={model}
+                    onModelChange={setModel}
+                    scenario={scenario}
+                    editor={editor}
+                    search={search}
+                    userId={userId}
+                  />
+                ) : (
+                  <WorkspaceAccountTable
+                    view={view}
+                    filtered={filtered}
+                    graph={graph}
+                    live={plan}
+                    update={update}
+                  />
+                )}
+              </Suspense>
               {view === 'graph' && (
                 <WorkspaceForecastControls
                   live={live}

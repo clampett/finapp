@@ -13,6 +13,12 @@ import {
   saveLocalHoldings,
 } from './investing/portfolio';
 import { useTheme } from './common/useTheme';
+import {
+  parseOverviewLayout,
+  readSavedOverviewLayout,
+  saveOverviewLayoutLocally,
+  type OverviewLayout,
+} from './common/overview-layout';
 import type { UserProfile } from './views/SettingsTab';
 import { WorkspaceSearch } from './search/WorkspaceSearch';
 import type { WorkspaceSearchHandle } from './search/WorkspaceSearch';
@@ -59,6 +65,21 @@ export default function App() {
   // Scoped the selected demo profile independently from the signed-in user;
   // the query parameter selected examples without changing account ownership.
   const [profile, setProfile] = useState(demo ? initialDemoProfile : userId);
+  const layoutScope = `${demo ? 'demo' : 'user'}:${profile}`;
+  const layoutMutationRef = useRef(0);
+  const [overviewLayoutState, setOverviewLayoutState] = useState<{
+    scope: string;
+    layout: OverviewLayout;
+  }>(() => ({
+    scope: `${demo ? 'demo' : 'user'}:${demo ? initialDemoProfile : userId}`,
+    layout: readSavedOverviewLayout(
+      `${demo ? 'demo' : 'user'}:${demo ? initialDemoProfile : userId}`,
+    ),
+  }));
+  const overviewLayout =
+    overviewLayoutState.scope === layoutScope
+      ? overviewLayoutState.layout
+      : readSavedOverviewLayout(layoutScope);
   const navigation = useWorkspaceNavigation(views, `${demo ? 'demo' : 'user'}:${profile}`);
   const { view, search } = navigation;
   const [searchTarget, setSearchTarget] = useState<SearchTarget | null>(null);
@@ -110,6 +131,7 @@ export default function App() {
     } else if (userId) {
       // Kept editing locked until the account fields were loaded successfully.
       const controller = new AbortController();
+      const layoutEpochAtFetch = layoutMutationRef.current;
       setProfileStatus('loading');
       fetch(`${API_BASE}/users/me`, {
         headers: sessionHeaders(),
@@ -120,13 +142,20 @@ export default function App() {
           if (!res.ok) throw new Error('Profile could not be loaded.');
           const { data } = await res.json();
           if (controller.signal.aborted) return;
-          setUserProfile({
+          const serverLayout = parseOverviewLayout(data.overviewLayout);
+          const layoutUnchangedDuringFetch = layoutMutationRef.current === layoutEpochAtFetch;
+          if (layoutUnchangedDuringFetch) {
+            saveOverviewLayoutLocally(layoutScope, serverLayout);
+            setOverviewLayoutState({ scope: layoutScope, layout: serverLayout });
+          }
+          setUserProfile((current) => ({
             id: data.id,
             username: data.username,
             email: data.email,
             displayName: data.displayName || data.username,
             profilePicture: data.profilePicture || null,
-          });
+            overviewLayout: layoutUnchangedDuringFetch ? serverLayout : current.overviewLayout,
+          }));
           setProfileStatus('ready');
         })
         .catch(() => {
@@ -134,7 +163,7 @@ export default function App() {
         });
       return () => controller.abort();
     }
-  }, [demo, profile, userId, profileRequest]);
+  }, [demo, profile, userId, profileRequest, layoutScope]);
   useEffect(() => {
     if (!demo && !userId) location.replace('/login');
     if (!demo && userId) {
@@ -194,6 +223,39 @@ export default function App() {
       }
     }
   }, [demo, userId, initialDemoProfile]);
+  async function selectOverviewLayout(choice: OverviewLayout) {
+    const normalized = parseOverviewLayout(choice);
+    const previous = overviewLayout;
+    const mutationVersion = ++layoutMutationRef.current;
+    setOverviewLayoutState({ scope: layoutScope, layout: normalized });
+    if (!demo && userId) {
+      const res = await fetch(`${API_BASE}/users/me`, {
+        method: 'PUT',
+        headers: {
+          ...sessionHeaders(),
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ overviewLayout: normalized }),
+      });
+      if (!res.ok) {
+        if (layoutMutationRef.current === mutationVersion) {
+          setOverviewLayoutState({ scope: layoutScope, layout: previous });
+        }
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.message || 'Failed to save overview display.');
+      }
+      const body = await res.json().catch(() => null);
+      const confirmed = parseOverviewLayout(body?.data?.overviewLayout ?? normalized);
+      if (layoutMutationRef.current === mutationVersion) {
+        saveOverviewLayoutLocally(layoutScope, confirmed);
+        setOverviewLayoutState({ scope: layoutScope, layout: confirmed });
+        setUserProfile((current) => ({ ...current, overviewLayout: confirmed }));
+      }
+      return;
+    }
+    saveOverviewLayoutLocally(layoutScope, normalized);
+  }
   function openView(next: View) {
     setAccountOpen(false);
     const request = ++searchRequest.current;
@@ -489,6 +551,8 @@ export default function App() {
                 onUpdateProfile={setUserProfile}
                 activeTheme={theme}
                 onSelectTheme={selectTheme}
+                overviewLayout={overviewLayout}
+                onSelectOverviewLayout={selectOverviewLayout}
                 onNavigate={openView}
                 settingsReturnLabel={navigation.returnLabel}
                 onCloseSettings={() => {

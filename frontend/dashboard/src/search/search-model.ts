@@ -248,7 +248,7 @@ export const searchPages = (demo: boolean): SearchEntry[] =>
         detail: 'Settings',
         keywords:
           section === 'Appearance'
-            ? 'dark light system theme colors mode'
+            ? 'dark light system theme colors mode overview layout display budgeting portfolio'
             : section === 'Profile'
               ? 'name avatar account user picture'
               : 'preferences assumptions currency usd',

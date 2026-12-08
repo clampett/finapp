@@ -46,6 +46,9 @@ public class User {
     @Column(name = "profile_picture", columnDefinition = "TEXT")
     private String profilePicture;
 
+    @Column(name = "overview_layout", length = 32)
+    private String overviewLayout;
+
     // Getters and Setters
     public Long getId() {
         return id;
@@ -133,5 +136,13 @@ public class User {
 
     public void setProfilePicture(String profilePicture) {
         this.profilePicture = profilePicture;
+    }
+
+    public String getOverviewLayout() {
+        return overviewLayout;
+    }
+
+    public void setOverviewLayout(String overviewLayout) {
+        this.overviewLayout = overviewLayout;
     }
 }

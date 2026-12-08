@@ -5,8 +5,11 @@ import type { Holding } from '../investing/portfolio';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchTarget, revealSearchElement } from '../search/SearchNavigation';
 import { overviewCsv, overviewInsights } from '../common/overview-insights';
+import type { OverviewLayout } from '../common/overview-layout';
 import { BalanceBridge, BudgetCompass } from '../common/OverviewGraphics';
 import { downloadCsv } from '../common/csv-export';
+import { OverviewBudgetDisplay } from './OverviewBudgetDisplay';
+import { OverviewInvestingDisplay } from './OverviewInvestingDisplay';
 const OverviewComposition = lazy(() => import('../common/OverviewComposition'));
 
 interface DashboardTabProps {
@@ -14,6 +17,10 @@ interface DashboardTabProps {
   portfolioValue?: number;
   goalsStorageKey: string;
   holdings?: Holding[];
+  dividendFlows?: { kind: string; amount: number; frequency: string; interval_count: number }[];
+  userId?: number;
+  demo?: boolean;
+  layout?: OverviewLayout;
   onNavigate?: (view: View) => void;
 }
 
@@ -23,6 +30,10 @@ export function DashboardTab({
   portfolioValue = 0,
   goalsStorageKey,
   holdings = [],
+  dividendFlows = [],
+  userId = 0,
+  demo = false,
+  layout = 'default',
   onNavigate,
 }: DashboardTabProps) {
   const model = useMemo(() => overviewInsights(graph, portfolioValue), [graph, portfolioValue]);
@@ -33,6 +44,41 @@ export function DashboardTab({
     if (searchTarget?.section === 'goals')
       revealSearchElement(document.querySelector<HTMLElement>('.ov-goals'));
   }, [searchTarget]);
+  if (layout === 'budgeting') {
+    return (
+      <div className={`ov-workspace ${paused ? 'ov-paused' : ''}`}>
+        <OverviewBudgetDisplay
+          model={model}
+          userId={userId}
+          demo={demo}
+          portfolioValue={portfolioValue}
+          goalsStorageKey={goalsStorageKey}
+          holdings={holdings}
+          paused={paused}
+          onTogglePause={() => setPaused((p) => !p)}
+          onNavigate={onNavigate}
+        />
+      </div>
+    );
+  }
+  if (layout === 'investing') {
+    return (
+      <div className={`ov-workspace ${paused ? 'ov-paused' : ''}`}>
+        <OverviewInvestingDisplay
+          model={model}
+          userId={userId}
+          demo={demo}
+          portfolioValue={portfolioValue}
+          goalsStorageKey={goalsStorageKey}
+          holdings={holdings}
+          dividendFlows={dividendFlows}
+          paused={paused}
+          onTogglePause={() => setPaused((p) => !p)}
+          onNavigate={onNavigate}
+        />
+      </div>
+    );
+  }
   return (
     <div className={`ov-workspace ${paused ? 'ov-paused' : ''}`}>
       <header className="ov-hero ov-reveal">

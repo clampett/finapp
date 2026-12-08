@@ -190,6 +190,35 @@ class UserServiceTest {
 
         assertNotNull(updated);
         assertEquals("testuser", updated.displayName());
+        assertEquals("default", updated.overviewLayout());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void updateProfile_validOverviewLayout_persistsLayout() {
+        when(userRepository.findById(42L)).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation ->
+            invocation.getArgument(0)
+        );
+
+        UpdateUserProfileRequest request = new UpdateUserProfileRequest(null, null, "investing");
+        UserProfileDTO updated = userService.updateProfile(42L, request);
+
+        assertEquals("investing", updated.overviewLayout());
+        assertEquals("investing", user.getOverviewLayout());
+    }
+
+    @Test
+    void updateProfile_invalidOverviewLayout_throwsBadRequest() {
+        when(userRepository.findById(42L)).thenReturn(Optional.of(user));
+
+        UpdateUserProfileRequest request = new UpdateUserProfileRequest(null, null, "unknown");
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+            userService.updateProfile(42L, request)
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertTrue(ex.getReason().contains("Overview layout"));
         verify(userRepository, never()).save(any(User.class));
     }
 }

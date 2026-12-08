@@ -9,6 +9,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Base64;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
 import javax.imageio.stream.MemoryCacheImageInputStream;
@@ -21,6 +22,11 @@ import org.springframework.web.server.ResponseStatusException;
 public class UserServiceImpl implements UserService {
 
     private static final int MAX_DISPLAY_NAME_LENGTH = 50;
+    private static final Set<String> VALID_OVERVIEW_LAYOUTS = Set.of(
+        "default",
+        "budgeting",
+        "investing"
+    );
     private static final int MAX_PROFILE_PICTURE_BYTES = 3 * 1024 * 1024;
     private static final int MAX_PROFILE_PICTURE_DIMENSION = 2048;
     private static final int MAX_PROFILE_PICTURE_LENGTH =
@@ -39,6 +45,26 @@ public class UserServiceImpl implements UserService {
         return user.getDisplayName() != null && !user.getDisplayName().isBlank()
             ? user.getDisplayName()
             : user.getUsername();
+    }
+
+    private String effectiveOverviewLayout(User user) {
+        String layout = user.getOverviewLayout();
+        if (layout == null) {
+            return "default";
+        }
+        String normalized = layout.trim().toLowerCase(Locale.ROOT);
+        return VALID_OVERVIEW_LAYOUTS.contains(normalized) ? normalized : "default";
+    }
+
+    private UserProfileDTO toDto(User user) {
+        return new UserProfileDTO(
+            user.getId(),
+            user.getUsername(),
+            user.getEmail(),
+            effectiveDisplayName(user),
+            user.getProfilePicture(),
+            effectiveOverviewLayout(user)
+        );
     }
 
     private void validatePicture(String picture) {
@@ -110,13 +136,7 @@ public class UserServiceImpl implements UserService {
             .findById(userId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
-        return new UserProfileDTO(
-            user.getId(),
-            user.getUsername(),
-            user.getEmail(),
-            effectiveDisplayName(user),
-            user.getProfilePicture()
-        );
+        return toDto(user);
     }
 
     @Override
@@ -127,13 +147,7 @@ public class UserServiceImpl implements UserService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
         if (request == null) {
-            return new UserProfileDTO(
-                user.getId(),
-                user.getUsername(),
-                user.getEmail(),
-                effectiveDisplayName(user),
-                user.getProfilePicture()
-            );
+            return toDto(user);
         }
 
         if (request.displayName() != null) {
@@ -163,14 +177,22 @@ public class UserServiceImpl implements UserService {
             }
         }
 
+        if (request.overviewLayout() != null) {
+            String normalized = request.overviewLayout().trim().toLowerCase(Locale.ROOT);
+            if (normalized.isEmpty()) {
+                normalized = "default";
+            }
+            if (!VALID_OVERVIEW_LAYOUTS.contains(normalized)) {
+                throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Overview layout must be default, budgeting, or investing"
+                );
+            }
+            user.setOverviewLayout(normalized);
+        }
+
         User saved = userRepository.save(user);
 
-        return new UserProfileDTO(
-            saved.getId(),
-            saved.getUsername(),
-            saved.getEmail(),
-            effectiveDisplayName(saved),
-            saved.getProfilePicture()
-        );
+        return toDto(saved);
     }
 }

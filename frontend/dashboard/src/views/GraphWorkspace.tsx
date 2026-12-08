@@ -13,6 +13,7 @@ import SettingsTab from './SettingsTab';
 import { BalancePreferences, SimulationPreferences } from '../investing/FinancialPreferences';
 import { loadSimulationDefaults, simulationSettingsKey } from '../simulation/simulationPreferences';
 import type { UserProfile } from './SettingsTab';
+import type { OverviewLayout } from '../common/overview-layout';
 import { money, parseGraph, totals } from '../common/finance';
 import type { SimulationType, View } from '../common/finance';
 import { useScenarioGraph } from '../workspace/useScenarioGraph';
@@ -38,6 +39,8 @@ export function GraphWorkspace({
   onUpdateProfile,
   activeTheme,
   onSelectTheme,
+  overviewLayout,
+  onSelectOverviewLayout,
   onNavigate,
   settingsReturnLabel,
   onCloseSettings,
@@ -53,6 +56,8 @@ export function GraphWorkspace({
   onUpdateProfile: (updated: UserProfile) => void;
   activeTheme: 'light' | 'dark';
   onSelectTheme: (theme: 'light' | 'dark' | 'system') => void;
+  overviewLayout: OverviewLayout;
+  onSelectOverviewLayout: (layout: OverviewLayout) => Promise<void> | void;
   onNavigate: (view: View) => void;
   settingsReturnLabel: string;
   onCloseSettings: () => void;
@@ -216,6 +221,10 @@ export function GraphWorkspace({
                   portfolioValue={portfolioValue}
                   goalsStorageKey={`${storageKey}:goals`}
                   holdings={holdings}
+                  dividendFlows={dividendFlows}
+                  userId={userId}
+                  demo={demo}
+                  layout={overviewLayout}
                   onNavigate={onNavigate}
                 />
               ) : view === 'cashflow' ? (
@@ -244,6 +253,8 @@ export function GraphWorkspace({
                   onUpdateProfile={onUpdateProfile}
                   activeTheme={activeTheme}
                   onSelectTheme={onSelectTheme}
+                  overviewLayout={overviewLayout}
+                  onSelectOverviewLayout={onSelectOverviewLayout}
                   registerLeaveGuard={registerSettingsGuard}
                   simulationSettings={
                     !demo &&

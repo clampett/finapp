@@ -8,15 +8,19 @@ export default function OverviewComposition({
   graph,
   portfolioValue = 0,
   holdings = [],
+  initialMode = 'budget',
+  initialAssetView = 'overview',
 }: {
   graph: GraphData;
   portfolioValue?: number;
   holdings?: AssetHolding[];
+  initialMode?: OverviewMode;
+  initialAssetView?: AssetViewMode;
 }) {
   const t = totals(graph, portfolioValue);
-  const [mode, setMode] = useState<OverviewMode>('budget');
+  const [mode, setMode] = useState<OverviewMode>(initialMode);
   // Retained the asset detail level separately from the budget/assets/debt selector.
-  const [assetView, setAssetView] = useState<AssetViewMode>('overview');
+  const [assetView, setAssetView] = useState<AssetViewMode>(initialAssetView);
   const [active, setActive] = useState<number | null>(null);
   // Derived chart slices and legend percentages from one reconciled breakdown.
   const breakdown = overviewBreakdown(graph, mode, portfolioValue, assetView, holdings);

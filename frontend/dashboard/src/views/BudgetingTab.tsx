@@ -99,6 +99,7 @@ export function BudgetingTab(props: BudgetingTabProps) {
     positions,
     recurringList,
     dbAccounts,
+    initialLoaded,
     refreshing,
     generating,
     statusMessage,
@@ -155,55 +156,60 @@ export function BudgetingTab(props: BudgetingTabProps) {
     handleImportScenarioDebts,
   } = actions;
 
-  useSearchCommand(searchTarget, !refreshing, (searchTarget) => {
-    if (searchTarget.kind === 'page') return;
-    if (searchTarget.kind !== 'section' && activeLoad.current) return false;
-    setSearchQuery('');
-    setStartDate('');
-    setEndDate('');
-    setShowTransForm(false);
-    setShowRecurForm(false);
-    setShowStockForm(false);
-    if (
-      searchTarget.kind === 'section' &&
-      ['transactions', 'recurring', 'stocks', 'assets'].includes(searchTarget.section ?? '')
-    ) {
-      setActiveSubTab(searchTarget.section as 'transactions' | 'recurring' | 'stocks' | 'assets');
-    } else if (searchTarget.kind === 'transaction') {
-      setActiveSubTab('transactions');
-      const record = transactions.find((t) => String(t.id) === searchTarget.id);
-      if (record) handleEditTransaction(record);
-      else
-        setStatusMessage({
-          type: 'info',
-          text: 'That transaction is no longer available. Search again for current records.',
+  useSearchCommand(
+    searchTarget,
+    !refreshing &&
+      (searchTarget?.kind === 'section' || searchTarget?.kind === 'page' || initialLoaded),
+    (searchTarget) => {
+      if (searchTarget.kind === 'page') return;
+      if (searchTarget.kind !== 'section' && activeLoad.current) return false;
+      setSearchQuery('');
+      setStartDate('');
+      setEndDate('');
+      setShowTransForm(false);
+      setShowRecurForm(false);
+      setShowStockForm(false);
+      if (
+        searchTarget.kind === 'section' &&
+        ['transactions', 'recurring', 'stocks', 'assets'].includes(searchTarget.section ?? '')
+      ) {
+        setActiveSubTab(searchTarget.section as 'transactions' | 'recurring' | 'stocks' | 'assets');
+      } else if (searchTarget.kind === 'transaction') {
+        setActiveSubTab('transactions');
+        const record = transactions.find((t) => String(t.id) === searchTarget.id);
+        if (record) handleEditTransaction(record);
+        else
+          setStatusMessage({
+            type: 'info',
+            text: 'That transaction is no longer available. Search again for current records.',
+          });
+      } else if (searchTarget.kind === 'recurring') {
+        setActiveSubTab('recurring');
+        const record = recurringList.find((t) => String(t.id) === searchTarget.id);
+        if (record) {
+          setEditingRecurId(record.id ?? null);
+          setRecurDraft(record);
+          setShowRecurForm(true);
+        } else
+          setStatusMessage({
+            type: 'info',
+            text: 'That recurring record is no longer available. Search again for current records.',
+          });
+      } else if (searchTarget.kind === 'stock') {
+        setActiveSubTab('stocks');
+        const record = stocks.find((t) => String(t.id) === searchTarget.id);
+        if (record) handleEditStock(record);
+      }
+      revealRecords();
+      if (searchTarget.kind === 'transaction' || searchTarget.kind === 'recurring')
+        requestAnimationFrame(() => {
+          const field = [
+            ...(ledgerRef.current?.querySelectorAll<HTMLInputElement>('input') ?? []),
+          ].find((input) => input.value === searchTarget.label);
+          if (field) revealSearchElement(field);
         });
-    } else if (searchTarget.kind === 'recurring') {
-      setActiveSubTab('recurring');
-      const record = recurringList.find((t) => String(t.id) === searchTarget.id);
-      if (record) {
-        setEditingRecurId(record.id ?? null);
-        setRecurDraft(record);
-        setShowRecurForm(true);
-      } else
-        setStatusMessage({
-          type: 'info',
-          text: 'That recurring record is no longer available. Search again for current records.',
-        });
-    } else if (searchTarget.kind === 'stock') {
-      setActiveSubTab('stocks');
-      const record = stocks.find((t) => String(t.id) === searchTarget.id);
-      if (record) handleEditStock(record);
-    }
-    revealRecords();
-    if (searchTarget.kind === 'transaction' || searchTarget.kind === 'recurring')
-      requestAnimationFrame(() => {
-        const field = [
-          ...(ledgerRef.current?.querySelectorAll<HTMLInputElement>('input') ?? []),
-        ].find((input) => input.value === searchTarget.label);
-        if (field) revealSearchElement(field);
-      });
-  });
+    },
+  );
 
   const normalizedQuery = normalizeSearchQuery(searchQuery);
   const hasDateFilters = Boolean(startDate || endDate);

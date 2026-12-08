@@ -47,7 +47,10 @@ export function useBudgetData({
   const [recurringList, setRecurringList] = useState<RecurringTransaction[]>([]);
   const [dbAccounts, setDbAccounts] = useState<AccountOption[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadedScope, setLoadedScope] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
+  const scope = `${isDemo ? 'demo' : 'user'}:${userId}`;
+  const initialLoaded = loadedScope === scope;
   // Tracked active requests so superseded loads and unmounted views could be cancelled.
   const activeLoad = useRef<AbortController | null>(null);
   const activeGeneration = useRef<AbortController | null>(null);
@@ -342,6 +345,7 @@ export function useBudgetData({
         } finally {
           if (activeLoad.current === controller) {
             activeLoad.current = null;
+            if (!controller.signal.aborted) setLoadedScope(`demo:${userId}`);
             setRefreshing(false);
           }
         }
@@ -461,6 +465,7 @@ export function useBudgetData({
       } finally {
         if (activeLoad.current === controller) {
           activeLoad.current = null;
+          if (!controller.signal.aborted) setLoadedScope(`user:${userId}`);
           setRefreshing(false);
         }
       }
@@ -577,6 +582,7 @@ export function useBudgetData({
     recurringList,
     setRecurringList,
     dbAccounts,
+    initialLoaded,
     refreshing,
     generating,
     setGenerating,

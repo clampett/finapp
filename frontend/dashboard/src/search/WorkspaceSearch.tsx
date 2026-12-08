@@ -1,4 +1,12 @@
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import type { GraphData } from '../common/finance';
 import { parseGraph } from '../common/finance';
@@ -126,6 +134,10 @@ export const WorkspaceSearch = forwardRef<
     });
   }
   useImperativeHandle(ref, () => ({ open: () => open(true) }));
+  const openPalette = useRef(open);
+  useLayoutEffect(() => {
+    openPalette.current = open;
+  });
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       if (
@@ -137,11 +149,11 @@ export const WorkspaceSearch = forwardRef<
         return;
       if (document.querySelector('dialog[open]') && !dialog.current?.open) return;
       event.preventDefault();
-      open();
+      openPalette.current();
     };
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
-  });
+  }, []);
   useEffect(() => {
     if (isOpen && selected >= 0)
       document

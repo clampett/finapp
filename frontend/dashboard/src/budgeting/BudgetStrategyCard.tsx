@@ -1,6 +1,7 @@
 import { dollars } from '../common/finance';
 import {
   BUDGET_STRATEGY_PRESETS,
+  budgetStrategyLabel,
   strategyFromPreset,
   strategyFromStocksAssetsPct,
   strategyFromTransactionsPct,
@@ -12,10 +13,15 @@ import type {
 } from './budget-strategy';
 
 export interface BudgetStrategyCardProps {
-  config: BudgetStrategyConfig;
+  savedConfig: BudgetStrategyConfig | null;
+  draftConfig: BudgetStrategyConfig;
   evaluation: BudgetStrategyEvaluation;
-  onChangeConfig: (next: BudgetStrategyConfig) => void;
-  onResetDefault: () => void;
+  isSelecting: boolean;
+  onChangeDraft: (next: BudgetStrategyConfig) => void;
+  onSaveStrategy: (next: BudgetStrategyConfig) => void;
+  onStartChangeStrategy: () => void;
+  onCancelChangeStrategy: () => void;
+  onResetDraftDefault: () => void;
 }
 
 function formatDeltaPts(delta: number): string {
@@ -25,139 +31,194 @@ function formatDeltaPts(delta: number): string {
 }
 
 export function BudgetStrategyCard({
-  config,
+  savedConfig,
+  draftConfig,
   evaluation,
-  onChangeConfig,
-  onResetDefault,
+  isSelecting,
+  onChangeDraft,
+  onSaveStrategy,
+  onStartChangeStrategy,
+  onCancelChangeStrategy,
+  onResetDraftDefault,
 }: BudgetStrategyCardProps) {
-  const activePreset = BUDGET_STRATEGY_PRESETS.find((p) => p.id === config.strategyId);
-  const isDefault =
-    config.strategyId === 'balanced_60_40' &&
-    config.transactionsPct === 60 &&
-    config.stocksAssetsPct === 40;
+  const showSelector = isSelecting || savedConfig === null;
+  const activePreset = BUDGET_STRATEGY_PRESETS.find((p) => p.id === draftConfig.strategyId);
+  const isDraftDefault =
+    draftConfig.strategyId === 'balanced_60_40' &&
+    draftConfig.transactionsPct === 60 &&
+    draftConfig.stocksAssetsPct === 40;
+
+  if (showSelector) {
+    return (
+      <section className="bd-panel bd-reveal bd-strategy" aria-labelledby="budget-strategy-heading">
+        <div className="bd-panel-heading">
+          <div>
+            <p className="bd-eyebrow">BUDGETING STRATEGY</p>
+            <h3 id="budget-strategy-heading">Select a budgeting strategy</h3>
+            <p>
+              Choose how your target split divides between transactions &amp; recurring expenses and
+              stocks &amp; personal assets. The default is 60% / 40%.
+            </p>
+          </div>
+          {savedConfig !== null && (
+            <button type="button" className="bd-button" onClick={onCancelChangeStrategy}>
+              Cancel
+            </button>
+          )}
+        </div>
+
+        <form
+          className="bd-strategy-setup"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSaveStrategy(draftConfig);
+          }}
+        >
+          <div className="bd-strategy-controls">
+            <label className="bd-strategy-field">
+              <span>Budgeting strategy</span>
+              <select
+                aria-label="Budgeting strategy"
+                value={draftConfig.strategyId}
+                onChange={(e) =>
+                  onChangeDraft(strategyFromPreset(e.target.value as BudgetStrategyId, draftConfig))
+                }
+              >
+                {BUDGET_STRATEGY_PRESETS.map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {preset.label}
+                  </option>
+                ))}
+                <option value="custom">
+                  Custom ({draftConfig.transactionsPct}% / {draftConfig.stocksAssetsPct}%)
+                </option>
+              </select>
+            </label>
+
+            <div className="bd-strategy-slider-group">
+              <div className="bd-strategy-slider-header">
+                <span>Target split slider</span>
+                <strong>
+                  {draftConfig.transactionsPct}% Transactions / {draftConfig.stocksAssetsPct}%
+                  Stocks &amp; Assets
+                </strong>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={draftConfig.transactionsPct}
+                aria-label="Target percentage for transactions and recurring expenses"
+                onChange={(e) => onChangeDraft(strategyFromTransactionsPct(Number(e.target.value)))}
+              />
+            </div>
+
+            <div className="bd-strategy-pct-pair">
+              <label className="bd-strategy-field">
+                <span>Transactions &amp; recurring (%)</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={draftConfig.transactionsPct}
+                  aria-label="Transactions and recurring percentage"
+                  onChange={(e) =>
+                    onChangeDraft(strategyFromTransactionsPct(Number(e.target.value)))
+                  }
+                />
+              </label>
+              <label className="bd-strategy-field">
+                <span>Stocks &amp; assets (%)</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={draftConfig.stocksAssetsPct}
+                  aria-label="Stocks and assets percentage"
+                  onChange={(e) =>
+                    onChangeDraft(strategyFromStocksAssetsPct(Number(e.target.value)))
+                  }
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="bd-strategy-setup-footer">
+            <p className="bd-strategy-desc">
+              {activePreset
+                ? activePreset.description
+                : `Custom allocation targeting ${draftConfig.transactionsPct}% transactions & recurring expenses and ${draftConfig.stocksAssetsPct}% stocks & assets.`}
+            </p>
+            <div className="bd-strategy-setup-actions">
+              <button
+                type="button"
+                className="bd-button"
+                disabled={isDraftDefault}
+                onClick={onResetDraftDefault}
+              >
+                Reset 60/40
+              </button>
+              <button type="submit" className="bd-button bd-primary">
+                Save strategy
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+    );
+  }
 
   return (
     <section className="bd-panel bd-reveal bd-strategy" aria-labelledby="budget-strategy-heading">
       <div className="bd-panel-heading">
         <div>
           <p className="bd-eyebrow">BUDGETING STRATEGY</p>
-          <h3 id="budget-strategy-heading">Strategy &amp; allocation accuracy</h3>
+          <h3 id="budget-strategy-heading">{budgetStrategyLabel(savedConfig)}</h3>
           <p>
-            Select a target split between transactions &amp; recurring expenses and stocks &amp;
-            personal assets, and track how closely your current numbers match.
+            Tracking transactions &amp; recurring expenses ({savedConfig.transactionsPct}%) against
+            stocks &amp; personal assets ({savedConfig.stocksAssetsPct}%).
           </p>
         </div>
-        <span
-          className={`bd-strategy-badge bd-strategy-status-${evaluation.status}`}
-          role="status"
-          aria-live="polite"
-        >
-          {evaluation.hasData && evaluation.accuracyPct !== null
-            ? `${evaluation.accuracyPct.toFixed(1)}% accurate · ${evaluation.statusLabel}`
-            : evaluation.statusLabel}
-        </span>
-      </div>
-
-      <div className="bd-strategy-controls">
-        <label className="bd-strategy-field">
-          <span>Budgeting strategy</span>
-          <select
-            aria-label="Budgeting strategy"
-            value={config.strategyId}
-            onChange={(e) =>
-              onChangeConfig(strategyFromPreset(e.target.value as BudgetStrategyId, config))
-            }
+        <div className="bd-strategy-header-actions">
+          <span
+            className={`bd-strategy-badge bd-strategy-status-${evaluation.status}`}
+            role="status"
+            aria-live="polite"
           >
-            {BUDGET_STRATEGY_PRESETS.map((preset) => (
-              <option key={preset.id} value={preset.id}>
-                {preset.label}
-              </option>
-            ))}
-            <option value="custom">
-              Custom ({config.transactionsPct}% / {config.stocksAssetsPct}%)
-            </option>
-          </select>
-        </label>
-
-        <div className="bd-strategy-slider-group">
-          <div className="bd-strategy-slider-header">
-            <span>Target split slider</span>
-            <strong>
-              {config.transactionsPct}% Transactions / {config.stocksAssetsPct}% Stocks &amp; Assets
-            </strong>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={config.transactionsPct}
-            aria-label="Target percentage for transactions and recurring expenses"
-            onChange={(e) => onChangeConfig(strategyFromTransactionsPct(Number(e.target.value)))}
-          />
+            {evaluation.hasData && evaluation.accuracyPct !== null
+              ? `${evaluation.accuracyPct.toFixed(1)}% accurate · ${evaluation.statusLabel}`
+              : evaluation.statusLabel}
+          </span>
+          <button type="button" className="bd-button" onClick={onStartChangeStrategy}>
+            Change strategy
+          </button>
         </div>
-
-        <div className="bd-strategy-pct-pair">
-          <label className="bd-strategy-field">
-            <span>Transactions &amp; recurring (%)</span>
-            <input
-              type="number"
-              min={0}
-              max={100}
-              step={1}
-              value={config.transactionsPct}
-              aria-label="Transactions and recurring percentage"
-              onChange={(e) => onChangeConfig(strategyFromTransactionsPct(Number(e.target.value)))}
-            />
-          </label>
-          <label className="bd-strategy-field">
-            <span>Stocks &amp; assets (%)</span>
-            <input
-              type="number"
-              min={0}
-              max={100}
-              step={1}
-              value={config.stocksAssetsPct}
-              aria-label="Stocks and assets percentage"
-              onChange={(e) => onChangeConfig(strategyFromStocksAssetsPct(Number(e.target.value)))}
-            />
-          </label>
-        </div>
-
-        <button
-          type="button"
-          className="bd-button bd-strategy-reset"
-          disabled={isDefault}
-          onClick={onResetDefault}
-        >
-          Reset 60/40
-        </button>
       </div>
-
-      <p className="bd-strategy-desc">
-        {activePreset
-          ? activePreset.description
-          : `Custom allocation targeting ${config.transactionsPct}% transactions & recurring expenses and ${config.stocksAssetsPct}% stocks & assets.`}
-      </p>
 
       <div className="bd-strategy-bars" aria-label="Target versus actual allocation comparison">
         <div className="bd-strategy-bar-row">
           <div className="bd-strategy-bar-meta">
             <span>Target split</span>
             <span>
-              {config.transactionsPct}% Transactions &amp; recurring · {config.stocksAssetsPct}%
-              Stocks &amp; assets
+              {savedConfig.transactionsPct}% Transactions &amp; recurring ·{' '}
+              {savedConfig.stocksAssetsPct}% Stocks &amp; assets
             </span>
           </div>
           <div
             className="bd-strategy-track"
             role="img"
-            aria-label={`Target ${config.transactionsPct}% transactions and ${config.stocksAssetsPct}% stocks and assets`}
+            aria-label={`Target ${savedConfig.transactionsPct}% transactions and ${savedConfig.stocksAssetsPct}% stocks and assets`}
           >
-            <span className="bd-strategy-fill-tx" style={{ width: `${config.transactionsPct}%` }} />
+            <span
+              className="bd-strategy-fill-tx"
+              style={{ width: `${savedConfig.transactionsPct}%` }}
+            />
             <span
               className="bd-strategy-fill-assets"
-              style={{ width: `${config.stocksAssetsPct}%` }}
+              style={{ width: `${savedConfig.stocksAssetsPct}%` }}
             />
           </div>
         </div>
@@ -209,7 +270,7 @@ export function BudgetStrategyCard({
               ? 'Add expenses, recurring bills, stocks, or assets to score accuracy.'
               : evaluation.deviationPts === 0
                 ? 'Exact match with your selected strategy.'
-                : `${evaluation.deviationPts.toFixed(1)} percentage points away from ${config.transactionsPct}/${config.stocksAssetsPct} target.`}
+                : `${evaluation.deviationPts.toFixed(1)} percentage points away from ${savedConfig.transactionsPct}/${savedConfig.stocksAssetsPct} target.`}
           </small>
         </article>
 
@@ -226,7 +287,7 @@ export function BudgetStrategyCard({
           <strong>{dollars(evaluation.transactionsTotalDollars)}</strong>
           <small>
             {evaluation.hasData
-              ? `Actual ${evaluation.actualTransactionsPct.toFixed(1)}% vs ${config.transactionsPct}% target · `
+              ? `Actual ${evaluation.actualTransactionsPct.toFixed(1)}% vs ${savedConfig.transactionsPct}% target · `
               : ''}
             {dollars(evaluation.recordedTransactionsDollars)} one-off +{' '}
             {dollars(evaluation.recurringMonthlyDollars)}/mo recurring
@@ -246,7 +307,7 @@ export function BudgetStrategyCard({
           <strong>{dollars(evaluation.stocksAssetsTotalDollars)}</strong>
           <small>
             {evaluation.hasData
-              ? `Actual ${evaluation.actualStocksAssetsPct.toFixed(1)}% vs ${config.stocksAssetsPct}% target · `
+              ? `Actual ${evaluation.actualStocksAssetsPct.toFixed(1)}% vs ${savedConfig.stocksAssetsPct}% target · `
               : ''}
             {dollars(evaluation.stocksDollars)} stocks + {dollars(evaluation.assetsDollars)}{' '}
             personal assets
@@ -256,7 +317,7 @@ export function BudgetStrategyCard({
 
       <p className="bd-note">
         {evaluation.hasData
-          ? `At your current ${dollars(evaluation.combinedTotalDollars)} combined total, a ${config.transactionsPct}/${config.stocksAssetsPct} split equals ${dollars(evaluation.targetTransactionsDollars)} in transactions & recurring and ${dollars(evaluation.targetStocksAssetsDollars)} in stocks & assets. Active recurring templates are normalized to monthly amounts and not double-counted when occurrences are generated.`
+          ? `At your current ${dollars(evaluation.combinedTotalDollars)} combined total, a ${savedConfig.transactionsPct}/${savedConfig.stocksAssetsPct} split equals ${dollars(evaluation.targetTransactionsDollars)} in transactions & recurring and ${dollars(evaluation.targetStocksAssetsDollars)} in stocks & assets. Active recurring templates are normalized to monthly amounts and not double-counted when occurrences are generated.`
           : 'Record an expense transaction, add a recurring bill, track a stock position, or add a personal asset below to measure how closely you follow your selected strategy.'}
       </p>
     </section>

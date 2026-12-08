@@ -81,6 +81,7 @@ test('default budgeting strategy is 60% transactions and 40% stocks/assets', () 
   assert.equal(strategy.DEFAULT_BUDGET_STRATEGY.transactionsPct, 60);
   assert.equal(strategy.DEFAULT_BUDGET_STRATEGY.stocksAssetsPct, 40);
 
+  assert.equal(strategy.loadSavedBudgetStrategy(1, true), null);
   const loaded = strategy.loadBudgetStrategy(1, true);
   assert.deepEqual(loaded, strategy.DEFAULT_BUDGET_STRATEGY);
 });
@@ -110,7 +111,9 @@ test('strategy selection, custom coupling, clamping, and persistence work across
   assert.equal(negativeClamped.stocksAssetsPct, 0);
 
   strategy.saveBudgetStrategy(7, false, custom);
+  assert.deepEqual(strategy.loadSavedBudgetStrategy(7, false), custom);
   assert.deepEqual(strategy.loadBudgetStrategy(7, false), custom);
+  assert.equal(strategy.loadSavedBudgetStrategy(7, true), null);
   assert.deepEqual(strategy.loadBudgetStrategy(7, true), strategy.DEFAULT_BUDGET_STRATEGY);
 });
 
@@ -194,7 +197,7 @@ test('strategy evaluation handles zero total cleanly without fabricating percent
   assert.equal(empty.status, 'empty');
 });
 
-test('BudgetStrategyCard renders strategy presets, 60/40 controls, and accuracy breakdown', () => {
+test('BudgetStrategyCard renders selection screen when unselected and split view with Change strategy when saved', () => {
   const evaluation = strategy.evaluateBudgetStrategy({
     transactions: [tx('expense', 600)],
     recurring: [],
@@ -202,26 +205,80 @@ test('BudgetStrategyCard renders strategy presets, 60/40 controls, and accuracy 
     graphNodes: [assetNode('car', 100)],
     config: strategy.DEFAULT_BUDGET_STRATEGY,
   });
-  const html = renderToStaticMarkup(
+
+  // 1. No saved strategy yet: shows dropdown, slider, and Save strategy without split/accuracy view.
+  const selectHtml = renderToStaticMarkup(
     BudgetStrategyCard({
-      config: strategy.DEFAULT_BUDGET_STRATEGY,
+      savedConfig: null,
+      draftConfig: strategy.DEFAULT_BUDGET_STRATEGY,
       evaluation,
-      onChangeConfig: () => {},
-      onResetDefault: () => {},
+      isSelecting: true,
+      onChangeDraft: () => {},
+      onSaveStrategy: () => {},
+      onStartChangeStrategy: () => {},
+      onCancelChangeStrategy: () => {},
+      onResetDraftDefault: () => {},
+    }),
+  );
+  for (const text of [
+    'Select a budgeting strategy',
+    'Balanced 60 / 40 (Default)',
+    '80 / 20 Pay Yourself First',
+    'type="range"',
+    'Save strategy',
+  ]) {
+    assert.ok(selectHtml.includes(text), `Selection screen should include "${text}"`);
+  }
+  assert.ok(!selectHtml.includes('Change strategy'));
+  assert.ok(!selectHtml.includes('Strategy accuracy'));
+  assert.ok(!selectHtml.includes('Cancel'));
+
+  // 2. Saved strategy active: shows split & accuracy view + Change strategy button in top right, no dropdown/slider.
+  const savedHtml = renderToStaticMarkup(
+    BudgetStrategyCard({
+      savedConfig: strategy.DEFAULT_BUDGET_STRATEGY,
+      draftConfig: strategy.DEFAULT_BUDGET_STRATEGY,
+      evaluation,
+      isSelecting: false,
+      onChangeDraft: () => {},
+      onSaveStrategy: () => {},
+      onStartChangeStrategy: () => {},
+      onCancelChangeStrategy: () => {},
+      onResetDraftDefault: () => {},
     }),
   );
   for (const text of [
     'BUDGETING STRATEGY',
-    'Strategy &amp; allocation accuracy',
     'Balanced 60 / 40 (Default)',
-    '80 / 20 Pay Yourself First',
+    'Change strategy',
     '100.0% accurate',
     'On target',
+    'Strategy accuracy',
     '$600.00',
     '$400.00',
     '60% Transactions &amp; recurring',
     '40% Stocks &amp; assets',
   ]) {
-    assert.ok(html.includes(text), `Rendered card should include "${text}"`);
+    assert.ok(savedHtml.includes(text), `Saved view should include "${text}"`);
   }
+  assert.ok(!savedHtml.includes('type="range"'));
+  assert.ok(!savedHtml.includes('<select'));
+  assert.ok(!savedHtml.includes('Save strategy'));
+
+  // 3. Re-entering selection mode while a strategy is already saved includes Cancel button.
+  const reselectHtml = renderToStaticMarkup(
+    BudgetStrategyCard({
+      savedConfig: strategy.DEFAULT_BUDGET_STRATEGY,
+      draftConfig: strategy.DEFAULT_BUDGET_STRATEGY,
+      evaluation,
+      isSelecting: true,
+      onChangeDraft: () => {},
+      onSaveStrategy: () => {},
+      onStartChangeStrategy: () => {},
+      onCancelChangeStrategy: () => {},
+      onResetDraftDefault: () => {},
+    }),
+  );
+  assert.ok(reselectHtml.includes('Cancel'));
+  assert.ok(reselectHtml.includes('Save strategy'));
 });

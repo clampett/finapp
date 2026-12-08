@@ -123,13 +123,23 @@ export function budgetStrategyStorageKey(userId: number, isDemo: boolean): strin
   return `finapp-budget-strategy-v1:${isDemo ? 'demo' : 'user'}:${userId || 1}`;
 }
 
-export function loadBudgetStrategy(userId: number, isDemo: boolean): BudgetStrategyConfig {
-  if (typeof localStorage === 'undefined') return { ...DEFAULT_BUDGET_STRATEGY };
+export function budgetStrategyLabel(config: BudgetStrategyConfig): string {
+  const preset = BUDGET_STRATEGY_PRESETS.find((p) => p.id === config.strategyId);
+  return preset ? preset.label : `Custom (${config.transactionsPct}% / ${config.stocksAssetsPct}%)`;
+}
+
+export function loadSavedBudgetStrategy(
+  userId: number,
+  isDemo: boolean,
+): BudgetStrategyConfig | null {
+  if (typeof localStorage === 'undefined') return null;
   try {
     const raw = localStorage.getItem(budgetStrategyStorageKey(userId, isDemo));
-    if (!raw) return { ...DEFAULT_BUDGET_STRATEGY };
+    if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<BudgetStrategyConfig> | null;
-    if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_BUDGET_STRATEGY };
+    if (!parsed || typeof parsed !== 'object' || !Number.isFinite(Number(parsed.transactionsPct))) {
+      return null;
+    }
     const tx = clampPct(Number(parsed.transactionsPct), DEFAULT_BUDGET_STRATEGY.transactionsPct);
     const derivedId = matchingPresetId(tx);
     const strategyId: BudgetStrategyId =
@@ -140,8 +150,12 @@ export function loadBudgetStrategy(userId: number, isDemo: boolean): BudgetStrat
       stocksAssetsPct: 100 - tx,
     };
   } catch {
-    return { ...DEFAULT_BUDGET_STRATEGY };
+    return null;
   }
+}
+
+export function loadBudgetStrategy(userId: number, isDemo: boolean): BudgetStrategyConfig {
+  return loadSavedBudgetStrategy(userId, isDemo) ?? { ...DEFAULT_BUDGET_STRATEGY };
 }
 
 export function saveBudgetStrategy(

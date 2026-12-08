@@ -88,16 +88,16 @@ export function CoachLab(props: Props) {
   ];
   return (
     <section
-      className="rounded-2xl border border-border bg-surface p-5 sm:p-6"
+      className="ac-lab rounded-2xl border border-border bg-surface p-5 sm:p-6"
       aria-labelledby="coach-lab"
     >
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 id="coach-lab" className="m-0 text-xl font-semibold text-text">
-            Build a what-if
+            Scenario comparison
           </h3>
           <p className="mb-0 mt-1 text-sm text-muted">
-            Change one assumption. Follow the effect through your plan.
+            Compare a baseline scenario with one changed assumption.
           </p>
         </div>
         <span className="rounded-full border border-border px-3 py-1 text-xs text-muted">
@@ -129,7 +129,7 @@ export function CoachLab(props: Props) {
           <p className="mb-0 mt-2 text-xs text-muted">
             {props.copy
               ? 'Using a snapshot of active nodes, routes and assumptions from your graph.'
-              : 'Explore freely with synthetic income, expenses, cash and investments.'}
+              : 'Uses sample income, expenses, cash and investments.'}
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -162,7 +162,7 @@ export function CoachLab(props: Props) {
             </select>
           </label>
         </div>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="ac-preset-grid grid gap-2 sm:grid-cols-2">
           {Object.entries(coachPresets).map(([key, choice]) => (
             <button
               key={key}

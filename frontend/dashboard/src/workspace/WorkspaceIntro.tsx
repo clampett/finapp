@@ -23,7 +23,7 @@ export function WorkspaceIntro({
             {view === 'graph'
               ? 'Node Graph'
               : view === 'overview'
-                ? 'Your financial snapshot'
+                ? 'Financial overview'
                 : view === 'cashflow'
                   ? 'Monthly cash flow'
                   : view === 'budgeting'

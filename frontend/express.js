@@ -120,7 +120,12 @@ app.post(
       !req.body ||
       typeof req.body.description !== 'string' ||
       !req.body.description.trim() ||
-      req.body.description.length > 500
+      req.body.description.length > 500 ||
+      (req.body.referenceValue !== undefined &&
+        (typeof req.body.referenceValue !== 'number' ||
+          !Number.isFinite(req.body.referenceValue) ||
+          req.body.referenceValue < 0.01 ||
+          req.body.referenceValue > 1e9))
     ) {
       return res
         .status(400)
@@ -135,6 +140,7 @@ app.post(
       // Cancelled local inference when the browser abandoned the estimate request.
       const result = await assetValuer.valueAsset(req.body.description, {
         signal: controller.signal,
+        referenceValue: req.body.referenceValue,
       });
       if (controller.signal.aborted) return;
       if (!result) return res.status(503).json({ message: 'Asset estimation is unavailable.' });

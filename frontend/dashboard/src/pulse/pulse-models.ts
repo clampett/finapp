@@ -214,9 +214,9 @@ export function buildPulseCards(
   if (!cards.length)
     cards.push({
       id: 'start',
-      kicker: 'Your next signal',
-      title: 'Make it your own',
-      value: 'Start exploring',
+      kicker: 'Workspace',
+      title: 'No scenario data',
+      value: 'Add accounts',
       detail: 'Add a holding or build a scenario to see your signals here.',
       footnote: 'Open Node Graph to begin',
       tone: 'neutral',

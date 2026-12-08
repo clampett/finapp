@@ -15,6 +15,7 @@ import {
 } from '../investing/portfolio';
 import type { Holding } from '../investing/portfolio';
 import { MarketPrices } from '../investing/MarketPrices';
+import { useSearchTarget, useSearchCommand, revealSearchElement } from '../search/SearchNavigation';
 
 interface Quote {
   symbol: string;
@@ -96,6 +97,27 @@ function StockHoldings({ storageKey, userId, demo }: InvestingProps) {
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState<string[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
+  const [holdingsReady, setHoldingsReady] = useState(false);
+  const searchTarget = useSearchTarget('investing');
+  useSearchCommand(
+    searchTarget,
+    holdingsReady ||
+      holdings.some((h) => h.symbol.toUpperCase() === searchTarget?.id?.toUpperCase()),
+    (searchTarget) => {
+      if (searchTarget.kind !== 'holding') return;
+      const holding = holdings.find(
+        (h) => h.symbol.toUpperCase() === searchTarget.id?.toUpperCase(),
+      );
+      if (!holding) {
+        setMessage('That holding is no longer available. Search again for your current portfolio.');
+        return;
+      }
+      setSelected(holding.symbol);
+      requestAnimationFrame(() =>
+        revealSearchElement(document.querySelector<HTMLElement>('[aria-label="Stock holdings"]')),
+      );
+    },
+  );
   const reserved = useRef(new Set(holdings.map((holding) => holding.symbol)));
   const requests = useRef(new Map<string, AbortController>());
   const selectionIntent = useRef(0);
@@ -145,7 +167,10 @@ function StockHoldings({ storageKey, userId, demo }: InvestingProps) {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setHoldingsReady(true);
+      });
 
     return () => controller.abort();
   }, [storageKey, userId, demo]);
@@ -354,6 +379,14 @@ function StockHoldings({ storageKey, userId, demo }: InvestingProps) {
       : (holdings[0]?.symbol ?? null);
   const activeState = activeSymbol ? quotes[activeSymbol] : undefined;
   const chartQuote = isQuote(activeState) ? activeState : null;
+  useEffect(() => {
+    if (
+      searchTarget?.kind === 'holding' &&
+      typeof chartQuote?.symbol === 'string' &&
+      chartQuote.symbol.toUpperCase() === searchTarget.id?.toUpperCase()
+    )
+      revealSearchElement(document.querySelector<HTMLElement>('[data-stock-price-history]'));
+  }, [searchTarget, chartQuote?.symbol]);
   const available = suggestions.filter((s) => !holdings.some((h) => h.symbol === s.symbol));
 
   return (
@@ -595,7 +628,7 @@ const StockPriceChart = memo(function StockPriceChart({ quote: chartQuote }: { q
   // Matched the line color to the net price change across the displayed history.
   // Reused the coach's grid, tracking cursor and timeframe controls for every supported USD holding.
   return (
-    <div className="mt-5 rounded-xl border border-border bg-raised p-4">
+    <div data-stock-price-history className="mt-5 rounded-xl border border-border bg-raised p-4">
       <h4 className="m-0 text-base font-semibold text-text">
         {chartQuote.symbol} price history{' '}
         <span className="font-normal text-xs text-muted">· USD · adjusted prices</span>

@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 import { dollars, money } from '../common/finance';
 import type { SavedRun } from './run-store';
+import { savedComparisonPoints } from './history-insights';
 
 export function RunComparison({ runs }: { runs: [SavedRun, SavedRun] }) {
   const [a, b] = runs;
@@ -50,22 +51,18 @@ export function RunComparison({ runs }: { runs: [SavedRun, SavedRun] }) {
       </section>
     );
   // Aligned saved medians by forecast year without rerunning either model or changing its inputs.
-  const points = (a.result[a.summary.kind === 'monte_carlo' ? 'monte_carlo' : 'markov'] ?? []).map(
-    (point, index) => ({
-      year: point.year,
-      a: point.p50,
-      b: b.result[b.summary.kind === 'monte_carlo' ? 'monte_carlo' : 'markov']?.[index]?.p50,
-    }),
-  );
+  const points = savedComparisonPoints(a, b);
   const delta = b.summary.p50 - a.summary.p50;
   return (
     <section className="history-detail">
-      <span className="history-eyebrow">TWO PERSPECTIVES · SAME HORIZON</span>
-      <h2>What changed between runs?</h2>
+      <span className="history-eyebrow">COMPARISON · SAME HORIZON</span>
+      <h2>Simulation comparison</h2>
       <p className="history-explainer">
-        {a.summary.title} → {b.summary.title}. The median ending value is {dollars(Math.abs(delta))}{' '}
-        {delta < 0 ? 'lower' : 'higher'} in the second run. This comparison does not establish which
-        input caused the difference.
+        {a.summary.title} → {b.summary.title}.{' '}
+        {delta === 0
+          ? 'The median ending value is unchanged.'
+          : `The median ending value is ${dollars(Math.abs(delta))} ${delta < 0 ? 'lower' : 'higher'} in the second run.`}{' '}
+        This comparison does not establish which input caused the difference.
       </p>
       <div
         className="history-chart"

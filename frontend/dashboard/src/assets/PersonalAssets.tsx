@@ -15,7 +15,7 @@ export function PersonalAssets({
   endDate = '',
 }: {
   graph: GraphData;
-  onUpdate?: (graph: GraphData) => void;
+  onUpdate?: (graph: GraphData) => boolean | void;
   searchQuery?: string;
   startDate?: string;
   endDate?: string;
@@ -41,7 +41,10 @@ export function PersonalAssets({
     if (!onUpdate) return;
     try {
       // Applied a reviewed point-in-time valuation without writing income or changing cash.
-      onUpdate(savePersonalAsset(graph, assetName, amount, rate, id));
+      if (onUpdate(savePersonalAsset(graph, assetName, amount, rate, id)) === false) {
+        setMessage('The asset could not be saved. Review the scenario error and retry.');
+        return;
+      }
       setOpen(false);
       setEstimate(false);
       setMessage('Asset balance saved to your scenario.');
@@ -61,13 +64,84 @@ export function PersonalAssets({
   function update(node: GraphNode, changes: Partial<GraphNode>) {
     // Archived rather than discarded assets so restoration recovered their original assumptions.
     const now = new Date().toISOString();
-    onUpdate?.({
+    if (!onUpdate) return false;
+    const saved = onUpdate({
       ...graph,
       nodes: graph.nodes.map((n) =>
         n.id === node.id ? { ...n, ...changes, createdAt: n.createdAt ?? now, updatedAt: now } : n,
       ),
     });
+    return saved !== false;
   }
+  const includedAssets = assets.filter((node) => !node.archived);
+  const removedAssets = assets.filter((node) => node.archived);
+  function remove(node: GraphNode) {
+    // Removed the balance from active views while preserving the same node for restore and graph undo.
+    if (
+      !onUpdate ||
+      !window.confirm(
+        `Remove "${node.name}" from your assets? Its value will leave net worth and simulations. You can restore it from Removed assets.`,
+      )
+    )
+      return;
+    if (!update(node, { archived: true })) {
+      setMessage('The asset could not be removed. Please retry.');
+      return;
+    }
+    if (editing === node.id) {
+      setOpen(false);
+      setEditing(null);
+    }
+    setMessage(`${node.name} removed. Restore it from Removed assets, or use Undo in Node Graph.`);
+  }
+  const renderAsset = (node: GraphNode) => (
+    <article key={node.id} className="rounded-xl border border-border bg-surface p-5">
+      <div className="flex gap-3 justify-between">
+        <h4 className="text-sm font-semibold text-text break-words min-w-0">{node.name}</h4>
+        <span className="text-xs text-muted shrink-0">
+          {node.archived ? 'Removed' : node.disabled ? 'Excluded' : 'Included'}
+        </span>
+      </div>
+      <p className="text-xl text-text font-semibold mt-4">{dollars(node.amountOrBalance)}</p>
+      <p className="text-xs text-muted mt-2">
+        {node.assetGrowthRate ?? 0}% annual growth · Illiquid asset
+      </p>
+      <div className="flex flex-wrap gap-2 mt-4">
+        {node.archived ? (
+          <button
+            type="button"
+            className={button}
+            disabled={!onUpdate}
+            aria-label={`Restore ${node.name}`}
+            onClick={() => {
+              if (update(node, { archived: false }))
+                setMessage(`${node.name} restored to your assets.`);
+            }}
+          >
+            Restore
+          </button>
+        ) : (
+          <>
+            <button className={button} onClick={() => edit(node)}>
+              Revalue / edit
+            </button>
+            <button className={button} onClick={() => update(node, { disabled: !node.disabled })}>
+              {node.disabled ? 'Include' : 'Exclude'}
+            </button>
+            <button
+              type="button"
+              className={`${button} text-coral border-coral/40`}
+              disabled={!onUpdate}
+              aria-label={`Remove ${node.name}`}
+              onClick={() => remove(node)}
+            >
+              Remove
+            </button>
+          </>
+        )}
+      </div>
+    </article>
+  );
   return (
     <section aria-labelledby="personal-assets-heading">
       <header className="flex flex-wrap items-start justify-between gap-4 mb-5">
@@ -92,7 +166,7 @@ export function PersonalAssets({
               setEstimate(!estimate);
             }}
           >
-            Estimate asset value
+            AI asset review
           </button>
         </div>
       </header>
@@ -166,49 +240,31 @@ export function PersonalAssets({
         </form>
       )}
       <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {assets.map((node) => (
-          <article key={node.id} className="rounded-xl border border-border bg-surface p-5">
-            <div className="flex gap-3 justify-between">
-              <h4 className="text-sm font-semibold text-text break-words min-w-0">{node.name}</h4>
-              <span className="text-xs text-muted shrink-0">
-                {node.archived ? 'Archived' : node.disabled ? 'Excluded' : 'Included'}
-              </span>
-            </div>
-            <p className="text-xl text-text font-semibold mt-4">{dollars(node.amountOrBalance)}</p>
-            <p className="text-xs text-muted mt-2">
-              {node.assetGrowthRate ?? 0}% annual growth · Illiquid asset
-            </p>
-            <div className="flex flex-wrap gap-2 mt-4">
-              {node.archived ? (
-                <button className={button} onClick={() => update(node, { archived: false })}>
-                  Restore
-                </button>
-              ) : (
-                <>
-                  <button className={button} onClick={() => edit(node)}>
-                    Revalue / edit
-                  </button>
-                  <button
-                    className={button}
-                    onClick={() => update(node, { disabled: !node.disabled })}
-                  >
-                    {node.disabled ? 'Include' : 'Exclude'}
-                  </button>
-                  <button className={button} onClick={() => update(node, { archived: true })}>
-                    Archive
-                  </button>
-                </>
-              )}
-            </div>
-          </article>
-        ))}
+        {includedAssets.map(renderAsset)}
       </div>
-      {!assets.length && (
+      {!includedAssets.length && (
         <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted">
           {normalizedQuery || hasDateFilter
             ? 'No assets match your search or date filter.'
             : 'Add an owned asset or review an estimate to start tracking its value.'}
         </div>
+      )}
+      {!!removedAssets.length && (
+        <details
+          className="mt-5 rounded-xl border border-border bg-raised p-4"
+          aria-label="Removed assets"
+        >
+          <summary className="cursor-pointer text-sm font-medium text-text">
+            Removed assets ({removedAssets.length})
+          </summary>
+          <p className="my-3 text-xs text-muted">
+            Excluded from net worth and simulations. Restore an item to bring back its saved value
+            and settings.
+          </p>
+          <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4 mt-4">
+            {removedAssets.map(renderAsset)}
+          </div>
+        </details>
       )}
       <p role="status" className="min-h-5 text-xs text-primary mt-4">
         {message}

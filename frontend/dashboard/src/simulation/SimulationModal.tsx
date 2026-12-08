@@ -403,7 +403,7 @@ export function SimulationModal({
         <header className="flex items-start justify-between gap-5 p-[25px_28px] border-b border-(--ui-border-293247) shrink-0 bg-[radial-gradient(ellipse_at_top_left,var(--ui-surface-24364075),transparent_65%)] max-[1100px]:p-4.5 max-[800px]:p-4.5">
           <div>
             <div className="text-[8px] mb-2.25 text-(--ui-text-b7a4e9)">
-              SCENARIO LAB{' '}
+              SIMULATION{' '}
               <span className="text-(--ui-text-6e7f99)">
                 {' '}
                 / {simulationType === 'debt' ? 'REPAYMENT' : '1,000 SIMULATED PATHS'}
@@ -549,7 +549,7 @@ export function SimulationModal({
                   className="absolute inset-0 flex items-center justify-center flex-col text-center p-8 gap-3.25 text-(--ui-text-a9b9d0) text-xs"
                   role="alert"
                 >
-                  <h3 className="text-base m-0">Let’s get this running</h3>
+                  <h3 className="text-base m-0">Review simulation setup</h3>
                   <p className="max-w-95 m-0">{error}</p>
                   <button
                     className="inline-flex items-center justify-center gap-1.75 whitespace-nowrap rounded-[7px] px-3.5 py-2.25 text-[11px] font-medium min-h-8.5 cursor-pointer bg-primary text-primary-fg hover:bg-(--ui-surface-hover-cbbcfc) transition-colors"

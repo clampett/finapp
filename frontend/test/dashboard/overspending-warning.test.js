@@ -146,12 +146,12 @@ function workspace() {
     '../workspace/useScenarioGraph': { useScenarioGraph: () => scenario },
     '../workspace/useGraphEditing': { useGraphEditing: () => ({ selectionIds: [] }) },
   });
-  return (graph, extra = {}) => {
+  return (graph, extra = {}, view = 'graph') => {
     scenario = { graph, live: graph, loaded: true, error: '', storageKey: 'user:1', ...extra };
     const tree = GraphWorkspace({
       userId: 1,
       demo: true,
-      view: 'overview',
+      view,
       search: '',
       onNavigate() {},
     });
@@ -215,4 +215,11 @@ test('what-if income never hid a real-plan shortfall warning', () => {
   });
   assert.equal(render(data).props.income, 800);
   assert.equal(render(data).props.expenses, 950);
+});
+test('overview and cash flow used their inline deficit graphics while the sample coach stayed independent of the main plan', () => {
+  const render = workspace(),
+    data = graph();
+  for (const view of ['overview', 'cashflow', 'ai'])
+    assert.equal(render(data, {}, view), undefined);
+  assert.ok(render(data, {}, 'graph'));
 });

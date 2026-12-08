@@ -8,34 +8,14 @@ import re
 import urllib.request
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 import xml.etree.ElementTree as ET
+import json
+from pathlib import Path
 
 MAX_BYTES = 512 * 1024
 MAX_AGE = 7 * 86400
-SOURCES = (
-    {
-        "id": "yahoo",
-        "name": "Yahoo Finance",
-        "url": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=SPY&region=US&lang=en-US",
-        "hosts": ("finance.yahoo.com", "www.finance.yahoo.com"),
-    },
-    {
-        "id": "cnbc",
-        "name": "CNBC",
-        "url": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
-        "hosts": ("www.cnbc.com", "cnbc.com"),
-    },
-    {
-        "id": "bbc",
-        "name": "BBC Business",
-        "url": "https://feeds.bbci.co.uk/news/business/rss.xml",
-        "hosts": ("www.bbc.com", "www.bbc.co.uk", "bbc.com", "bbc.co.uk"),
-    },
-    {
-        "id": "fed",
-        "name": "Federal Reserve",
-        "url": "https://www.federalreserve.gov/feeds/press_all.xml",
-        "hosts": ("www.federalreserve.gov", "federalreserve.gov"),
-    },
+# Loaded the fixed catalog shipped in this service's Docker build context.
+SOURCES = tuple(
+    json.loads(Path(__file__).with_name("news_catalog.json").read_text(encoding="utf-8"))
 )
 
 
@@ -86,23 +66,49 @@ def topic(title, source):
         return "personal-finance"
     if re.search(r"\b(ai|tech|technology|chip|nvidia|apple|microsoft)\b", title, re.I):
         return "technology"
-    return "markets"
+    return source.get("topic", "markets")
 
 
 def parse_feed(data, source, now):
-    # Rejected entity declarations and oversized XML before parsing public RSS.
+    # Rejected entities and excessive bytes before accepting RSS 2, RSS 1/RDF or Atom.
     if len(data) > MAX_BYTES or b"<!DOCTYPE" in data.upper() or b"<!ENTITY" in data.upper():
         raise ValueError("Unsupported feed")
     root = ET.fromstring(data)
     stories = []
-    for item in root.findall("./channel/item")[:60]:
+
+    def children(item, name):
+        return [child for child in item if child.tag.rsplit("}", 1)[-1] == name]
+
+    def content(item, names):
+        for name in names:
+            for child in children(item, name):
+                value = "".join(child.itertext()).strip()
+                if value:
+                    return value
+        return ""
+
+    for item in [n for n in root.iter() if n.tag.rsplit("}", 1)[-1] in ("item", "entry")][:60]:
         try:
-            date = parsedate_to_datetime(item.findtext("pubDate", ""))
+            raw_date = content(item, ("pubDate", "published", "date", "updated"))
+            try:
+                date = parsedate_to_datetime(raw_date)
+            except (ValueError, TypeError):
+                date = datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
             if date.tzinfo is None:
                 date = date.replace(tzinfo=timezone.utc)
             age = now - date.timestamp()
-            title = text(item.findtext("title"), 240)
-            url = article_url(item.findtext("link", ""), source)
+            title = text(content(item, ("title",)), 240)
+            link = content(item, ("link",))
+            if not link:
+                link = next(
+                    (
+                        c.get("href", "")
+                        for c in children(item, "link")
+                        if c.get("rel", "alternate") == "alternate"
+                    ),
+                    "",
+                )
+            url = article_url(link, source)
             if not title or not url or not -300 <= age <= MAX_AGE:
                 continue
             stories.append(

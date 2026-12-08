@@ -91,9 +91,9 @@ export function SimulationParameters({
   return (
     <section>
       <div className="text-[8px] text-(--ui-text-889ab6) mb-1.5 font-semibold tracking-wider">
-        YOUR ASSUMPTIONS
+        ASSUMPTIONS
       </div>
-      <h3 className="text-sm font-semibold text-text mb-4 mt-0">Make it your scenario</h3>
+      <h3 className="text-sm font-semibold text-text mb-4 mt-0">Simulation settings</h3>
       <BudgetControls graph={graphData} onChange={onAssumptionsChange} compact />
       {simulationType === 'debt' && (
         <details className="my-4 rounded-lg border border-border p-3">
@@ -407,10 +407,10 @@ export function SimulationParameters({
           <div className="mt-5 rounded-xl border border-border bg-surface p-4 text-[11px] leading-[1.8] text-muted space-y-4">
             <div>
               <span className="text-[9px] font-semibold tracking-widest text-mint">
-                YOUR REPAYMENT PLAN
+                REPAYMENT DETAILS
               </span>
               <h4 className="mt-2 mb-0 text-sm font-semibold text-text">
-                From minimums to your last payment
+                How payments are allocated
               </h4>
             </div>
             <p className="m-0">

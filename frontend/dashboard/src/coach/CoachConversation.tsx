@@ -19,14 +19,25 @@ export function CoachConversation({ chat }: Props) {
     'I’m new to this. Where do I start?',
   ];
   return (
-    <aside className="min-w-0 rounded-2xl border border-border bg-surface xl:sticky xl:top-5">
+    <aside
+      className={`ac-conversation ${chat.asking ? 'ac-thinking' : ''} min-w-0 rounded-2xl border border-border bg-surface xl:sticky xl:top-5`}
+    >
       <header className="flex items-center justify-between gap-3 border-b border-border p-5">
-        <div>
-          <h3 className="m-0 text-lg font-semibold text-text">Ask FinApp</h3>
-          <p className="mb-0 mt-1 text-xs text-muted">
-            <span className={chat.localState === 'ready' ? 'text-mint' : 'text-muted'}>● </span>
-            {chat.localState === 'ready' ? 'Local AI ready' : 'FinApp guide available'}
-          </p>
+        <div className="ac-conversation-heading">
+          <span className="ac-assistant-mark" aria-hidden="true">
+            ✧
+          </span>
+          <div>
+            <h3 className="m-0 text-lg font-semibold text-text">Ask FinApp</h3>
+            <p className="mb-0 mt-1 text-xs text-muted">
+              <span className={chat.localState === 'ready' ? 'text-mint' : 'text-muted'}>● </span>
+              {chat.localState === 'ready'
+                ? 'Local AI ready'
+                : chat.localState === 'checking'
+                  ? 'Checking local AI…'
+                  : 'FinApp guide available'}
+            </p>
+          </div>
         </div>
         {!!chat.chat.length && (
           <button className={button} onClick={chat.resetChat}>
@@ -42,7 +53,12 @@ export function CoachConversation({ chat }: Props) {
       >
         {!chat.chat.length && (
           <div className="flex h-full flex-col justify-center">
-            <p className="mb-2 text-xl font-semibold text-text">What would you like to explore?</p>
+            <div className="ac-chat-art" aria-hidden="true">
+              <span>✧</span>
+              <i />
+              <b />
+            </div>
+            <p className="mb-2 text-xl font-semibold text-text">Ask about this scenario</p>
             <p className="m-0 text-sm leading-relaxed text-muted">
               Bring an idea, a confusing result, or a market headline. We can work through it one
               step at a time.
@@ -56,6 +72,13 @@ export function CoachConversation({ chat }: Props) {
             </p>
             <div className="space-y-2 text-sm leading-relaxed text-text break-words">
               <p className="m-0 text-[11px] font-semibold text-muted">{entry.source}</p>
+              {entry.source === 'Thinking…' && (
+                <div className="ac-typing" aria-label="Preparing a reply">
+                  <i />
+                  <i />
+                  <i />
+                </div>
+              )}
               {entry.answer.split('\n\n').map((paragraph, index) => {
                 // Rendered text safely without interpreting model output as HTML or executable Markdown.
                 const heading = paragraph.match(/^\*\*(.+?)\*\* (.+)$/);

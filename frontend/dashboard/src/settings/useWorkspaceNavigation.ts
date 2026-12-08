@@ -36,11 +36,12 @@ export function useWorkspaceNavigation(
   }
   const destination = returnContext();
   async function navigate(next: View) {
-    if (next === view || pending.current) return;
+    if (pending.current) return false;
+    if (next === view) return true;
     if (view === 'settings' && guard.current) {
       pending.current = true;
       try {
-        if (!(await guard.current())) return;
+        if (!(await guard.current())) return false;
       } finally {
         pending.current = false;
       }
@@ -67,6 +68,7 @@ export function useWorkspaceNavigation(
     else url.searchParams.set('view', next);
     history.replaceState(history.state, '', url);
     setView(next);
+    return true;
   }
   useLayoutEffect(() => {
     const target = restore.current ?? { y: 0, focus: false };

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { API_BASE, dollars, money, type View } from '../common/finance';
 import { downloadCsv } from '../common/csv-export';
@@ -18,6 +18,7 @@ import {
   getLastBoughtTicker,
   mostRecentBoughtFromTransactions,
   type Holding,
+  type StockTransactionOrderItem,
 } from '../investing/portfolio';
 
 const OverviewComposition = lazy(() => import('../common/OverviewComposition'));
@@ -85,19 +86,25 @@ export function OverviewInvestingDisplay({
   const datalistId = useId();
 
   const [portfolioVersion, setPortfolioVersion] = useState(0);
-  const [serverRecentBuyState, setServerRecentBuyState] = useState<{
+  const [serverTransactionsState, setServerTransactionsState] = useState<{
     scope: string;
-    symbol: string | null;
-  }>({ scope: '', symbol: null });
-  const serverRecentBuy =
-    !demo && userId && serverRecentBuyState.scope === holdingsStorageKey
-      ? serverRecentBuyState.symbol
-      : null;
+    items: StockTransactionOrderItem[];
+  }>({ scope: '', items: [] });
+  const ownedSymbols = useMemo(
+    () => new Set(holdingsSummary.positions.map((p) => p.symbol)),
+    [holdingsSummary.positions],
+  );
+  const serverRecentBuy = useMemo(() => {
+    if (demo || !userId || serverTransactionsState.scope !== holdingsStorageKey) return null;
+    if (ownedSymbols.size === 0) return null;
+    return mostRecentBoughtFromTransactions(serverTransactionsState.items, ownedSymbols);
+  }, [demo, userId, holdingsStorageKey, serverTransactionsState, ownedSymbols]);
   const localRecentBuy = useMemo(() => {
     void portfolioVersion;
-    void holdings;
-    return getLastBoughtTicker(holdingsStorageKey);
-  }, [holdingsStorageKey, holdings, portfolioVersion]);
+    if (ownedSymbols.size === 0) return null;
+    const candidate = getLastBoughtTicker(holdingsStorageKey);
+    return candidate && ownedSymbols.has(candidate) ? candidate : null;
+  }, [holdingsStorageKey, ownedSymbols, portfolioVersion]);
   const [suggestions, setSuggestions] = useState<{ symbol: string; name: string }[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchingStock, setSearchingStock] = useState(false);
@@ -106,6 +113,9 @@ export function OverviewInvestingDisplay({
     symbol: string;
     name: string | null;
   } | null>(null);
+  const searchControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => searchControllerRef.current?.abort(), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -143,9 +153,9 @@ export function OverviewInvestingDisplay({
         if (!res.ok) return;
         const body = await res.json().catch(() => null);
         if (!disposed && !controller.signal.aborted && Array.isArray(body?.data)) {
-          setServerRecentBuyState({
+          setServerTransactionsState({
             scope: holdingsStorageKey,
-            symbol: mostRecentBoughtFromTransactions(body.data),
+            items: body.data as StockTransactionOrderItem[],
           });
         }
       } catch {
@@ -164,7 +174,7 @@ export function OverviewInvestingDisplay({
       activeController?.abort();
       window.removeEventListener(PORTFOLIO_UPDATED_EVENT, handleUpdate);
     };
-  }, [demo, userId, holdingsStorageKey, holdings.length]);
+  }, [demo, userId, holdingsStorageKey]);
 
   const investmentNodes = useMemo(
     () =>
@@ -184,11 +194,32 @@ export function OverviewInvestingDisplay({
 
   const lastOwnedSymbol = useMemo(() => {
     for (let i = holdings.length - 1; i >= 0; i--) {
-      const sym = holdings[i]?.symbol?.trim().toUpperCase();
+      const item = holdings[i];
+      if (!Number.isFinite(item?.shares) || item.shares <= 0) continue;
+      const sym = item.symbol?.trim().toUpperCase();
       if (sym) return sym;
     }
     return null;
   }, [holdings]);
+
+  const datalistOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const options: { symbol: string; name: string }[] = [];
+    for (const pos of holdingsSummary.positions) {
+      if (!seen.has(pos.symbol)) {
+        seen.add(pos.symbol);
+        options.push({ symbol: pos.symbol, name: pos.companyName || pos.symbol });
+      }
+    }
+    for (const item of suggestions) {
+      const sym = item.symbol.trim().toUpperCase();
+      if (sym && !seen.has(sym)) {
+        seen.add(sym);
+        options.push({ symbol: sym, name: item.name });
+      }
+    }
+    return options;
+  }, [holdingsSummary.positions, suggestions]);
 
   const mostRecentBoughtSymbol =
     (!demo ? serverRecentBuy : null) ?? localRecentBuy ?? lastOwnedSymbol;
@@ -196,37 +227,39 @@ export function OverviewInvestingDisplay({
   const defaultSymbol = mostRecentBoughtSymbol ?? holdingsSummary.positions[0]?.symbol ?? 'SPY';
   const activeSymbol = searchedStock?.symbol ?? defaultSymbol;
   const activeStockName =
-    searchedStock?.symbol === activeSymbol
-      ? searchedStock.name
-      : (holdingsSummary.positions.find((p) => p.symbol === activeSymbol)?.companyName ??
-        suggestions.find((s) => s.symbol.toUpperCase() === activeSymbol)?.name ??
-        null);
-  const isBenchmark =
-    !searchedStock && !mostRecentBoughtSymbol && holdingsSummary.positions.length === 0;
+    (searchedStock?.symbol === activeSymbol ? searchedStock.name : null) ||
+    holdingsSummary.positions.find((p) => p.symbol === activeSymbol)?.companyName ||
+    suggestions.find((s) => s.symbol.toUpperCase() === activeSymbol)?.name ||
+    null;
+  const isBenchmark = !searchedStock && holdingsSummary.positions.length === 0;
 
   async function handleStockSearch(event: FormEvent) {
     event.preventDefault();
     const sym = searchQuery.trim().toUpperCase();
     if (!sym) return;
-    if (!/^[A-Z][A-Z0-9.-]{0,14}$/.test(sym)) {
-      setSearchError('Enter a valid ticker symbol (letters, numbers, dot, or hyphen).');
+    if (!/^[A-Z0-9][A-Z0-9.-]{0,9}$/.test(sym)) {
+      setSearchError('Enter a valid ticker symbol (1 to 10 letters, numbers, dots, or hyphens).');
       return;
     }
+    searchControllerRef.current?.abort();
+    const controller = new AbortController();
+    searchControllerRef.current = controller;
     setSearchingStock(true);
     setSearchError('');
     try {
-      const res = await fetch(`${API_BASE}/market/stocks/${encodeURIComponent(sym)}`);
+      const res = await fetch(`${API_BASE}/market/stocks/${encodeURIComponent(sym)}`, {
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(14000)]),
+      });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
         throw new Error(
-          typeof body?.detail === 'string'
-            ? body.detail
-            : `Could not find ticker "${sym}".`,
+          typeof body?.detail === 'string' ? body.detail : `Could not find ticker "${sym}".`,
         );
       }
       if (body?.currency !== 'USD') {
         throw new Error('A verified USD price is unavailable for this stock.');
       }
+      if (controller.signal.aborted) return;
       const resolvedSymbol =
         typeof body?.symbol === 'string' ? body.symbol.trim().toUpperCase() : sym;
       setSearchedStock({
@@ -235,9 +268,13 @@ export function OverviewInvestingDisplay({
       });
       setSearchQuery('');
     } catch (err: unknown) {
+      if (controller.signal.aborted) return;
       setSearchError(err instanceof Error ? err.message : `Could not load ${sym}.`);
     } finally {
-      setSearchingStock(false);
+      if (searchControllerRef.current === controller) {
+        searchControllerRef.current = null;
+        setSearchingStock(false);
+      }
     }
   }
 
@@ -411,7 +448,7 @@ export function OverviewInvestingDisplay({
               aria-label="Search stock ticker"
               placeholder="Search any stock ticker (e.g. NVDA, TSLA)"
               list={datalistId}
-              maxLength={15}
+              maxLength={10}
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -419,7 +456,7 @@ export function OverviewInvestingDisplay({
               }}
             />
             <datalist id={datalistId}>
-              {suggestions.map((item) => (
+              {datalistOptions.map((item) => (
                 <option key={item.symbol} value={item.symbol}>
                   {item.name}
                 </option>
@@ -437,6 +474,9 @@ export function OverviewInvestingDisplay({
                 type="button"
                 className="ov-button"
                 onClick={() => {
+                  searchControllerRef.current?.abort();
+                  searchControllerRef.current = null;
+                  setSearchingStock(false);
                   setSearchedStock(null);
                   setSearchError('');
                 }}

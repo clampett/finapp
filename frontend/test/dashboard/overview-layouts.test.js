@@ -142,7 +142,7 @@ test('all three overview displays include Financial breakdown and Financial goal
   assert.doesNotMatch(investing, /ov-ticker-pill/);
 });
 
-test('mostRecentBoughtFromTransactions and local recent buy tracking pick latest purchase', () => {
+test('mostRecentBoughtFromTransactions and local recent buy tracking pick latest purchase and clear on removal', async () => {
   const store = new Map();
   const portfolio = loadModule('investing/portfolio.ts', {
     window: { dispatchEvent: () => {} },
@@ -150,6 +150,7 @@ test('mostRecentBoughtFromTransactions and local recent buy tracking pick latest
     localStorage: {
       getItem: (k) => store.get(k) ?? null,
       setItem: (k, v) => store.set(k, v),
+      removeItem: (k) => store.delete(k),
     },
   });
 
@@ -157,16 +158,59 @@ test('mostRecentBoughtFromTransactions and local recent buy tracking pick latest
     portfolio.mostRecentBoughtFromTransactions([
       { id: 1, ticker: 'AAPL', type: 'buy', transactionDate: '2026-10-01', createdAt: '2026-10-01T10:00:00Z' },
       { id: 2, ticker: 'TSLA', type: 'sell', transactionDate: '2026-12-05', createdAt: '2026-12-05T10:00:00Z' },
-      { id: 3, ticker: 'MSFT', type: 'buy', transactionDate: '2026-11-15', createdAt: '2026-11-15T09:00:00Z' },
-      { id: 4, ticker: 'nvda', type: 'buy', transactionDate: '2026-11-15', createdAt: '2026-11-15T14:00:00Z' },
+      { id: 3, ticker: 'MSFT', type: 'buy', transactionDate: '2026-11-15', createdAt: '2026-11-15T14:00:00Z' },
+      { id: 4, ticker: 'nvda', type: 'buy', transactionDate: '2026-11-15', createdAt: '2026-11-15T14:00:00.123Z' },
     ]),
     'NVDA',
+  );
+  assert.equal(
+    portfolio.mostRecentBoughtFromTransactions(
+      [
+        { id: 1, ticker: 'AAPL', type: 'buy', transactionDate: '2026-10-01', createdAt: '2026-10-01T10:00:00Z' },
+        { id: 2, ticker: 'NVDA', type: 'buy', transactionDate: '2026-11-15', createdAt: '2026-11-15T14:00:00Z' },
+      ],
+      new Set(['AAPL']),
+    ),
+    'AAPL',
   );
   assert.equal(portfolio.mostRecentBoughtFromTransactions([{ id: 1, ticker: 'AAPL', type: 'sell' }]), null);
 
   portfolio.recordLastBoughtTicker('demo:1', 'msft');
   assert.equal(portfolio.getLastBoughtTicker('demo:1'), 'MSFT');
   assert.equal(portfolio.getLastBoughtTicker('demo:2'), null);
+
+  // Removing or zeroing the last-bought stock clears it unless another active lot exists.
+  const key = 'finapp-holdings-v1:demo:1';
+  await portfolio.addStockUnified({ storageKey: key, userId: 1, demo: true, symbol: 'AAPL', price: 200, shares: 2 });
+  await portfolio.addStockUnified({ storageKey: key, userId: 1, demo: true, symbol: 'NVDA', price: 140, shares: 3 });
+  assert.equal(portfolio.getLastBoughtTicker(key), 'NVDA');
+
+  await portfolio.updateSharesUnified({
+    storageKey: key,
+    userId: 1,
+    demo: true,
+    symbol: 'NVDA',
+    currentShares: 3,
+    newShares: 0,
+    price: 140,
+    stockId: 2,
+  });
+  assert.equal(portfolio.getLastBoughtTicker(key), null);
+
+  await portfolio.updateSharesUnified({
+    storageKey: key,
+    userId: 1,
+    demo: true,
+    symbol: 'AAPL',
+    currentShares: 2,
+    newShares: 5,
+    price: 200,
+    stockId: 1,
+  });
+  assert.equal(portfolio.getLastBoughtTicker(key), 'AAPL');
+
+  await portfolio.removeStockUnified({ storageKey: key, userId: 1, demo: true, symbol: 'AAPL', stockId: 1 });
+  assert.equal(portfolio.getLastBoughtTicker(key), null);
 });
 
 test('SettingsTab Appearance section exposes Overview Display selector once for all layouts', () => {
@@ -423,4 +467,122 @@ test('OverviewBudgetDisplay surfaces ledger failures honestly without hiding rec
   assert.match(rendered, /Could not load recorded budget activity right now/);
   assert.match(rendered, /Paycheck/);
   assert.doesNotMatch(rendered, /Could not load recurring schedules right now/);
+});
+
+test('OverviewInvestingDisplay ignores stale or zero-share recent buys and falls back to benchmark SPY when empty', () => {
+  const jsx = (type, props, key) => ({ type, props: props || {}, key });
+  const jsxRuntime = { jsx, jsxs: jsx, Fragment: 'fragment' };
+  const findChartProps = (node) => {
+    if (!node || typeof node !== 'object') return null;
+    if (Array.isArray(node)) {
+      for (const item of node) {
+        const hit = findChartProps(item);
+        if (hit) return hit;
+      }
+      return null;
+    }
+    if (node.type === 'MarketPriceChart') return node.props;
+    return findChartProps(node.props?.children);
+  };
+  const textContent = (node) => {
+    if (node === null || node === undefined || typeof node === 'boolean') return '';
+    if (typeof node === 'string' || typeof node === 'number') return String(node);
+    if (Array.isArray(node)) return node.map(textContent).join('');
+    if (typeof node === 'object') return textContent(node.props?.children);
+    return '';
+  };
+
+  const store = new Map([['finapp-last-bought:finapp-holdings-v1:demo:1', 'TSLA']]);
+  const finance = loadTranspiled('common/finance.ts');
+  const overviewInsights = loadModule('common/overview-insights.ts');
+  const portfolio = loadModule('investing/portfolio.ts', {
+    window: { dispatchEvent: () => {} },
+    CustomEvent: class {},
+    localStorage: {
+      getItem: (k) => store.get(k) ?? null,
+      setItem: (k, v) => store.set(k, v),
+      removeItem: (k) => store.delete(k),
+    },
+  });
+
+  const { OverviewInvestingDisplay } = loadTranspiled(
+    'views/OverviewInvestingDisplay.tsx',
+    {
+      react: {
+        lazy: (loader) => () => loader,
+        Suspense: 'suspense',
+        useId: () => 'stock-search-list',
+        useRef: (initial) => ({ current: initial }),
+        useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
+        useMemo: (fn) => fn(),
+        useEffect: () => {},
+      },
+      'react/jsx-runtime': jsxRuntime,
+      '../common/finance': finance,
+      '../common/csv-export': { downloadCsv: () => {} },
+      '../common/session': { sessionHeaders: () => ({}) },
+      '../search/SearchNavigation': {
+        useSearchTarget: () => null,
+        revealSearchElement: () => {},
+      },
+      '../common/overview-insights': overviewInsights,
+      '../common/OverviewGraphics': { BalanceBridge: 'BalanceBridge' },
+      '../investing/MarketPriceChart': { MarketPriceChart: 'MarketPriceChart' },
+      '../investing/FinancialGoals': { FinancialGoals: 'FinancialGoals' },
+      '../investing/portfolio': portfolio,
+    },
+    {
+      localStorage: {
+        getItem: (k) => store.get(k) ?? null,
+        setItem: (k, v) => store.set(k, v),
+      },
+    },
+  );
+
+  const baseModel = {
+    graph: { nodes: [], edges: [] },
+    t: {
+      assets: 10000,
+      debt: 0,
+      netWorth: 10000,
+      takeHome: 5000,
+      plannedInvestment: 500,
+    },
+    reserves: 2000,
+  };
+
+  // Empty holdings with stale local recent buy must render SPY benchmark.
+  const emptyTree = OverviewInvestingDisplay({
+    model: baseModel,
+    userId: 1,
+    demo: true,
+    portfolioValue: 0,
+    goalsStorageKey: 'demo:1:goals',
+    holdings: [],
+    dividendFlows: [],
+    paused: false,
+    onTogglePause: () => {},
+  });
+  assert.deepEqual(findChartProps(emptyTree)?.symbol, 'SPY');
+  assert.deepEqual(findChartProps(emptyTree)?.kind, 'benchmark');
+  assert.match(textContent(emptyTree), /S&P 500 benchmark \(SPY\)/);
+
+  // Zero-share TSLA holding must not override active AAPL holding.
+  const zeroShareTree = OverviewInvestingDisplay({
+    model: baseModel,
+    userId: 1,
+    demo: true,
+    portfolioValue: 2000,
+    goalsStorageKey: 'demo:1:goals',
+    holdings: [
+      { symbol: 'AAPL', shares: 10, lastPrice: 200, companyName: 'Apple Inc.' },
+      { symbol: 'TSLA', shares: 0, lastPrice: 250, companyName: 'Tesla, Inc.' },
+    ],
+    dividendFlows: [],
+    paused: false,
+    onTogglePause: () => {},
+  });
+  assert.equal(findChartProps(zeroShareTree)?.symbol, 'AAPL');
+  assert.equal(findChartProps(zeroShareTree)?.kind, 'stock');
+  assert.match(textContent(zeroShareTree), /AAPL · Apple Inc\./);
 });

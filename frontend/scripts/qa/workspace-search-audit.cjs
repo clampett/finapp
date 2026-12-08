@@ -59,33 +59,38 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
 
   // Seed synthetic test fixtures into localStorage for browser audit
   await invoke(() => {
-    const buildFixtureItem = (id, title, kind, metric, extra = {}) => ({
-      id,
-      name: title,
-      nodeType: kind,
-      amountOrBalance: metric,
-      interestRateApr: 0,
-      ...extra,
-    });
-
     const graph = {
       nodes: [
-        buildFixtureItem('salary', 'Café Salary', 'INCOME', 7000),
-        buildFixtureItem('cash', 'Shared checking', 'CHECKING', 2000, {
+        { id: 'salary', name: 'Café Salary', nodeType: 'INCOME', amountOrBalance: 7000, interestRateApr: 0 },
+        {
+          id: 'cash',
+          name: 'Shared checking',
+          nodeType: 'CHECKING',
+          amountOrBalance: 2000,
+          interestRateApr: 0,
           groupLabel: 'Core living plan',
-        }),
-        buildFixtureItem('expense', 'Groceries & utilities', 'EXPENSE', 1200),
-        buildFixtureItem('loan', 'Credit union loan', 'DEBT', 3000, {
+        },
+        { id: 'expense', name: 'Groceries & utilities', nodeType: 'EXPENSE', amountOrBalance: 1200, interestRateApr: 0 },
+        {
+          id: 'loan',
+          name: 'Credit union loan',
+          nodeType: 'DEBT',
+          amountOrBalance: 3000,
           interestRateApr: 6,
           minPayment: 100,
-        }),
-        buildFixtureItem('cash2', 'Shared checking', 'CHECKING', 300),
-        buildFixtureItem('bike', 'Family bicycle', 'ASSET', 1000),
-        buildFixtureItem('removed', 'Old savings', 'SAVINGS', 500, { archived: true }),
-        buildFixtureItem('whatif', 'Extra shifts', 'INCOME', 500, {
+        },
+        { id: 'cash2', name: 'Shared checking', nodeType: 'CHECKING', amountOrBalance: 300, interestRateApr: 0 },
+        { id: 'bike', name: 'Family bicycle', nodeType: 'ASSET', amountOrBalance: 1000, interestRateApr: 0 },
+        { id: 'removed', name: 'Old savings', nodeType: 'SAVINGS', amountOrBalance: 500, interestRateApr: 0, archived: true },
+        {
+          id: 'whatif',
+          name: 'Extra shifts',
+          nodeType: 'INCOME',
+          amountOrBalance: 500,
+          interestRateApr: 0,
           scenarioKind: 'what-if',
           groupLabel: 'More overtime',
-        }),
+        },
       ],
       edges: [
         { id: 'e1', sourceNodeId: 'salary', targetNodeId: 'cash', monthlyFixedFlow: 7000 },
@@ -175,7 +180,7 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
     });
 
     const otherProfileGraph = {
-      nodes: [buildFixtureItem('scoped-other', 'Other profile item', 'CHECKING', 10)],
+      nodes: [{ id: 'scoped-other', name: 'Other profile item', nodeType: 'CHECKING', amountOrBalance: 10, interestRateApr: 0 }],
       edges: [],
     };
 

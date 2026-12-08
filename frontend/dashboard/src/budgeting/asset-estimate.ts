@@ -6,6 +6,10 @@ export interface AssetEstimate {
   notes: string;
   verified: false;
   currency: 'USD';
+  availability?: 'offline' | 'busy' | 'failed' | 'insufficient_details' | 'reference_required';
+  aiReviewed?: boolean;
+  model?: string;
+  estimatorVersion?: number;
 }
 // Validated model-backed responses before rendering or exporting a planning estimate.
 export function isAssetEstimate(value: unknown): value is AssetEstimate {
@@ -21,6 +25,10 @@ export function isAssetEstimate(value: unknown): value is AssetEstimate {
       item.categoryName,
     ) &&
     ['local_ai', 'provided', 'unavailable'].includes(item.source) &&
+    (item.availability === undefined ||
+      ['offline', 'busy', 'failed', 'insufficient_details', 'reference_required'].includes(
+        item.availability,
+      )) &&
     item.verified === false &&
     item.currency === 'USD' &&
     typeof item.notes === 'string' &&

@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { initialDemoTransactions } from './demo-budget';
+import { useState, useEffect, useCallback, useRef, useMemo, useLayoutEffect } from 'react';
 import type { GraphData } from '../common/finance';
 import { API_BASE, totals } from '../common/finance';
 import { sessionHeaders } from '../common/session';
@@ -31,7 +32,8 @@ export function useBudgetData({
   const sessionUserId =
     Number(sessionStorage.getItem('finapp_user_id') || localStorage.getItem('finapp_user_id')) || 0;
   const userId = propUserId || sessionUserId;
-  const isDemo = Boolean(demo || !sessionUserId);
+  // Honored explicit account mode instead of treating an authenticated cookie session as a demo.
+  const isDemo = demo ?? !userId;
 
   // Active view section
   const [activeSubTab, setActiveSubTab] = useState<
@@ -90,6 +92,9 @@ export function useBudgetData({
     }
 
     const controller = new AbortController();
+    // Cleared the prior ticker quote before debouncing so it could not price a different stock.
+    setQuotePrice(null);
+    setDetectedDividend(null);
     setFetchingQuote(true);
 
     // Debounced ticker edits before requesting a quote to avoid a request on every keystroke.
@@ -102,7 +107,12 @@ export function useBudgetData({
         });
         if (res.ok) {
           const data = await res.json();
-          if (data && typeof data.latest_price === 'number') {
+          if (
+            !controller.signal.aborted &&
+            data &&
+            Number.isFinite(data.latest_price) &&
+            data.latest_price >= 0
+          ) {
             setQuotePrice(data.latest_price);
             setCurrentPrices((prev) => ({ ...prev, [sym]: data.latest_price }));
             const hasDiv = Boolean(data.pays_dividend);
@@ -116,18 +126,22 @@ export function useBudgetData({
               yieldPct: data.dividend_yield ?? null,
               rate: data.dividend_rate ?? null,
             });
-            setStockDraft((prev) => ({
-              ...prev,
-              companyName: prev.companyName ? prev.companyName : data.name,
-              paysDividend: hasDiv,
-              dividendFrequency: hasDiv ? freq : prev.dividendFrequency,
-              dividendPerShare: hasDiv ? perShare : prev.dividendPerShare,
-            }));
-          } else {
+            setStockDraft((prev) =>
+              prev.ticker.trim().toUpperCase() !== sym
+                ? prev
+                : {
+                    ...prev,
+                    companyName: data.name || prev.companyName,
+                    paysDividend: hasDiv,
+                    dividendFrequency: hasDiv ? freq : prev.dividendFrequency,
+                    dividendPerShare: hasDiv ? perShare : prev.dividendPerShare,
+                  },
+            );
+          } else if (!controller.signal.aborted) {
             setQuotePrice(null);
             setDetectedDividend(null);
           }
-        } else {
+        } else if (!controller.signal.aborted) {
           setQuotePrice(null);
           setDetectedDividend(null);
         }
@@ -137,7 +151,7 @@ export function useBudgetData({
           setDetectedDividend(null);
         }
       } finally {
-        setFetchingQuote(false);
+        if (!controller.signal.aborted) setFetchingQuote(false);
       }
     }, 350);
 
@@ -149,10 +163,13 @@ export function useBudgetData({
 
   const lastQuoteRefresh = useRef<number>(0);
   const graphRef = useRef(graph);
-  graphRef.current = graph;
   // Retained the latest unfiltered graph for asynchronous budget synchronization.
   const rawGraphRef = useRef(rawGraph);
-  rawGraphRef.current = rawGraph;
+  // Published committed graph references before asynchronous handlers or refresh effects consumed them.
+  useLayoutEffect(() => {
+    graphRef.current = graph;
+    rawGraphRef.current = rawGraph;
+  }, [graph, rawGraph]);
 
   // Refresh current market prices for all tracked stocks
   const refreshCurrentPrices = useCallback(
@@ -177,7 +194,7 @@ export function useBudgetData({
           });
           if (!res.ok) throw new Error('Not found');
           const data = await res.json().catch(() => null);
-          if (data && typeof data.latest_price === 'number') {
+          if (data && Number.isFinite(data.latest_price) && data.latest_price >= 0) {
             return { ticker, price: data.latest_price };
           }
           throw new Error('Invalid price data');
@@ -282,78 +299,32 @@ export function useBudgetData({
             return false;
           }
 
-          // Single, non-recurring sample transactions (e.g. grocery trip, coffee, dining out)
-          if (!localStorage.getItem(budgetStorageKey)) {
-            const now = new Date().toISOString().split('T')[0];
-            demoTxns = [
-              {
-                id: 1,
-                kind: 'expense',
-                accountName: 'Checking',
-                categoryName: 'Groceries',
-                description: 'Grocery Trip - Trader Joe’s',
-                amount: 112.5,
-                transactionDate: now,
-                notes: 'Weekly groceries',
-              },
-              {
-                id: 2,
-                kind: 'expense',
-                accountName: 'Checking',
-                categoryName: 'Food & Dining',
-                description: 'Coffee Shop',
-                amount: 6.75,
-                transactionDate: now,
-                notes: 'Morning coffee',
-              },
-              {
-                id: 3,
-                kind: 'expense',
-                accountName: 'Checking',
-                categoryName: 'Transportation',
-                description: 'Gas Station',
-                amount: 45.0,
-                transactionDate: now,
-                notes: 'Fuel',
-              },
-              {
-                id: 4,
-                kind: 'expense',
-                accountName: 'Checking',
-                categoryName: 'Food & Dining',
-                description: 'Dinner with Friends',
-                amount: 68.2,
-                transactionDate: now,
-                notes: 'Weekend dining out',
-              },
-              {
-                id: 5,
-                kind: 'expense',
-                accountName: 'Checking',
-                categoryName: 'Household',
-                description: 'Target Home Supplies',
-                amount: 38.45,
-                transactionDate: now,
-                notes: 'Cleaning supplies',
-              },
-            ];
-          }
+          // Reused the same initial demo records as workspace search without generating extra transactions.
+          if (!localStorage.getItem(budgetStorageKey)) demoTxns = initialDemoTransactions();
 
+          if (controller.signal.aborted) return false;
           const { updatedRecurring: syncedDemoRecur, hasChanges } = syncGraphNodesToRecurring(
             rawGraphRef.current ?? graphRef.current,
             demoRecur,
           );
           if (hasChanges || !localStorage.getItem(budgetStorageKey))
             try {
-              localStorage.setItem(
-                budgetStorageKey,
-                await encryptForDemoStorage(budgetStorageKey, {
-                  transactions: demoTxns,
-                  recurring: syncedDemoRecur,
-                }),
-              );
-            } catch {}
+              const encrypted = await encryptForDemoStorage(budgetStorageKey, {
+                transactions: demoTxns,
+                recurring: syncedDemoRecur,
+              });
+              // Cancelled superseded storage writes after asynchronous encryption completed.
+              if (controller.signal.aborted) return false;
+              localStorage.setItem(budgetStorageKey, encrypted);
+            } catch {
+              setStatusMessage({
+                type: 'error',
+                text: 'Browser storage is unavailable. Changes cannot be kept on this device.',
+              });
+              return false;
+            }
 
+          if (controller.signal.aborted) return false;
           setTransactions(demoTxns);
           setRecurringList(syncedDemoRecur);
           isInitialLoaded.current = true;
@@ -361,6 +332,13 @@ export function useBudgetData({
           if (includePrices)
             await refreshCurrentPrices(loadedStocks, controller.signal, forcePrices);
           return true;
+        } catch (error) {
+          if (!controller.signal.aborted)
+            setStatusMessage({
+              type: 'error',
+              text: error instanceof Error ? error.message : 'Could not load the demo budget.',
+            });
+          return false;
         } finally {
           if (activeLoad.current === controller) {
             activeLoad.current = null;

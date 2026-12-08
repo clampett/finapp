@@ -20,6 +20,8 @@ function market() {
   let cursor = 0;
   const element = (type, props, key) => ({ type, props: props || {}, key });
   const react = {
+    createContext: (value) => ({ value }),
+    useContext: (context) => context.value,
     useState(initial) {
       const index = cursor++;
       if (!(index in slots)) slots[index] = typeof initial === 'function' ? initial() : initial;

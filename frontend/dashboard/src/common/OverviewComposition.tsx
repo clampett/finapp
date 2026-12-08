@@ -36,16 +36,16 @@ export default function OverviewComposition({
       <header className="flex items-start justify-between gap-5 flex-wrap">
         <div>
           <div className="text-[9px] text-(--ui-text-a9b7ce) tracking-[1.7px] font-semibold mb-2.5">
-            YOUR MONEY AT A GLANCE
+            ALLOCATION DETAILS
           </div>
           <h3
             id="composition-title"
             className="mt-2 text-[23px] tracking-[-0.5px] font-semibold text-text m-0"
           >
-            Your financial picture
+            Financial breakdown
           </h3>
           <p className="mt-1.75 text-(--ui-text-91a6bf) text-xs m-0">
-            Explore your monthly plan, assets, and debts separately.
+            View monthly allocations, asset balances and debt.
           </p>
         </div>
         <div className="flex flex-col items-end gap-2 max-sm:items-start">

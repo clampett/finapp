@@ -20,8 +20,8 @@ A visual, interactive personal finance dashboard that maps your finances as an i
 - **Asset Estimator:** Request an illustrative local AI valuation in Budgeting, review or enter a USD reference value, and copy/export it. Quoted prices are labeled as user-provided references. Offline mode never invents market comparables. Reviewed estimates can become personal asset balances without becoming income or altering cash.
 - **AI Pulse:** See a space-aware sidebar carousel of owned-stock trends, priced portfolio concentration, scenario cash flow, and the latest saved forecast. Request a short local AI suggestion without sending balances or identity to the model.
 - **AI Coach:** Use a guided scenario review, a comparative Scenario lab, local Ollama chat, a result notebook, and a dated markets/news briefing. The built-in guide remains available when local inference is unavailable.
-- **Financial News:** Browse headlines from Yahoo Finance, CNBC, BBC Business, and the Federal Reserve. Search, filter by topic/publisher, switch grid/list views, and keep a browser-local reading list. Dates and source health remain visible when a feed is delayed or unavailable.
-- **Simulation History:** Name and save completed Monte Carlo and Markov forecasts, reopen their original charts and inputs, compare compatible runs, rename entries, export JSON, and delete saved runs. Signed-in history is stored in PostgreSQL; demo history stays in this browser.
+- **Financial News:** Browse 24 free public feeds with headline-focused cards, topic graphics, filters, grid/list views and a browser-local reading list. Motion can be paused. Dates and source health remain visible during outages. No paid API or key is required.
+- **Simulation History:** Save completed Monte Carlo, Markov and Debt Payoff forecasts, reopen original results and inputs, compare snapshots, filter the loaded page, rename entries, export CSV and delete saved runs. Model-count graphics retain each run's own horizon and units. Signed-in history is stored in PostgreSQL; demo history stays in this browser.
 - **Pre-Loaded Archetypes:** Explore _Recent Grad with Loans_, _Mid-Career Family_, and _FIRE Strategist_. The family scenario is the default demo.
 - **Monte Carlo Simulation:** Explore 1,000 simulated paths over an adjustable horizon using cached historical market data or explicit return assumptions.
 - **Markov Regime Simulation:** Explore modeled bull/bear persistence and transitions, with the calibration source and transition probabilities shown alongside results.
@@ -265,21 +265,27 @@ Ollama runs beside the Express gateway, not inside each visitor’s browser. The
 
 ## News and Saved Simulations
 
+### Search across the workspace
+
+Use **Search workspace** in any tab, or press **Ctrl+K / Command+K**. Search pages and tools, nodes and connections, cash-flow groups, budget records, holdings and crypto lists, goals, headlines and saved simulations. Results open the matching record or section, including saved runs beyond History's first page. Search is scoped to the current account/demo profile, supports keyboard navigation, and makes no network requests as you type. The user menu provides workspace shortcuts, saved simulations, asset management and profile settings. See [workspace search](docs/workspace-search.md) for source coverage, behavior and tests.
+
 ### Financial news
 
 Open **Financial news** in the sidebar. The feed combines public publisher headlines; full articles open directly at the original publisher. Use topic chips, publisher/search filters, newest/oldest sorting, and grid/list controls to explore. Bookmark up to 50 articles in a reading list scoped to the current user or demo profile in this browser.
+
+The catalog includes 24 sources. Cards focus on headlines, dates and publisher details without fetching preview images. The briefing retains its topic graphics and motion controls and respects reduced-motion preferences. See [source and implementation details](docs/news-and-simulation-history.md).
 
 The Python service polls only fixed RSS URLs, shares one background refresh across readers, and waits five minutes between refresh batches. Each publisher has its own success/failure state; recent cached stories remain visible during a partial outage and expire after 24 hours. Headlines older than seven days are excluded from the current feed. Saved articles may remain in the reading list after that period. The open tab refreshes periodically. No API key is needed. Publisher subscriptions may be required to read an article.
 
 ### Simulation history
 
-1. Open **Node Graph** and run a Monte Carlo or Markov simulation.
-2. Wait for the calculation to finish. Enter a name in **Keep this perspective**, then choose **Save run**.
+1. Open **Node Graph** and run a Monte Carlo, Markov or Debt Payoff simulation.
+2. Wait for the calculation to finish. Enter a name, then choose **Save simulation**.
 3. Open **Simulation history** or use **View history** in the simulation panel.
 4. Open a saved run to see its original percentile chart, model context, input assumptions, and included account balances. Renaming changes only its title; changing today's graph does not alter saved results.
-5. Select two runs to compare their medians and ending percentiles. The comparison requires matching horizons and inflation adjustments.
+5. Select up to two runs, including across pages, using the persistent comparison tray. Wealth comparison requires matching horizons and inflation adjustments. Debt results retain their own units. Search, model counts and sort order describe the loaded page only.
 
-Saving is explicit: slider previews are not automatically archived. Signed-in users can retain 100 runs per account, with account ownership enforced on every API operation. Demo profiles can retain 20 runs per browser. Reaching a limit requires deleting an old run; existing records are never silently overwritten. JSON export is available in each saved detail view. AI Coach comparison notebooks remain a separate temporary feature and are not automatically added to history.
+Saving is explicit: slider previews are not automatically archived. Signed-in users can retain 100 runs per account, with account ownership enforced on every API operation. Demo profiles can retain 20 runs per browser. Reaching a limit requires deleting an old run; existing records are never silently overwritten. CSV export is available for filtered page summaries and each saved result. AI Coach comparison notebooks remain a separate temporary feature and are not automatically added to history.
 
 Flyway migration **V10** creates the saved-run table on backend startup. Existing migrations were left unchanged. Restart/rebuild the normal local stack after pulling this feature so Python news routes, Java routes, and the migration are loaded.
 
@@ -398,6 +404,12 @@ python -m pytest tests
 ---
 
 ## Project Documentation
+
+- [Overview and AI Coach](docs/overview-and-coach.md): Balance-sheet graphics, outcome ranges, comparison exports, motion controls, and validation.
+
+- [Cash Flow Workspace](docs/cash-flow-workspace.md): Animated money map, allocation charts, shared plan controls, calculations, and browser checks.
+
+- [Budgeting and AI Planning](docs/budgeting-and-ai-planning.md): Ledger workflows, recurring schedules, cash-funded trades, multi-asset estimates, and validation.
 
 - [Code and Debugging Guide](docs/code-guide.md): File map, request flow, calculation responsibilities, and formatting commands.
 - [Current Implementation](docs/current-implementation.md): Scenario behavior, storage, authentication, and integration limits.

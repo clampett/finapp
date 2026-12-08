@@ -20,6 +20,8 @@ import { CoachConversation } from './CoachConversation';
 import { useCoachChat } from './useCoachChat';
 import { CoachNotebook } from './CoachNotebook';
 import type { SavedComparison } from './CoachNotebook';
+import { CoachBlueprint } from './CoachBlueprint';
+import { useSearchTarget, useSearchCommand, revealSearchElement } from '../search/SearchNavigation';
 
 const button =
   'cursor-pointer rounded-lg border border-border px-4 py-2 text-sm text-text hover:bg-hover-bg disabled:opacity-40';
@@ -42,6 +44,7 @@ export function ScenarioCoach({
   const [view, setView] = useState<'lab' | 'markets' | 'saved'>('lab');
   const [saved, setSaved] = useState<SavedComparison[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [paused, setPaused] = useState(false);
   const request = useRef<AbortController | null>(null);
   const selected = saved.find((entry) => entry.id === selectedId) ?? saved[0];
   // Grounded notebook questions in the displayed saved run rather than the latest lab result.
@@ -55,7 +58,41 @@ export function ScenarioCoach({
   // Kept both runs on the same snapshot, seed, horizon and baseline assumptions.
   const inputs = coachInputs(scenario, model, years, preset, market?.volatility, settings);
   const checks = coachChecks(scenario);
-  useEffect(() => () => request.current?.abort(), []);
+  useEffect(
+    () => () => {
+      const pending = request.current;
+      request.current = null;
+      pending?.abort();
+    },
+    [],
+  );
+  // Cancelled pending replies before switching the result context shown beside the conversation.
+  function changeView(next: typeof view) {
+    if (next !== view) chat.stop();
+    setView(next);
+  }
+  const searchTarget = useSearchTarget('ai');
+  useSearchCommand(searchTarget, true, (searchTarget) => {
+    if (searchTarget.kind !== 'section') return;
+    if (!['lab', 'markets', 'saved', 'chat'].includes(searchTarget.section ?? '')) return;
+    changeView(searchTarget.section === 'chat' ? 'lab' : (searchTarget.section as typeof view));
+    requestAnimationFrame(() =>
+      revealSearchElement(
+        document.querySelector<HTMLElement>(
+          searchTarget.section === 'chat'
+            ? '[aria-label="Ask FinApp a question"]'
+            : '[aria-label="Coach workspace"]',
+        ),
+      ),
+    );
+  });
+  function cancelComparison() {
+    const pending = request.current;
+    request.current = null;
+    pending?.abort();
+    setBusy(false);
+    setError('Comparison stopped. You can adjust the setup and run again.');
+  }
   function clearResult() {
     chat.stop();
     setResult(null);
@@ -132,39 +169,120 @@ export function ScenarioCoach({
     );
   }
   return (
-    <div className="space-y-5">
-      <header className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
-        <p className="mb-2 mt-0 text-xs font-semibold uppercase tracking-widest text-active-text">
-          AI Coach
-        </p>
-        <h2 className="m-0 text-2xl font-semibold text-text">Explore your next what-if</h2>
-        <p className="mb-4 mt-2 text-sm text-muted">
-          Test an idea, compare possible paths and talk through what you find. Your graph stays
-          unchanged.
-        </p>
-        <nav aria-label="Coach workspace" className="flex flex-wrap gap-2">
-          {(
-            [
-              ['lab', 'Scenario lab'],
-              ['markets', 'Markets & news'],
-              ['saved', `Saved comparisons (${saved.length})`],
-            ] as const
-          ).map(([key, label]) => (
+    <div className={`ac-workspace space-y-5 ${paused ? 'ac-paused' : ''}`}>
+      <header className="ac-hero ac-reveal">
+        <div>
+          <p className="mb-2 mt-0 text-xs font-semibold uppercase tracking-widest text-active-text">
+            SCENARIO ANALYSIS
+          </p>
+          <h1>AI Coach</h1>
+          <p className="mb-4 mt-2 text-sm text-muted">
+            Compare scenario assumptions and review results with the AI assistant. Changes here do
+            not edit your graph.
+          </p>
+          <div className="ac-actions">
             <button
-              key={key}
-              className={`${button} ${view === key ? 'border-active-border bg-active-bg text-active-text' : ''}`}
-              aria-current={view === key ? 'page' : undefined}
-              onClick={() => setView(key)}
+              type="button"
+              className="ac-button ac-primary"
+              onClick={() => {
+                changeView('lab');
+                requestAnimationFrame(() =>
+                  document.getElementById('coach-lab')?.scrollIntoView({ block: 'start' }),
+                );
+              }}
             >
-              {label}
+              Set up comparison ↓
             </button>
-          ))}
-          <button className={`${button} sm:ml-auto`} onClick={onOpenGraph}>
-            Open Node Graph
-          </button>
-        </nav>
+            <button
+              type="button"
+              className="ac-button"
+              aria-pressed={paused}
+              onClick={() => setPaused(!paused)}
+            >
+              {paused ? 'Resume motion' : 'Pause motion'}
+            </button>
+            <button type="button" className="ac-button" onClick={onOpenGraph}>
+              Open Node Graph ↗
+            </button>
+          </div>
+        </div>
+        <CoachBlueprint />
       </header>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(340px,0.75fr)]">
+      <nav aria-label="Coach workspace" className="ac-navigation">
+        {(
+          [
+            ['lab', 'Scenario comparison'],
+            ['markets', 'Markets & news'],
+            ['saved', `Saved comparisons (${saved.length})`],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            className={`${button} ${view === key ? 'border-active-border bg-active-bg text-active-text' : ''}`}
+            aria-current={view === key ? 'page' : undefined}
+            onClick={() => changeView(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      {view === 'lab' && (
+        <>
+          <ol className="ac-workflow" aria-label="Comparison workflow">
+            <li>
+              <span>01</span>
+              <div>
+                <strong>Select a scenario</strong>
+                <small>{copy ? 'Your graph snapshot' : 'Clearly labeled sample data'}</small>
+              </div>
+            </li>
+            <li>
+              <span>02</span>
+              <div>
+                <strong>Adjust an assumption</strong>
+                <small>
+                  {coachPresets[preset].title} · {inputs.before} → {inputs.after}
+                </small>
+              </div>
+            </li>
+            <li>
+              <span>03</span>
+              <div>
+                <strong>Review results</strong>
+                <small>
+                  {busy
+                    ? 'Calculating both paths…'
+                    : result
+                      ? 'Calculated results ready'
+                      : `${coachModels[model]} · ${years} years`}
+                </small>
+              </div>
+            </li>
+          </ol>
+          <div className="ac-context-strip">
+            <span>
+              <i />
+              {copy ? 'SCENARIO COPY' : 'SAMPLE DATA'}
+            </span>
+            <span>
+              {scenario.nodes.length} nodes · {scenario.edges.length} routes
+            </span>
+            <span>Same horizon and seed · one changed input</span>
+            {result && (
+              <button
+                type="button"
+                className="ac-text-button"
+                onClick={() =>
+                  document.querySelector('.ac-comparison')?.scrollIntoView({ block: 'start' })
+                }
+              >
+                View comparison ↓
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      <div className="ac-layout">
         <div className="min-w-0 space-y-5">
           {view === 'lab' && (
             <>
@@ -185,12 +303,30 @@ export function ScenarioCoach({
                 market={market}
                 setMarket={chooseMarket}
               />
+              {busy && (
+                <div className="ac-running" role="status">
+                  <div>
+                    <strong>Calculating the baseline and what-if…</strong>
+                    <p>
+                      Both forecasts use the same starting snapshot. No partial comparison is shown.
+                    </p>
+                  </div>
+                  <button type="button" className="ac-button" onClick={cancelComparison}>
+                    Cancel comparison
+                  </button>
+                </div>
+              )}
               {result && (
-                <section className="rounded-2xl border border-border bg-surface p-5">
+                <section className="ac-results-panel">
                   <p className="m-0 text-xs text-muted">
                     {coachModels[model]} · Target {money(settings.target)} in today’s USD
                   </p>
-                  <Comparison result={result} />
+                  <Comparison
+                    key={result.label + result.years}
+                    result={result}
+                    settings={{ ...settings, volatility: inputs.baseline.annual_volatility }}
+                    description={`${copy ? 'Scenario copy' : 'Sample scenario'} · ${coachModels[model]}`}
+                  />
                   <div className="mt-5 flex flex-wrap gap-2">
                     <button
                       className={button}
@@ -202,11 +338,14 @@ export function ScenarioCoach({
                     <button
                       className={button}
                       disabled={chat.asking}
-                      onClick={() =>
+                      onClick={() => {
                         void chat.ask(
                           'Help me understand this comparison and one useful next step.',
-                        )
-                      }
+                        );
+                        document
+                          .querySelector('.ac-conversation')
+                          ?.scrollIntoView({ block: 'nearest' });
+                      }}
                     >
                       Talk through my results
                     </button>
@@ -229,8 +368,14 @@ export function ScenarioCoach({
             <CoachNotebook
               saved={saved}
               selectedId={selectedId}
-              onSelect={setSelectedId}
-              onRemove={(id) => setSaved((entries) => entries.filter((entry) => entry.id !== id))}
+              onSelect={(id) => {
+                chat.stop();
+                setSelectedId(id);
+              }}
+              onRemove={(id) => {
+                chat.stop();
+                setSaved((entries) => entries.filter((entry) => entry.id !== id));
+              }}
             />
           )}
           <p className="px-1 text-xs leading-relaxed text-muted">

@@ -113,7 +113,7 @@ export function CashFlowGroups({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="m-0 text-[14px] font-semibold">Your scenario workspace</h3>
+          <h3 className="m-0 text-[14px] font-semibold">Cash-flow groups</h3>
           <p className="scenario-workspace-description mb-0 mt-1 text-[12px] leading-relaxed">
             {groups.length} connected cash-flow group{groups.length === 1 ? '' : 's'} · Select a
             group to bring it into view or run its own forecast.

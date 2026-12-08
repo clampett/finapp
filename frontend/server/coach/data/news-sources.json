@@ -1,0 +1,245 @@
+[
+  {
+    "id": "yahoo",
+    "name": "Yahoo Finance",
+    "url": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=SPY&region=US&lang=en-US",
+    "hosts": [
+      "finance.yahoo.com",
+      "www.finance.yahoo.com"
+    ],
+    "topic": "markets"
+  },
+  {
+    "id": "cnbc",
+    "name": "CNBC",
+    "url": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+    "hosts": [
+      "cnbc.com",
+      "www.cnbc.com"
+    ],
+    "topic": "markets"
+  },
+  {
+    "id": "bbc",
+    "name": "BBC Business",
+    "url": "https://feeds.bbci.co.uk/news/business/rss.xml",
+    "hosts": [
+      "bbc.co.uk",
+      "bbc.com",
+      "www.bbc.co.uk",
+      "www.bbc.com"
+    ],
+    "topic": "economy"
+  },
+  {
+    "id": "fed",
+    "name": "Federal Reserve",
+    "url": "https://www.federalreserve.gov/feeds/press_all.xml",
+    "hosts": [
+      "federalreserve.gov",
+      "www.federalreserve.gov"
+    ],
+    "topic": "economy"
+  },
+  {
+    "id": "npr",
+    "name": "NPR Business",
+    "url": "https://feeds.npr.org/1006/rss.xml",
+    "hosts": [
+      "npr.org",
+      "www.npr.org"
+    ],
+    "topic": "economy"
+  },
+  {
+    "id": "guardian",
+    "name": "The Guardian Business",
+    "url": "https://www.theguardian.com/us/business/rss",
+    "hosts": [
+      "theguardian.com",
+      "www.theguardian.com"
+    ],
+    "topic": "economy"
+  },
+  {
+    "id": "abc",
+    "name": "ABC News Business",
+    "url": "https://www.abc.net.au/news/feed/51892/rss.xml",
+    "hosts": [
+      "www.abc.net.au",
+      "abc.net.au"
+    ],
+    "topic": "economy"
+  },
+  {
+    "id": "dw",
+    "name": "Deutsche Welle Business",
+    "url": "https://rss.dw.com/rdf/rss-en-bus",
+    "hosts": [
+      "www.dw.com",
+      "dw.com"
+    ],
+    "topic": "economy"
+  },
+  {
+    "id": "marketwatch",
+    "name": "MarketWatch",
+    "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories",
+    "hosts": [
+      "marketwatch.com",
+      "www.marketwatch.com"
+    ],
+    "topic": "markets"
+  },
+  {
+    "id": "investing",
+    "name": "Investing.com",
+    "url": "https://www.investing.com/rss/news_25.rss",
+    "hosts": [
+      "investing.com",
+      "www.investing.com"
+    ],
+    "topic": "markets"
+  },
+  {
+    "id": "conversation",
+    "name": "The Conversation Business",
+    "url": "https://theconversation.com/us/business/articles.atom",
+    "hosts": [
+      "theconversation.com",
+      "www.theconversation.com"
+    ],
+    "topic": "economy"
+  },
+  {
+    "id": "techcrunch",
+    "name": "TechCrunch",
+    "url": "https://techcrunch.com/feed/",
+    "hosts": [
+      "techcrunch.com",
+      "www.techcrunch.com"
+    ],
+    "topic": "technology"
+  },
+  {
+    "id": "arstechnica",
+    "name": "Ars Technica",
+    "url": "https://feeds.arstechnica.com/arstechnica/index",
+    "hosts": [
+      "arstechnica.com",
+      "www.arstechnica.com"
+    ],
+    "topic": "technology"
+  },
+  {
+    "id": "bea",
+    "name": "Bureau of Economic Analysis",
+    "url": "https://apps.bea.gov/rss/rss.xml",
+    "hosts": [
+      "apps.bea.gov",
+      "bea.gov",
+      "www.bea.gov"
+    ],
+    "topic": "economy"
+  },
+  {
+    "id": "euronews",
+    "name": "Euronews Business",
+    "url": "https://www.euronews.com/rss?level=theme&name=business",
+    "hosts": [
+      "www.euronews.com",
+      "euronews.com"
+    ],
+    "topic": "markets"
+  },
+  {
+    "id": "ecb",
+    "name": "European Central Bank",
+    "url": "https://www.ecb.europa.eu/rss/press.html",
+    "hosts": [
+      "ecb.europa.eu",
+      "www.ecb.europa.eu"
+    ],
+    "topic": "economy"
+  },
+  {
+    "id": "bis",
+    "name": "Bank for International Settlements",
+    "url": "https://www.bis.org/doclist/all_pressrels.rss",
+    "hosts": [
+      "bis.org",
+      "www.bis.org"
+    ],
+    "topic": "economy"
+  },
+  {
+    "id": "boe",
+    "name": "Bank of England",
+    "url": "https://www.bankofengland.co.uk/rss/news",
+    "hosts": [
+      "bankofengland.co.uk",
+      "www.bankofengland.co.uk"
+    ],
+    "topic": "economy"
+  },
+  {
+    "id": "boc",
+    "name": "Bank of Canada",
+    "url": "https://www.bankofcanada.ca/content_type/press-releases/feed/",
+    "hosts": [
+      "bankofcanada.ca",
+      "www.bankofcanada.ca"
+    ],
+    "topic": "economy"
+  },
+  {
+    "id": "rba",
+    "name": "Reserve Bank of Australia",
+    "url": "https://www.rba.gov.au/rss/rss-cb-media-releases.xml",
+    "hosts": [
+      "rba.gov.au",
+      "www.rba.gov.au"
+    ],
+    "topic": "economy"
+  },
+  {
+    "id": "sec",
+    "name": "U.S. Securities and Exchange Commission",
+    "url": "https://www.sec.gov/news/pressreleases.rss",
+    "hosts": [
+      "sec.gov",
+      "www.sec.gov"
+    ],
+    "topic": "markets"
+  },
+  {
+    "id": "fca",
+    "name": "Financial Conduct Authority",
+    "url": "https://www.fca.org.uk/news/rss.xml",
+    "hosts": [
+      "www.fca.org.uk",
+      "fca.org.uk"
+    ],
+    "topic": "personal-finance"
+  },
+  {
+    "id": "france24",
+    "name": "France 24 Business & Tech",
+    "url": "https://www.france24.com/en/business-tech/rss",
+    "hosts": [
+      "www.france24.com",
+      "france24.com"
+    ],
+    "topic": "economy"
+  },
+  {
+    "id": "pbs",
+    "name": "PBS NewsHour Economy",
+    "url": "https://www.pbs.org/newshour/feeds/rss/economy",
+    "hosts": [
+      "www.pbs.org",
+      "pbs.org"
+    ],
+    "topic": "economy"
+  }
+]

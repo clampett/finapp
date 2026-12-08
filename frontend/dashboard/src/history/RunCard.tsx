@@ -2,6 +2,7 @@ import { dollars } from '../common/finance';
 import { FeatureIcon } from '../common/FeatureIcon';
 import { modelName } from './run-store';
 import type { RunSummary } from './run-store';
+import { RunRangeGraphic } from './HistoryGraphics';
 
 // Kept selection and deletion controls with each summary while details were loaded separately.
 export function RunCard({
@@ -36,7 +37,7 @@ export function RunCard({
             type="checkbox"
             aria-label={`Select ${run.title} for comparison`}
             checked={selected}
-            disabled={!selected && selectionFull}
+            disabled={busy || (!selected && selectionFull)}
             onChange={onToggle}
           />
           Compare
@@ -54,6 +55,7 @@ export function RunCard({
         <span>{run.kind === 'debt' ? 'Remaining debt at end' : 'Median ending net worth'}</span>
         <strong>{dollars(run.p50)}</strong>
       </div>
+      <RunRangeGraphic run={run} />
       {run.kind !== 'debt' && (
         <div className="history-run-range">
           <span>

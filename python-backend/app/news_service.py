@@ -15,6 +15,7 @@ class NewsService:
         self.retry_at = 0
         self.cache = {}
         self.health = {}
+        self.failures = 0
 
     def refresh(self):
         try:
@@ -37,13 +38,12 @@ class NewsService:
             with self.lock:
                 now = self.clock()
                 has_stories = any(
-                    stories
-                    for ts, stories in self.cache.values()
-                    if now - ts <= 86400 and stories
+                    stories for ts, stories in self.cache.values() if now - ts <= 86400 and stories
                 )
-                # Applied a five-minute shared cooldown when cache has valid stories;
-                # on total failure or empty cache, retry in 10s so outages recover quickly.
-                self.retry_at = now + (300 if has_stories else 10)
+                # Applied a five-minute shared cooldown with cached stories and bounded exponential backoff on total outages.
+                delay = 300 if has_stories else min(300, 10 * 2 ** min(self.failures, 5))
+                self.failures = 0 if has_stories else self.failures + 1
+                self.retry_at = now + delay
                 self.pending = False
 
     def get(self):
@@ -83,6 +83,18 @@ class NewsService:
                 if key not in seen and item["id"] not in seen:
                     seen.update((key, item["id"]))
                     unique.append(item)
+            # Reserved room for quieter sources before filling the remaining slots with newest headlines.
+            represented, counts = [], {}
+            for item in unique:
+                source = item["source_id"]
+                if counts.get(source, 0) < 4:
+                    represented.append(item)
+                    counts[source] = counts.get(source, 0) + 1
+            picked = {item["id"] for item in represented}
+            represented.extend(item for item in unique if item["id"] not in picked)
+            articles = sorted(
+                represented[:240], key=lambda item: item["published_at"], reverse=True
+            )
             return {
                 "status": (
                     "pending"
@@ -94,7 +106,7 @@ class NewsService:
                     )
                 ),
                 "pending": self.pending,
-                "articles": unique[:160],
+                "articles": articles,
                 "sources": sources,
                 "fetched_at": (
                     datetime.fromtimestamp(max(dates), timezone.utc).isoformat() if dates else None

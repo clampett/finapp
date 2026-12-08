@@ -139,7 +139,7 @@ export function CsvImport({
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 id="csv-title" className="m-0 text-xl font-semibold">
-            Bring your spreadsheet to life
+            Import spreadsheet
           </h2>
           <p className="text-sm text-muted">
             Match columns, review the interpretation, then add connected cash-flow groups. Nothing

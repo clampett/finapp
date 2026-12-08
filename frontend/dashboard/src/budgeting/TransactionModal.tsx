@@ -176,7 +176,8 @@ export function TransactionModal({
               Current Balance: <strong>{dollars(matchedDebtNode.amountOrBalance)}</strong> •
               Interest: <strong>{matchedDebtNode.interestRateApr}% APR</strong> • Minimum Monthly
               Payment: <strong>{dollars(debtPayment(matchedDebtNode, graph))}</strong>. Logging this
-              expense will automatically pay down this debt balance and increase your net worth.
+              principal payment will reduce both cash and this debt balance, leaving net worth
+              unchanged. Record interest and fees as separate expenses.
             </div>
           </div>
         )}

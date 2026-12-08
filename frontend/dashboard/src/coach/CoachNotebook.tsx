@@ -37,14 +37,14 @@ export function CoachNotebook({
       ]
     : [];
   return (
-    <section className="rounded-2xl border border-border bg-surface p-5">
-      <h3 className="m-0 text-lg font-semibold text-text">Your experiment notebook</h3>
+    <section className="ac-notebook rounded-2xl border border-border bg-surface p-5">
+      <h3 className="m-0 text-lg font-semibold text-text">Session comparisons</h3>
       <p className="text-sm text-muted">
-        Keep up to four comparisons while this tab is open. Each keeps its original assumptions and
-        outcomes.
+        Store up to four comparisons while this tab is open, with their original assumptions and
+        results.
       </p>
       {!saved.length && (
-        <p className="text-sm text-muted">Run and save your first comparison in Scenario lab.</p>
+        <p className="text-sm text-muted">Run a scenario comparison to save it here.</p>
       )}
       <div className="space-y-2">
         {saved.map((entry) => (
@@ -83,7 +83,12 @@ export function CoachNotebook({
               ))}
             </dl>
           </details>
-          <Comparison key={selected.id} result={selected.result} />
+          <Comparison
+            key={selected.id}
+            result={selected.result}
+            settings={selected.assumptions}
+            description={selected.description}
+          />
         </>
       )}
     </section>

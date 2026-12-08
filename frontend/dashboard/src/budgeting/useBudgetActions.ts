@@ -1,5 +1,14 @@
-import type { FormEvent } from 'react';
-import { API_BASE, dollars } from '../common/finance';
+import { useRef, useState, type FormEvent } from 'react';
+import {
+  transactionError,
+  recurringError,
+  validBudgetAmount,
+  localBudgetDate,
+} from './budget-validation';
+import { budgetRequest } from './budget-request';
+import { reconcileBudgetGraph } from './budget-graph-update';
+import { generateDemoOccurrences } from './budget-occurrences';
+import { API_BASE, dollars, parseGraph } from '../common/finance';
 import { sessionHeaders } from '../common/session';
 import {
   notifyPortfolioUpdated,
@@ -92,7 +101,7 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
         t.accountName && t.accountName.trim().toLowerCase() === 'checking account'
           ? 'Checking'
           : t.accountName,
-      transactionDate: t.transactionDate || t.date || new Date().toISOString().split('T')[0],
+      transactionDate: t.transactionDate || t.date || localBudgetDate(),
     });
     setShowAiAssetForm(false);
     setShowTransForm(true);
@@ -101,15 +110,10 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
   // Validated the transaction draft before saving and synchronizing its scenario changes.
   const handleSaveTransaction = async (e?: FormEvent): Promise<void> => {
     if (e) e.preventDefault();
-    if (!transDraft.description.trim()) {
-      setStatusMessage({ type: 'error', text: 'Description is required.' });
-      return;
-    }
-    if (transDraft.amount <= 0) {
-      setStatusMessage({
-        type: 'error',
-        text: 'Amount must be greater than $0.',
-      });
+    // Rejected invalid money and dates before writing either the ledger or graph.
+    const validation = transactionError(transDraft);
+    if (validation) {
+      setStatusMessage({ type: 'error', text: validation });
       return;
     }
 
@@ -154,6 +158,18 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
       }
     }
 
+    // Rejected overpayments whose clamped principal could not be reversed accurately later.
+    if (
+      syncResult?.matchedNode.nodeType === 'DEBT' &&
+      transDraft.kind === 'expense' &&
+      transDraft.amount > syncResult.matchedNode.amountOrBalance
+    ) {
+      throw new Error(
+        'Payment exceeds the recorded loan balance. Record interest or fees separately as expenses.',
+      );
+    }
+    // Checked graph capacity and amount bounds before committing the matching ledger write.
+    if (syncResult) parseGraph(syncResult.updatedGraph);
     if (isDemo) {
       const budgetStorageKey = `finapp-budget-v1:demo:${userId || 1}`;
       let updated: Transaction[];
@@ -195,7 +211,14 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
       }
       setTransactions(updated);
       if (syncResult && onUpdateGraph) {
-        onUpdateGraph(syncResult.updatedGraph);
+        onUpdateGraph(
+          reconcileBudgetGraph(
+            baseInitial,
+            syncResult.updatedGraph,
+            rawGraphRef.current ?? graphRef.current,
+            true,
+          ),
+        );
       }
       setStatusMessage({
         type: 'success',
@@ -220,7 +243,7 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
         userId,
       };
 
-      const res = await fetch(endpoint, {
+      const res = await budgetRequest(endpoint, {
         method: editingTransId ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json', ...sessionHeaders() },
         credentials: 'include',
@@ -233,7 +256,14 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
       }
 
       if (syncResult && onUpdateGraph) {
-        onUpdateGraph(syncResult.updatedGraph);
+        onUpdateGraph(
+          reconcileBudgetGraph(
+            baseInitial,
+            syncResult.updatedGraph,
+            rawGraphRef.current ?? graphRef.current,
+            true,
+          ),
+        );
       }
 
       setStatusMessage({
@@ -293,7 +323,14 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
       }
       setTransactions(updated);
       if (reverseSync && onUpdateGraph) {
-        onUpdateGraph(reverseSync.updatedGraph);
+        onUpdateGraph(
+          reconcileBudgetGraph(
+            baseGraph,
+            reverseSync.updatedGraph,
+            rawGraphRef.current ?? graphRef.current,
+            true,
+          ),
+        );
       }
       setStatusMessage({ type: 'success', text: 'Transaction deleted.' });
       if (editingTransId === id) {
@@ -305,7 +342,7 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
     }
 
     try {
-      const res = await fetch(`${API_BASE}/transactions/${id}`, {
+      const res = await budgetRequest(`${API_BASE}/transactions/${id}`, {
         method: 'DELETE',
         headers: sessionHeaders(),
         credentials: 'include',
@@ -315,7 +352,14 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
         throw new Error(errJson.message || 'Failed to delete transaction');
       }
       if (reverseSync && onUpdateGraph) {
-        onUpdateGraph(reverseSync.updatedGraph);
+        onUpdateGraph(
+          reconcileBudgetGraph(
+            baseGraph,
+            reverseSync.updatedGraph,
+            rawGraphRef.current ?? graphRef.current,
+            true,
+          ),
+        );
       }
       setStatusMessage({ type: 'success', text: 'Transaction deleted.' });
       if (editingTransId === id) {
@@ -376,11 +420,23 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
   const handleSaveStock = async (e?: FormEvent): Promise<void> => {
     if (e) e.preventDefault();
     const ticker = stockDraft.ticker.trim().toUpperCase();
-    if (!ticker) {
+    if (!/^[A-Z0-9][A-Z0-9.^=-]{0,19}$/.test(ticker)) {
       setStatusMessage({ type: 'error', text: 'Ticker symbol is required.' });
       return;
     }
 
+    if (
+      !Number.isFinite(stockDraft.sharesOwned) ||
+      Number(stockDraft.sharesOwned) < 0 ||
+      Number(stockDraft.sharesOwned) > 1e9 ||
+      !validBudgetAmount(Number(stockDraft.purchasePrice ?? stockDraft.lastPrice), true)
+    ) {
+      setStatusMessage({
+        type: 'error',
+        text: 'Enter valid shares and a nonnegative purchase price.',
+      });
+      return;
+    }
     if (isDemo) {
       const storageKey = `finapp-holdings-v1:demo:${userId || 1}`;
       let currentPrice: number | null = quotePrice;
@@ -392,7 +448,9 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
 
       if (currentPrice == null) {
         try {
-          const res = await fetch(`${API_BASE}/market/stocks/${encodeURIComponent(ticker)}`);
+          const res = await budgetRequest(
+            `${API_BASE}/market/stocks/${encodeURIComponent(ticker)}`,
+          );
           if (res.ok) {
             const data = await res.json();
             if (data && typeof data.latest_price === 'number') {
@@ -408,9 +466,8 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
         } catch {}
       }
 
-      const finalPrice =
-        currentPrice || Number(stockDraft.purchasePrice || stockDraft.lastPrice) || 100;
-      const shares = Number(stockDraft.sharesOwned || 1);
+      const finalPrice = currentPrice ?? Number(stockDraft.purchasePrice ?? stockDraft.lastPrice);
+      const shares = Number(stockDraft.sharesOwned ?? 0);
       const purchasePrice = Number(stockDraft.purchasePrice ?? stockDraft.lastPrice ?? finalPrice);
 
       await addStockUnified({
@@ -453,10 +510,13 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
 
       if (currentPrice == null) {
         try {
-          const res = await fetch(`${API_BASE}/market/stocks/${encodeURIComponent(ticker)}`, {
-            headers: sessionHeaders(),
-            credentials: 'include',
-          });
+          const res = await budgetRequest(
+            `${API_BASE}/market/stocks/${encodeURIComponent(ticker)}`,
+            {
+              headers: sessionHeaders(),
+              credentials: 'include',
+            },
+          );
           if (res.ok) {
             const data = await res.json();
             if (data && typeof data.latest_price === 'number') {
@@ -494,7 +554,7 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
         dividendPerShare: paysDividend ? dividendPerShare : null,
       };
 
-      const res = await fetch(endpoint, {
+      const res = await budgetRequest(endpoint, {
         method: editingStockId ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json', ...sessionHeaders() },
         credentials: 'include',
@@ -519,7 +579,7 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
         const delta = shares - originalShares;
         if (delta !== 0) {
           try {
-            await fetch(`${API_BASE}/stock-transactions`, {
+            await budgetRequest(`${API_BASE}/stock-transactions`, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -533,7 +593,7 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
                 quantity: Math.abs(delta),
                 pricePerShare: purchasePrice > 0 ? purchasePrice : finalLastPrice,
                 accountName: availableAccounts[0] || 'Brokerage',
-                transactionDate: new Date().toISOString().split('T')[0],
+                transactionDate: localBudgetDate(),
                 notes: 'Position adjusted via edit',
               }),
             });
@@ -586,7 +646,7 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
     }
 
     try {
-      const res = await fetch(`${API_BASE}/stocks/${id}`, {
+      const res = await budgetRequest(`${API_BASE}/stocks/${id}`, {
         method: 'DELETE',
         headers: sessionHeaders(),
         credentials: 'include',
@@ -625,17 +685,59 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
   // Kept demo trades in browser storage and submitted signed-in trades to the transaction API.
   const handleExecuteTrade = async (e: FormEvent) => {
     e.preventDefault();
-    if (!tradeModal.stockId || tradeModal.quantity <= 0) {
-      setStatusMessage({ type: 'error', text: 'Valid quantity is required.' });
+    if (
+      !tradeModal.stockId ||
+      !Number.isFinite(tradeModal.quantity) ||
+      tradeModal.quantity <= 0 ||
+      tradeModal.quantity > 1e9 ||
+      !validBudgetAmount(tradeModal.price) ||
+      !validBudgetAmount(tradeModal.price * tradeModal.quantity)
+    ) {
+      setStatusMessage({
+        type: 'error',
+        text: 'Enter a valid positive quantity and price; trade value cannot exceed $1 billion.',
+      });
       return;
     }
 
+    // Funded actual trades from plan cash while keeping investment transfers out of living expenses.
+    const tradeBase = rawGraphRef.current ?? graphRef.current;
+    const transfer = syncScenarioTransactionToGraph(tradeBase, {
+      kind: tradeModal.type === 'buy' ? 'expense' : 'income',
+      description: `${tradeModal.type} ${tradeModal.ticker} shares`,
+      categoryName: 'Investment transfer',
+      accountName: tradeModal.accountName,
+      amount: tradeModal.quantity * tradeModal.price,
+    });
+    if (
+      onUpdateGraph &&
+      (!transfer ||
+        !['CHECKING', 'SAVINGS'].includes(transfer.matchedNode.nodeType) ||
+        transfer.isNew)
+    ) {
+      throw new Error('Choose an existing checking or savings account to fund this trade.');
+    }
+    if (transfer) parseGraph(transfer.updatedGraph);
+    const applyTradeCash = () => {
+      if (transfer && onUpdateGraph)
+        onUpdateGraph(
+          reconcileBudgetGraph(
+            tradeBase,
+            transfer.updatedGraph,
+            rawGraphRef.current ?? graphRef.current,
+            true,
+          ),
+        );
+    };
     if (isDemo) {
       const storageKey = `finapp-holdings-v1:demo:${userId || 1}`;
       const stock = stocks.find((s) => s.id === tradeModal.stockId);
       const sym = stock?.ticker || tradeModal.ticker;
       const currentPos = positions.find((p) => p.stockId === tradeModal.stockId);
       const currentShares = currentPos?.sharesOwned ?? stock?.sharesOwned ?? 0;
+      // Rejected overselling instead of silently clamping the resulting holding to zero.
+      if (tradeModal.type === 'sell' && tradeModal.quantity > currentShares)
+        throw new Error('You cannot sell more shares than you own.');
       const delta = tradeModal.type === 'buy' ? tradeModal.quantity : -tradeModal.quantity;
       const newShares = Math.max(0, currentShares + delta);
       await updateSharesUnified({
@@ -648,6 +750,7 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
         price: tradeModal.price,
         stockId: tradeModal.stockId,
       });
+      applyTradeCash();
       setStatusMessage({
         type: 'success',
         text: `Executed ${tradeModal.type.toUpperCase()} for ${tradeModal.quantity} shares of ${sym}.`,
@@ -665,11 +768,11 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
         quantity: tradeModal.quantity,
         pricePerShare: tradeModal.price,
         accountName: tradeModal.accountName,
-        transactionDate: new Date().toISOString().split('T')[0],
+        transactionDate: localBudgetDate(),
         notes: tradeModal.notes,
       };
 
-      const res = await fetch(`${API_BASE}/stock-transactions`, {
+      const res = await budgetRequest(`${API_BASE}/stock-transactions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...sessionHeaders() },
         credentials: 'include',
@@ -681,6 +784,7 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
         throw new Error(errJson.message || 'Trade execution failed');
       }
 
+      applyTradeCash();
       setStatusMessage({
         type: 'success',
         text: `Executed ${tradeModal.type.toUpperCase()} for ${tradeModal.quantity} shares of ${tradeModal.ticker}.`,
@@ -703,15 +807,9 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
 
   const handleSaveRecurring = async (e?: FormEvent): Promise<void> => {
     if (e) e.preventDefault();
-    if (!recurDraft.description.trim()) {
-      setStatusMessage({ type: 'error', text: 'Description is required.' });
-      return;
-    }
-    if (recurDraft.amount <= 0) {
-      setStatusMessage({
-        type: 'error',
-        text: 'Amount must be greater than $0.',
-      });
+    const validation = recurringError(recurDraft);
+    if (validation) {
+      setStatusMessage({ type: 'error', text: validation });
       return;
     }
 
@@ -730,6 +828,7 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
       }
     }
 
+    if (graphSync) parseGraph(graphSync.updatedGraph);
     if (isDemo) {
       const budgetStorageKey = `finapp-budget-v1:demo:${userId || 1}`;
       let updated: RecurringTransaction[];
@@ -758,7 +857,13 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
       }
       setRecurringList(updated);
       if (graphSync && onUpdateGraph) {
-        onUpdateGraph(graphSync.updatedGraph);
+        onUpdateGraph(
+          reconcileBudgetGraph(
+            baseGraph,
+            graphSync.updatedGraph,
+            rawGraphRef.current ?? graphRef.current,
+          ),
+        );
       }
       setStatusMessage({
         type: 'success',
@@ -775,7 +880,7 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
         ? `${API_BASE}/recurring-transactions/${editingRecurId}`
         : `${API_BASE}/recurring-transactions`;
 
-      const res = await fetch(endpoint, {
+      const res = await budgetRequest(endpoint, {
         method: editingRecurId ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json', ...sessionHeaders() },
         credentials: 'include',
@@ -788,7 +893,13 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
       }
 
       if (graphSync && onUpdateGraph) {
-        onUpdateGraph(graphSync.updatedGraph);
+        onUpdateGraph(
+          reconcileBudgetGraph(
+            baseGraph,
+            graphSync.updatedGraph,
+            rawGraphRef.current ?? graphRef.current,
+          ),
+        );
       }
 
       setStatusMessage({
@@ -834,21 +945,33 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
       }
       setRecurringList(updated);
       if (graphSync && onUpdateGraph) {
-        onUpdateGraph(graphSync.updatedGraph);
+        onUpdateGraph(
+          reconcileBudgetGraph(
+            baseGraph,
+            graphSync.updatedGraph,
+            rawGraphRef.current ?? graphRef.current,
+          ),
+        );
       }
       setStatusMessage({ type: 'success', text: 'Recurring rule deleted.' });
       return;
     }
 
     try {
-      const res = await fetch(`${API_BASE}/recurring-transactions/${id}`, {
+      const res = await budgetRequest(`${API_BASE}/recurring-transactions/${id}`, {
         method: 'DELETE',
         headers: sessionHeaders(),
         credentials: 'include',
       });
       if (!res.ok) throw new Error('Delete failed');
       if (graphSync && onUpdateGraph) {
-        onUpdateGraph(graphSync.updatedGraph);
+        onUpdateGraph(
+          reconcileBudgetGraph(
+            baseGraph,
+            graphSync.updatedGraph,
+            rawGraphRef.current ?? graphRef.current,
+          ),
+        );
       }
       setStatusMessage({ type: 'success', text: 'Recurring rule deleted.' });
       loadData();
@@ -870,7 +993,42 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
     try {
       if (!(await loadData()) || controller.signal.aborted)
         throw new Error('Could not synchronize recurring rules before generating.');
-      const res = await fetch(`${API_BASE}/recurring-transactions/generate`, {
+      if (isDemo) {
+        // Persisted demo occurrences and schedule advances together, with no signed-in API writes.
+        const key = `finapp-budget-v1:demo:${userId || 1}`;
+        const saved = await decryptFromDemoStorage<{
+          transactions?: Transaction[];
+          recurring?: RecurringTransaction[];
+        }>(key, localStorage.getItem(key));
+        if (controller.signal.aborted) return;
+        const batch = generateDemoOccurrences(
+          saved?.recurring ?? recurringList,
+          saved?.transactions ?? transactions,
+        );
+        const current = rawGraphRef.current ?? graphRef.current;
+        const next = parseGraph(
+          batch.added.reduce(
+            (g, t) => syncScenarioTransactionToGraph(g, t)?.updatedGraph ?? g,
+            current,
+          ),
+        );
+        const encrypted = await encryptForDemoStorage(key, {
+          ...saved,
+          transactions: batch.transactions,
+          recurring: batch.recurring,
+        });
+        if (controller.signal.aborted) return;
+        localStorage.setItem(key, encrypted);
+        setTransactions(batch.transactions);
+        setRecurringList(batch.recurring);
+        if (batch.added.length) onUpdateGraph?.(next);
+        setStatusMessage({
+          type: 'success',
+          text: `Generated ${batch.added.length} due occurrence(s). Repeating this action will not duplicate them.`,
+        });
+        return;
+      }
+      const res = await budgetRequest(`${API_BASE}/recurring-transactions/generate`, {
         signal: controller.signal,
         method: 'POST',
         headers: sessionHeaders(),
@@ -951,7 +1109,7 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
     let count = 0;
     try {
       for (const t of newTemplates) {
-        const res = await fetch(`${API_BASE}/recurring-transactions`, {
+        const res = await budgetRequest(`${API_BASE}/recurring-transactions`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...sessionHeaders() },
           credentials: 'include',
@@ -1013,7 +1171,7 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
     let count = 0;
     try {
       for (const t of newTemplates) {
-        const res = await fetch(`${API_BASE}/recurring-transactions`, {
+        const res = await budgetRequest(`${API_BASE}/recurring-transactions`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...sessionHeaders() },
           credentials: 'include',
@@ -1034,23 +1192,55 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
     }
   };
 
+  const mutation = useRef(false);
+  const [saving, setSaving] = useState(false);
+  // Serialized user mutations in event handlers without accessing lock state during render.
+  async function exclusive(action: () => Promise<void>) {
+    if (mutation.current) return;
+    mutation.current = true;
+    setSaving(true);
+    try {
+      await action();
+    } catch (error) {
+      setStatusMessage({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Could not complete the change.',
+      });
+    } finally {
+      mutation.current = false;
+      setSaving(false);
+    }
+  }
   return {
+    saving,
     handleOpenAddTransaction,
     handleOpenAiAsset,
     handleEditTransaction,
-    handleSaveTransaction,
-    handleDeleteTransaction,
+    handleSaveTransaction: (event?: FormEvent) => {
+      event?.preventDefault();
+      return exclusive(() => handleSaveTransaction(event));
+    },
+    handleDeleteTransaction: (id: number) => exclusive(() => handleDeleteTransaction(id)),
     handleOpenAddStock,
     handleEditStock,
-    handleSaveStock,
-    handleDeleteStock,
+    handleSaveStock: (event?: FormEvent) => {
+      event?.preventDefault();
+      return exclusive(() => handleSaveStock(event));
+    },
+    handleDeleteStock: (id: number) => exclusive(() => handleDeleteStock(id)),
     handleOpenTrade,
-    handleExecuteTrade,
+    handleExecuteTrade: (event: FormEvent) => {
+      event.preventDefault();
+      return exclusive(() => handleExecuteTrade(event));
+    },
     handleOpenAddRecurring,
-    handleSaveRecurring,
-    handleDeleteRecurring,
-    handleGenerateDueOccurrences,
-    handleImportScenarioSalary,
-    handleImportScenarioDebts,
+    handleSaveRecurring: (event?: FormEvent) => {
+      event?.preventDefault();
+      return exclusive(() => handleSaveRecurring(event));
+    },
+    handleDeleteRecurring: (id: number) => exclusive(() => handleDeleteRecurring(id)),
+    handleGenerateDueOccurrences: () => exclusive(handleGenerateDueOccurrences),
+    handleImportScenarioSalary: () => exclusive(handleImportScenarioSalary),
+    handleImportScenarioDebts: () => exclusive(handleImportScenarioDebts),
   };
 }

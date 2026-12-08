@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { API_BASE, dollars } from '../common/finance';
+import { useSearchTarget, revealSearchElement } from '../search/SearchNavigation';
 
 interface CryptoQuote {
   symbol: string;
@@ -282,7 +283,7 @@ function CryptoTable({
           {coins.map((sym) => {
             const coin = quotes[sym];
             return (
-              <tr key={sym}>
+              <tr key={sym} data-search-coin={sym}>
                 <td className={TD}>
                   <strong>{sym}</strong>
                   {coin?.name && <small className="text-(--ui-text-8b9ab1)"> {coin.name}</small>}
@@ -332,6 +333,22 @@ export function MarketPrices({ storageKey }: { storageKey: string }) {
 }
 
 function ProfileMarketPrices({ storageKey }: { storageKey: string }) {
+  const searchTarget = useSearchTarget('investing');
+  useEffect(() => {
+    if (searchTarget?.kind !== 'section') return;
+    const selector =
+      searchTarget.section === 'crypto'
+        ? '[aria-label="Crypto prices"]'
+        : searchTarget.section === 'currencies'
+          ? '[aria-label="Foreign currency prices"]'
+          : null;
+    const coin =
+      searchTarget.id &&
+      [...document.querySelectorAll<HTMLElement>('[data-search-coin]')].find(
+        (row) => row.dataset.searchCoin === searchTarget.id,
+      );
+    if (selector) revealSearchElement(coin || document.querySelector<HTMLElement>(selector));
+  }, [searchTarget]);
   const coinsKey = `${storageKey}:crypto-list`;
   const [coins, setCoins] = useState<string[]>(() => readCoins(coinsKey));
   const currentCoins = useRef(coins);

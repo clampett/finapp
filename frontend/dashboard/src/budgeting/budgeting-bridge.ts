@@ -1,5 +1,13 @@
 import type { GraphData, GraphNode, NodeType } from '../common/finance';
-import { debtPayment, expenseAmount, totals, typeLabel } from '../common/finance';
+import {
+  debtPayment,
+  expenseAmount,
+  totals,
+  typeLabel,
+  recurringToMonthlyAmount as monthlyAmount,
+} from '../common/finance';
+import { localBudgetDate } from './budget-validation';
+import { planGraph } from '../workspace/cash-flow-groups';
 import { placeNewNode } from '../workspace/graph-workspace';
 
 export interface RecurringTransactionItem {
@@ -52,7 +60,10 @@ export function getScenarioSalary(graph?: GraphData | null): ScenarioIncomeSumma
     return { totalMonthly: 0, nodes: [] };
   }
   const nodes = graph.nodes.filter((n) => n.nodeType === 'INCOME' && !n.archived && !n.disabled);
-  const totalMonthly = nodes.reduce((sum, n) => sum + Number(n.amountOrBalance || 0), 0);
+  const totalMonthly = nodes.reduce(
+    (sum, n) => sum + monthlyAmount(n.amountOrBalance, n.frequency, n.intervalCount),
+    0,
+  );
   return { totalMonthly, nodes };
 }
 
@@ -105,7 +116,7 @@ export function getScenarioBudgetComparison(
 export function createSalaryRecurringTemplates(
   graph: GraphData,
   existingRecurring: RecurringTransactionItem[] = [],
-  today = new Date().toISOString().split('T')[0],
+  today = localBudgetDate(),
 ): RecurringTransactionItem[] {
   const { nodes } = getScenarioSalary(graph);
   const newTemplates: RecurringTransactionItem[] = [];
@@ -141,7 +152,7 @@ export function createSalaryRecurringTemplates(
 export function createDebtRecurringTemplates(
   graph: GraphData,
   existingRecurring: RecurringTransactionItem[] = [],
-  today = new Date().toISOString().split('T')[0],
+  today = localBudgetDate(),
 ): RecurringTransactionItem[] {
   const { nodes } = getScenarioDebts(graph);
   const newTemplates: RecurringTransactionItem[] = [];
@@ -164,8 +175,8 @@ export function createDebtRecurringTemplates(
         categoryName: 'Debt',
         description: `${node.name} Payment`,
         amount: Math.round(node.monthlyPayment * 100) / 100,
-        frequency: node.frequency || 'monthly',
-        intervalCount: node.intervalCount || 1,
+        frequency: 'monthly',
+        intervalCount: 1,
         startDate: today,
         nextDueDate: today,
         isActive: true,
@@ -202,6 +213,12 @@ export function syncScenarioTransactionToGraph(
     return null;
   }
   const amount = Number(transaction.amount);
+  // Limited real ledger balance changes to enabled plan accounts, preserving all what-if alternatives.
+  const eligible = new Set(
+    planGraph(graph)
+      .nodes.filter((n) => !n.disabled)
+      .map((n) => n.id),
+  );
   if (!Number.isFinite(amount)) return null;
   const isIncome = transaction.kind === 'income';
   const isReversal = Boolean(transaction.isReversal);
@@ -216,6 +233,7 @@ export function syncScenarioTransactionToGraph(
   let cashNode = graph.nodes.find(
     (n) =>
       !n.archived &&
+      eligible.has(n.id) &&
       ['CHECKING', 'SAVINGS'].includes(n.nodeType) &&
       (n.name.trim().toLowerCase() === acctLower ||
         (acctLower === 'checking' && n.nodeType === 'CHECKING') ||
@@ -229,7 +247,9 @@ export function syncScenarioTransactionToGraph(
     cashNode ||
     graph.nodes.find(
       (n) =>
-        !n.archived && (n.nodeType === 'CHECKING' || n.name.toLowerCase().includes('checking')),
+        !n.archived &&
+        eligible.has(n.id) &&
+        (n.nodeType === 'CHECKING' || n.name.toLowerCase().includes('checking')),
     );
 
   // 1. Debt check: Is this a payment to a known debt account, or reversing one?
@@ -246,6 +266,7 @@ export function syncScenarioTransactionToGraph(
         (n) =>
           n.nodeType === 'DEBT' &&
           !n.archived &&
+          eligible.has(n.id) &&
           (n.name.trim().toLowerCase() === acctLower ||
             (descLower && n.name.trim().toLowerCase() === descLower) ||
             (descLower && descLower.includes(n.name.trim().toLowerCase())) ||
@@ -255,6 +276,7 @@ export function syncScenarioTransactionToGraph(
         (n) =>
           n.nodeType === 'DEBT' &&
           !n.archived &&
+          eligible.has(n.id) &&
           (n.name.trim().toLowerCase() === acctLower ||
             (descLower && n.name.trim().toLowerCase() === descLower)),
       );
@@ -321,6 +343,7 @@ export function syncScenarioTransactionToGraph(
     cashNode = graph.nodes.find(
       (n) =>
         !n.archived &&
+        eligible.has(n.id) &&
         ['CHECKING', 'SAVINGS'].includes(n.nodeType) &&
         (n.name.toLowerCase().includes(acctLower) || acctLower.includes(n.name.toLowerCase())),
     );
@@ -329,8 +352,8 @@ export function syncScenarioTransactionToGraph(
   // Fallback to any active CHECKING node, then any active SAVINGS node
   if (!cashNode) {
     cashNode =
-      graph.nodes.find((n) => !n.archived && n.nodeType === 'CHECKING') ||
-      graph.nodes.find((n) => !n.archived && n.nodeType === 'SAVINGS');
+      graph.nodes.find((n) => !n.archived && eligible.has(n.id) && n.nodeType === 'CHECKING') ||
+      graph.nodes.find((n) => !n.archived && eligible.has(n.id) && n.nodeType === 'SAVINGS');
   }
 
   // If no cash node exists at all in the graph, create a CHECKING node so net worth reflects point-in-time transactions
@@ -424,7 +447,7 @@ export function monthlyToRecurringAmount(
 
 export function isRecurringActive(
   recur: Partial<RecurringTransactionItem>,
-  today = new Date().toISOString().split('T')[0],
+  today = localBudgetDate(),
 ): boolean {
   if (recur.isActive === false) return false;
   if (recur.startDate && today < recur.startDate) return false;
@@ -440,7 +463,7 @@ export function isRecurringActive(
 export function syncGraphNodesToRecurring(
   graph: GraphData,
   existingRecurring: RecurringTransactionItem[],
-  today = new Date().toISOString().split('T')[0],
+  today = localBudgetDate(),
 ): {
   updatedRecurring: RecurringTransactionItem[];
   hasChanges: boolean;
@@ -451,7 +474,7 @@ export function syncGraphNodesToRecurring(
   const newRules: RecurringTransactionItem[] = [];
   const updatedRules: RecurringTransactionItem[] = [];
   let nextId = Math.max(0, ...existingRecurring.map((rule) => rule.id ?? 0)) + 1;
-  const nodes = graph?.nodes ?? [];
+  const nodes = planGraph(graph).nodes;
 
   // Preserved database rows and their history when a linked node was archived.
   const recordUpdate = (index: number, rule: RecurringTransactionItem) => {
@@ -470,6 +493,12 @@ export function syncGraphNodesToRecurring(
     }
   }
 
+  // Paused linked schedules excluded from the real plan without deleting their recorded history.
+  const planIds = new Set(nodes.filter((n) => !n.archived).map((n) => n.id));
+  existingRecurring.forEach((rule, index) => {
+    const id = linkedNodeId(rule);
+    if (id && !planIds.has(id) && rule.isActive) recordUpdate(index, { ...rule, isActive: false });
+  });
   for (const node of nodes) {
     if (node.archived || !['INCOME', 'EXPENSE', 'DEBT'].includes(node.nodeType)) continue;
     const isIncome = node.nodeType === 'INCOME';
@@ -479,7 +508,7 @@ export function syncGraphNodesToRecurring(
       ? debtPayment(node, graph, true)
       : node.nodeType === 'EXPENSE'
         ? expenseAmount(node, graph, true)
-        : node.amountOrBalance;
+        : monthlyAmount(node.amountOrBalance, node.frequency, node.intervalCount);
     const description = isDebt ? node.name + ' Payment' : node.name;
     const matching = existingRecurring
       .map((rule, index) => ({ rule, index }))
@@ -488,7 +517,10 @@ export function syncGraphNodesToRecurring(
     if (matching.length === 1) {
       const { rule, index } = matching[0];
       // Paused linked rules when their planned amount was zero or their schedule had ended.
-      const active = !node.disabled && amount > 0 && (!rule.endDate || today <= rule.endDate);
+      const active =
+        !node.disabled &&
+        amount > 0 &&
+        (!rule.endDate || (today <= rule.endDate && rule.nextDueDate <= rule.endDate));
       const nextAmount =
         amount > 0
           ? monthlyToRecurringAmount(amount, rule.frequency, rule.intervalCount)
@@ -516,8 +548,8 @@ export function syncGraphNodesToRecurring(
       amount: Math.round(amount * 100) / 100,
       accountName: isDebt ? node.name : 'Checking',
       categoryName: isDebt ? 'Debt' : isIncome ? 'Income' : 'Living Expenses',
-      frequency: node.frequency || 'monthly',
-      intervalCount: node.intervalCount || 1,
+      frequency: 'monthly',
+      intervalCount: 1,
       startDate: today,
       nextDueDate: today,
       isActive: !node.disabled,

@@ -6,6 +6,7 @@ import { SettingsDraftContext } from '../settings/settings-drafts';
 import { SettingsExitDialog } from '../settings/SettingsExitGuard';
 import { useSettingsExit } from '../settings/useSettingsExit';
 import type { SettingsLeaveGuard } from '../settings/settings-return';
+import { useSearchTarget, useSearchCommand } from '../search/SearchNavigation';
 
 export interface UserProfile {
   id?: number;
@@ -94,6 +95,16 @@ export default function SettingsTab({
   } | null>(null);
   const [saving, setSaving] = useState(false);
   const [section, setSection] = useState('Profile');
+  const searchTarget = useSearchTarget('settings');
+  useSearchCommand(searchTarget, true, (searchTarget) => {
+    if (
+      searchTarget?.kind === 'section' &&
+      ['Profile', 'Appearance', 'Simulation defaults', 'Balances and currency'].includes(
+        searchTarget.section ?? '',
+      )
+    )
+      setSection(searchTarget.section!);
+  });
   const [drafts, setDrafts] = useState<Record<string, boolean>>({});
   const markFormDirty = useCallback((key: string, dirty: boolean) => {
     setDrafts((current) => (current[key] === dirty ? current : { ...current, [key]: dirty }));

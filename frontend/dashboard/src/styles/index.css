@@ -5,6 +5,9 @@
 @import '../pulse/pulse.css';
 @import '../pulse/pulse-motion.css';
 @import './materials.css';
+@import '../budgeting/budgeting.css';
+@import './overview.css';
+@import './coach-workspace.css';
 
 @theme {
   --color-base: #0c1018;

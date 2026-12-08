@@ -1,3 +1,4 @@
+import { CashFlowTab } from '../cashflow/CashFlowTab';
 import { parseScenarioCsv } from '../workspace/scenario-csv';
 import { useCallback, useMemo, useState } from 'react';
 import { OverspendingWarning } from '../common/OverspendingWarning';
@@ -111,19 +112,24 @@ export function GraphWorkspace({
       {view === 'settings' && (
         <SettingsReturnBar label={settingsReturnLabel} onClose={onCloseSettings} />
       )}
-      {view !== 'ai' && (
+      {view !== 'ai' && view !== 'cashflow' && view !== 'budgeting' && view !== 'overview' && (
         <WorkspaceIntro view={view} live={live} t={t} demo={demo} storageStatus={storageStatus} />
       )}
       {/* Mount only for a real shortfall. Recovery ends the dismissed episode,
           allowing a later shortfall to warn again without reopening on every edit. */}
-      {loaded && !error && Math.round(-t.surplus * 100) > 0 && (
-        <OverspendingWarning
-          key={storageKey}
-          income={t.takeHome}
-          expenses={t.expenses + t.payments}
-          onReviewBudget={() => onNavigate('budgeting')}
-        />
-      )}
+      {view !== 'cashflow' &&
+        view !== 'overview' &&
+        view !== 'ai' &&
+        loaded &&
+        !error &&
+        Math.round(-t.surplus * 100) > 0 && (
+          <OverspendingWarning
+            key={storageKey}
+            income={t.takeHome}
+            expenses={t.expenses + t.payments}
+            onReviewBudget={() => onNavigate('budgeting')}
+          />
+        )}
       {/* Kept scenario imports with the graph editor. */}
       {view === 'graph' && (
         <input
@@ -169,14 +175,14 @@ export function GraphWorkspace({
           </button>
         </div>
       )}
-      {loaded && (view === 'cashflow' || view === 'graph') && (
+      {loaded && view === 'graph' && (
         <BudgetControls
           graph={plan}
           onChange={(assumptions) => update({ ...graph, assumptions })}
           compact
         />
       )}
-      {(view === 'cashflow' || view === 'graph') && t.surplus < 0 && (
+      {view === 'graph' && t.surplus < 0 && (
         <div className="p-[12px_16px] text-xs rounded-lg mb-3.5 flex gap-3.5 items-center justify-between leading-[1.6] bg-(--ui-surface-2b251b) border border-(--ui-border-614b2c) text-(--ui-text-e2c384)">
           Your monthly shortfall is {money(-t.surplus)}. Forecasts draw from reserves and
           investments before adding new borrowing.
@@ -210,6 +216,14 @@ export function GraphWorkspace({
                   portfolioValue={portfolioValue}
                   goalsStorageKey={`${storageKey}:goals`}
                   holdings={holdings}
+                  onNavigate={onNavigate}
+                />
+              ) : view === 'cashflow' ? (
+                <CashFlowTab
+                  graph={graph}
+                  onUpdate={update}
+                  onNavigate={onNavigate}
+                  search={search}
                 />
               ) : view === 'budgeting' ? (
                 <BudgetingTab

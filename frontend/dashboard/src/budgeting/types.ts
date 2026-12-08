@@ -1,3 +1,4 @@
+import { localBudgetDate } from './budget-validation';
 import type { CSSProperties } from 'react';
 import type { GraphData } from '../common/finance';
 
@@ -96,7 +97,7 @@ export const initialTransaction = (): Transaction => ({
   accountName: 'Checking',
   description: '',
   amount: 0,
-  transactionDate: new Date().toISOString().split('T')[0],
+  transactionDate: localBudgetDate(),
   notes: '',
 });
 
@@ -116,8 +117,8 @@ export const initialRecurring = (): RecurringTransaction => ({
   amount: 0,
   frequency: 'monthly',
   intervalCount: 1,
-  startDate: new Date().toISOString().split('T')[0],
-  nextDueDate: new Date().toISOString().split('T')[0],
+  startDate: localBudgetDate(),
+  nextDueDate: localBudgetDate(),
   isActive: true,
   notes: '',
 });

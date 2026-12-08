@@ -123,9 +123,7 @@ export const ForecastInsights = memo(function ForecastInsights({
               <div className="text-(--ui-text-86c7b5) text-[8px] tracking-[1.7px] font-semibold mb-2">
                 AT THE FINISH LINE
               </div>
-              <h3 className="text-[15px] my-1.75 font-medium text-text">
-                Different paths. Different outcomes.
-              </h3>
+              <h3 className="text-[15px] my-1.75 font-medium text-text">Outcome distribution</h3>
               <p className="text-(--ui-text-889eb8) text-[10px] leading-relaxed m-0">
                 Distribution of net worth after {final?.year} years ·{' '}
                 {realDollars ? 'today’s dollars' : 'nominal dollars'}

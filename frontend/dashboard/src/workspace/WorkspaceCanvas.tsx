@@ -7,6 +7,7 @@ import { RemovedNodesPanel } from './RemovedNodesPanel';
 import { restoreNodes } from './graph-workspace';
 import { ConnectionEditor } from './ConnectionEditor';
 import { lazy, Suspense, useState } from 'react';
+import { useSearchTarget, useSearchCommand, revealSearchElement } from '../search/SearchNavigation';
 import { CashFlowGroups } from './CashFlowGroups';
 import { cashFlowGroups } from './cash-flow-groups';
 const CsvImport = lazy(() => import('./import/CsvImport').then((m) => ({ default: m.CsvImport })));
@@ -36,6 +37,7 @@ export function WorkspaceCanvas({
   const [csvOpen, setCsvOpen] = useState(false);
   const [focusRevision, setFocusRevision] = useState(0);
   const [importNotice, setImportNotice] = useState('');
+  const target = useSearchTarget('graph');
   const { graph, live, original, history, error, update } = scenario;
   const {
     editingEdge,
@@ -68,6 +70,62 @@ export function WorkspaceCanvas({
     connectNodes,
     activeEdge,
   } = editor;
+  useSearchCommand(target, true, (target) => {
+    if (target.kind === 'node') {
+      const node = graph.nodes.find((n) => n.id === target.id);
+      if (!node) {
+        setImportNotice(
+          'That node is no longer available. Search again for the current workspace.',
+        );
+        return;
+      }
+      if (node.archived) {
+        setSelected(null);
+        setShowArchive(true);
+        setImportNotice(`Opened recently removed nodes for ${node.name}.`);
+      } else {
+        setTool('select');
+        selectAccount(node);
+        setFocusRevision((n) => n + 1);
+        setImportNotice(`Opened ${node.name} from workspace search.`);
+      }
+    } else if (target.kind === 'edge') {
+      const edge = live.edges.find((e) => e.id === target.id);
+      if (!edge) {
+        setImportNotice(
+          'That connection is no longer available. Search again for the current workspace.',
+        );
+        return;
+      }
+      selectEdge(edge.id);
+      setSelectionIds([edge.sourceNodeId, edge.targetNodeId]);
+      setTool('select');
+      setFocusRevision((n) => n + 1);
+      setImportNotice('Opened the matching connection and framed its two accounts.');
+    } else if (target.kind === 'group') {
+      const group = cashFlowGroups(graph).find((g) => g.id === target.id);
+      if (!group) {
+        setImportNotice('That cash-flow group has changed. Search again for the current group.');
+        return;
+      }
+      selectGroup(group.ids);
+      setTool('select');
+      setFocusRevision((n) => n + 1);
+      setImportNotice(`Selected ${group.name} · ${group.ids.length} nodes.`);
+    } else if (target.kind === 'section') {
+      if (target.section === 'import') setCsvOpen(true);
+      else if (target.section === 'removed') setShowArchive(true);
+      else if (['monte_carlo', 'markov', 'debt'].includes(target.section ?? '')) {
+        onModelChange(target.section as SimulationType);
+        setImportNotice(
+          'Choose the nodes you want to simulate, then use Run simulation in the canvas toolbar.',
+        );
+      }
+    }
+    requestAnimationFrame(() =>
+      revealSearchElement(document.querySelector<HTMLElement>('.canvas-host')),
+    );
+  });
   // Kept the editing toolbar and inspectors with the canvas that renders them.
   const toolbar = (
     <CanvasToolbar

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { API_BASE } from '../common/finance';
-import { validArticle } from './news-model';
+import { validArticle, newsSources } from './news-model';
 import type { Article, NewsFeed } from './news-model';
 
 export function useNews() {
@@ -14,23 +14,31 @@ export function useNews() {
     let attempts = 0;
     const load = async () => {
       try {
-        const res = await fetch(`${API_BASE}/market/news`, { signal: controller.signal });
-        if (!res.ok) throw new Error('The news desk is temporarily unavailable. Please try again.');
+        const res = await fetch(`${API_BASE}/market/news`, {
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
+        });
+        if (!res.ok) throw new Error('News is temporarily unavailable. Please try again.');
         const body = await res.json();
         if (!Array.isArray(body.articles) || !Array.isArray(body.sources))
           throw new Error('News could not be loaded.');
         if (controller.signal.aborted) return;
-        const articles = body.articles.filter(validArticle);
+        const articles = body.articles.slice(0, 240).filter(validArticle);
         setFeed({
           ...body,
           articles,
-          sources: body.sources.slice(0, 4),
+          sources: body.sources
+            .filter((s: { id?: string }) => newsSources.some((n) => n.id === s?.id))
+            .slice(0, newsSources.length)
+            .map((s: NewsFeed['sources'][number]) => ({
+              ...s,
+              name: newsSources.find((n) => n.id === s.id)!.name,
+            })),
         });
         setError('');
         // Polled during background refresh, retried quickly on empty/unavailable feed,
         // and refreshed periodically once articles loaded without bypassing cache.
         const delay =
-          body.pending && ++attempts < 10
+          body.pending && ++attempts < 20
             ? 3000
             : articles.length === 0
               ? Math.max(3000, Math.min((body.refresh_after_seconds || 10) * 1000, 15000))

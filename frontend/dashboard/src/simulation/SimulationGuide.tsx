@@ -172,11 +172,11 @@ export function SimulationGuide({ mode }: { mode: SimulationType }) {
             <dd>
               About 10% of modeled results fall below P10 and 90% below P90 at each year. The shaded
               band covers the middle 80%. Outcomes outside the band remain possible. These lines are
-              not the worst and best cases, or three individual market journeys.
+              not the worst and best cases, or three individual market paths.
             </dd>
             <dt>Sample paths</dt>
             <dd>
-              Eight individual simulated journeys, showing the ups and downs hidden by the smoother
+              Eight individual simulation paths, showing the ups and downs hidden by the smoother
               percentile lines. A percentile line can look smooth even when individual investments
               are volatile.
             </dd>

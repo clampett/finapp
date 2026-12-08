@@ -63,6 +63,24 @@ const feed = {
     updated_at: new Date().toISOString(),
   })),
 };
+if (process.argv.includes('--news-history-design')) {
+  const catalog = require('../../server/coach/data/news-sources.json');
+  feed.sources = catalog.map((s) => ({
+    id: s.id,
+    name: s.name,
+    status: 'ready',
+    updated_at: feed.fetched_at,
+  }));
+  feed.articles = catalog.map((s, i) => ({
+    id: i.toString(16).padStart(24, '0'),
+    title: `${s.name} economic briefing ${i + 1}`,
+    source_id: s.id,
+    source: s.name,
+    topic: s.topic,
+    url: `https://${s.hosts[0]}/news/fixture-${i}`,
+    published_at: new Date(Date.now() - i * 3600000).toISOString(),
+  }));
+}
 const graph = {
   nodes: [
     {
@@ -121,7 +139,10 @@ const server = http.createServer(async (req, res) => {
           success: true,
           data: {
             description: '2019 Toyota RAV4',
-            amount: 15000,
+            amount: value.referenceValue ?? 15000,
+            estimatorVersion: 2,
+            aiReviewed: true,
+            model: 'qwen2.5:1.5b',
             categoryName: 'Vehicles',
             source: 'provided',
             verified: false,
@@ -157,6 +178,33 @@ const server = http.createServer(async (req, res) => {
       simulationResults.push({ input, result });
       res.writeHead(response.status, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(result));
+      return;
+    }
+    if (process.argv.includes('--workspace-search') && url.pathname.includes('/market/stocks/')) {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(
+        JSON.stringify({
+          symbol: url.pathname.split('/').at(-1),
+          name: 'Test holding',
+          currency: 'USD',
+          latest_price: 200,
+          latest_date: '2026-12-07',
+          history: [
+            { date: '2026-11-01', close: 190 },
+            { date: '2026-12-01', close: 200 },
+          ],
+          cagr: 0.07,
+          annual_volatility: 0.15,
+        }),
+      );
+      return;
+    }
+    if (
+      process.argv.includes('--workspace-search') &&
+      ['/api/v1/transactions', '/api/v1/recurring-transactions'].includes(url.pathname)
+    ) {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ data: [] }));
       return;
     }
     let data =
@@ -213,15 +261,11 @@ let edge, ws;
   const pythonBin =
     process.env.AUDIT_PYTHON ||
     (fs.existsSync(venvPython) ? venvPython : process.platform === 'win32' ? 'python' : 'python3');
-  python = spawn(
-    pythonBin,
-    [path.join(__dirname, 'simulation-server.py')],
-    {
-      cwd: path.join(repo, 'python-backend'),
-      windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    },
-  );
+  python = spawn(pythonBin, [path.join(__dirname, 'simulation-server.py')], {
+    cwd: path.join(repo, 'python-backend'),
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
   let boot = '',
     diagnostic = '';
   python.stdout.on('data', (data) => {
@@ -404,6 +448,1156 @@ let edge, ws;
   await call('Browser.grantPermissions', { permissions: ['automaticFullscreen'], origin: base });
   await call('Page.navigate', { url: base + '/dashboard/?demo=true&profile=2&view=graph' });
   await wait('document.querySelector(".financial-canvas .canvas-node")');
+  if (process.argv.includes('--public-layout')) {
+    await require('./public-layout-audit.cjs')({ call, invoke, wait, shot, base, errors });
+    await call('Browser.close').catch(() => {});
+    return;
+  }
+  if (process.argv.includes('--workspace-search')) {
+    await require('./workspace-search-audit.cjs')({
+      call,
+      evaluate,
+      invoke,
+      wait,
+      click,
+      aria,
+      shot,
+      base,
+      errors,
+    });
+    await call('Browser.close').catch(() => {});
+    return;
+  }
+  if (process.argv.includes('--live-news')) {
+    await call('Page.navigate', {
+      url: 'http://localhost:8080/dashboard/?demo=true&profile=2&view=news',
+    });
+    await wait(`document.querySelectorAll('#news-publisher option').length===25`);
+    await wait(`document.querySelector('.news-card')`);
+    await invoke(() => document.querySelector('.news-card').scrollIntoView({ block: 'center' }));
+    assert.equal(
+      await evaluate(`document.querySelectorAll('.news-card img, .news-image').length`),
+      0,
+    );
+    await shot('news-design-live-headlines');
+    assert.equal(errors.length, 0, errors.join('\n'));
+    console.log('Verified live localhost headlines, 24-source catalog, and text-only news cards.');
+    await call('Browser.close').catch(() => {});
+    return;
+  }
+  if (process.argv.includes('--news-history-design')) {
+    await require('./news-history-design-audit.cjs')({
+      call,
+      evaluate,
+      invoke,
+      wait,
+      click,
+      aria,
+      shot,
+      base,
+      exportFolder,
+      errors,
+      fs,
+    });
+    await call('Browser.close').catch(() => {});
+    return;
+  }
+  if (process.argv.includes('--overview-design')) {
+    await invoke(() => {
+      localStorage.setItem('finapp-holdings-v1:demo:2', '[]');
+      localStorage.setItem(
+        'finapp-scenario-v2:demo:2',
+        JSON.stringify({
+          nodes: [
+            {
+              id: 'cash',
+              name: 'Checking',
+              nodeType: 'CHECKING',
+              amountOrBalance: 1500,
+              interestRateApr: 0,
+            },
+            {
+              id: 'save',
+              name: 'Savings',
+              nodeType: 'SAVINGS',
+              amountOrBalance: 2500,
+              interestRateApr: 0,
+            },
+            {
+              id: 'invest',
+              name: 'Investments',
+              nodeType: 'INVESTMENT',
+              amountOrBalance: 6000,
+              interestRateApr: 0,
+            },
+            {
+              id: 'asset',
+              name: 'Property',
+              nodeType: 'ASSET',
+              amountOrBalance: 10000,
+              interestRateApr: 0,
+            },
+            {
+              id: 'debt',
+              name: 'Loan',
+              nodeType: 'DEBT',
+              amountOrBalance: 4000,
+              minPayment: 100,
+              interestRateApr: 5,
+            },
+            {
+              id: 'pay',
+              name: 'Pay',
+              nodeType: 'INCOME',
+              amountOrBalance: 3000,
+              interestRateApr: 0,
+            },
+            {
+              id: 'cost',
+              name: 'Rent',
+              nodeType: 'EXPENSE',
+              amountOrBalance: 1200,
+              interestRateApr: 0,
+            },
+            {
+              id: 'whatif',
+              name: 'Alternative pay',
+              nodeType: 'INCOME',
+              amountOrBalance: 99999,
+              interestRateApr: 0,
+              scenarioKind: 'what-if',
+            },
+          ],
+          edges: [],
+          assumptions: { incomeBasis: 'net', taxRate: 0, incomeGrowth: 0, expenseGrowth: 0 },
+        }),
+      );
+    });
+    await call('Page.navigate', { url: base + '/dashboard/?demo=true&profile=2&view=overview' });
+    await wait(`document.querySelector('.ov-kpi strong')?.textContent==='$20,000.00'`);
+    const kpi = (label) =>
+      invoke(
+        (label) =>
+          [...document.querySelectorAll('.ov-kpi')]
+            .find((c) => c.textContent.includes(label))
+            .querySelector('strong').textContent,
+        label,
+      );
+    assert.equal(await kpi('Outstanding liabilities'), '$4,000.00');
+    assert.equal(await kpi('Monthly take-home'), '$3,000.00');
+    assert.equal(await kpi('Available after bills'), '$1,700.00');
+    assert(await evaluate(`document.querySelector('.ov-compass').textContent.includes('43.3%')`));
+    const angle = () => evaluate(`getComputedStyle(document.querySelector('.ov-orbit')).transform`);
+    const first = await angle();
+    await sleep(160);
+    assert.notEqual(await angle(), first);
+    await click('Pause motion');
+    await wait(
+      `getComputedStyle(document.querySelector('.ov-orbit')).animationPlayState==='paused'`,
+    );
+    await sleep(50);
+    const frozen = await angle();
+    await sleep(160);
+    assert.equal(await angle(), frozen);
+    await click('Resume motion');
+    await shot('overview-design-desktop');
+    await invoke(() => document.querySelector('.ov-chart-grid').scrollIntoView({ block: 'start' }));
+    await shot('overview-design-charts');
+    await wait(`document.querySelector('[aria-label="Financial breakdown"]')`);
+    await invoke(() =>
+      [...document.querySelectorAll('[aria-label="Financial breakdown"] button')]
+        .find((b) => b.textContent === 'Assets')
+        .click(),
+    );
+    await wait(`document.querySelector('[aria-label="Asset breakdown view"]')`);
+    await click('By account & holding');
+    assert(
+      await evaluate(
+        `document.querySelector('.composition-panel').textContent.includes('Property')`,
+      ),
+    );
+    await invoke(() =>
+      [...document.querySelectorAll('[aria-label="Financial breakdown"] button')]
+        .find((b) => b.textContent === 'Debts')
+        .click(),
+    );
+    assert(
+      await evaluate(
+        `document.querySelector('.composition-panel').textContent.includes('$4,000.00')`,
+      ),
+    );
+    await click('Export snapshot CSV');
+    for (
+      let i = 0;
+      i < 100 && !fs.existsSync(path.join(exportFolder, 'finapp-overview-snapshot.csv'));
+      i++
+    )
+      await sleep(50);
+    const csv = fs.readFileSync(path.join(exportFolder, 'finapp-overview-snapshot.csv'), 'utf8');
+    assert(csv.includes('"Net worth","16000"'));
+    assert(csv.includes('"After bills","1700"'));
+    assert(csv.includes('"Balance sheet","USD"'));
+    await invoke(() => {
+      const form = document.querySelector('.ov-goals form');
+      for (const [type, value] of [
+        ['number', '20000'],
+        ['date', '2030-01-01'],
+      ]) {
+        const input = form.querySelector(`input[type="${type}"]`);
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+    await invoke(() => document.querySelector('.ov-goals form').requestSubmit());
+    assert.equal(
+      await evaluate(
+        `JSON.parse(localStorage.getItem('finapp-scenario-v2:demo:2:goals')).netWorth.target`,
+      ),
+      20000,
+    );
+    await call('Page.reload');
+    await wait(`document.querySelector('.ov-goals')?.textContent.includes('Target: $20,000')`);
+    for (const width of [320, 390, 768, 1024]) {
+      await call('Emulation.setDeviceMetricsOverride', {
+        width,
+        height: 844,
+        deviceScaleFactor: 1,
+        mobile: true,
+      });
+      assert(
+        await evaluate('document.documentElement.scrollWidth<=window.innerWidth+1'),
+        `Overview overflowed ${width}px`,
+      );
+      if (width === 390) {
+        await invoke(() => window.scrollTo(0, 0));
+        await shot('overview-design-mobile');
+      }
+    }
+    await call('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+    });
+    assert.equal(
+      await evaluate(`getComputedStyle(document.querySelector('.ov-orbit')).animationName`),
+      'none',
+    );
+    await invoke(() => localStorage.setItem('user-theme', 'light'));
+    await call('Page.reload');
+    await wait(`document.querySelector('.ov-kpi strong')?.textContent==='$20,000.00'`);
+    await shot('overview-design-light');
+    await invoke(() => {
+      const g = JSON.parse(localStorage.getItem('finapp-scenario-v2:demo:2'));
+      g.nodes.find((n) => n.id === 'debt').amountOrBalance = 30000;
+      g.nodes.find((n) => n.id === 'cash').amountOrBalance = -500;
+      g.nodes.find((n) => n.id === 'pay').disabled = true;
+      localStorage.setItem('finapp-scenario-v2:demo:2', JSON.stringify(g));
+    });
+    await call('Page.reload');
+    await wait(`document.querySelector('.ov-status-warning')`);
+    assert.equal(await kpi('Monthly funding gap'), '$1,300.00');
+    assert.equal(await kpi('Outstanding liabilities'), '$30,500.00');
+    assert.equal(await evaluate(`document.querySelectorAll('[role="dialog"]').length`), 0);
+    assert(
+      await evaluate(
+        `document.querySelector('.ov-compass').textContent.includes('No take-home income')`,
+      ),
+    );
+    await invoke(() =>
+      localStorage.setItem('finapp-scenario-v2:demo:2', JSON.stringify({ nodes: [], edges: [] })),
+    );
+    await call('Page.reload');
+    await wait(`document.querySelector('.ov-status')?.textContent.includes('Build your scenario')`);
+    assert.equal(await kpi('Total assets'), '$0.00');
+    await click('Edit scenario');
+    await wait(`document.querySelector('.financial-canvas')`);
+    assert.equal(errors.length, 0, errors.join('\n'));
+    await call('Browser.close').catch(() => {});
+    console.log(
+      'Passed overview balance reconciliation, motion/pause, composition modes, CSV export, goal persistence, empty/negative plans, navigation and responsive themes.',
+    );
+    return;
+  }
+  if (process.argv.includes('--coach-design')) {
+    await call('Page.navigate', { url: base + '/dashboard/?demo=true&profile=2&view=ai' });
+    await wait(`document.querySelector('.ac-blueprint-current')`);
+    const snapshot = await evaluate(`localStorage.getItem('finapp-scenario-v2:demo:2')`);
+    const offset = () =>
+      evaluate(
+        `getComputedStyle(document.querySelector('.ac-blueprint-current')).strokeDashoffset`,
+      );
+    const first = await offset();
+    await sleep(160);
+    assert.notEqual(await offset(), first);
+    await click('Pause motion');
+    await wait(
+      `getComputedStyle(document.querySelector('.ac-blueprint-current')).animationPlayState==='paused'`,
+    );
+    await sleep(50);
+    const frozen = await offset();
+    await sleep(160);
+    assert.equal(await offset(), frozen);
+    await click('Resume motion');
+    await shot('coach-design-desktop');
+    await invoke(() => {
+      const l = [...document.querySelectorAll('.ac-lab label')].find((l) =>
+        l.textContent.includes('Time horizon'),
+      );
+      const select = l.querySelector('select');
+      select.value = '5';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await click('Run this comparison');
+    await wait(`document.querySelector('.ac-comparison')`);
+    assert.equal(simulationResults.length, 2);
+    const result = simulationResults[0].result;
+    const p50 = result.monte_carlo.at(-1).p50;
+    assert(
+      await invoke(
+        (value) =>
+          document.querySelector('.ac-outcome-cards').textContent.includes(
+            new Intl.NumberFormat('en-US', {
+              style: 'currency',
+              currency: 'USD',
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            }).format(value),
+          ),
+        p50,
+      ),
+      'Rendered coach outcome did not match Python',
+    );
+    assert.equal(
+      await evaluate(`document.querySelectorAll('.ac-forecast path[opacity=".13"]').length`),
+      2,
+    );
+    await invoke(() => document.querySelector('.ac-comparison').scrollIntoView({ block: 'start' }));
+    await shot('coach-design-results');
+    await click('Downside · P10');
+    assert.equal(
+      await evaluate(`document.querySelectorAll('.ac-forecast path[opacity=".13"]').length`),
+      0,
+    );
+    await click('Range · P10–P90');
+    await invoke(() => {
+      const e = document.querySelector('[aria-label="Explore forecast years"]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, '0');
+      e.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    assert(
+      await evaluate(`document.querySelector('.ac-year-readout').textContent.includes('Year 0')`),
+    );
+    await click('Export comparison CSV');
+    for (
+      let i = 0;
+      i < 100 && !fs.existsSync(path.join(exportFolder, 'finapp-coach-comparison.csv'));
+      i++
+    )
+      await sleep(50);
+    const csv = fs.readFileSync(path.join(exportFolder, 'finapp-coach-comparison.csv'), 'utf8');
+    assert(csv.includes('Baseline P90 (USD)'));
+    assert(csv.includes('Monte Carlo'));
+    assert(csv.includes(String(p50)));
+    await click('Save comparison');
+    await click('Saved comparisons (1)');
+    await wait(`document.querySelector('.ac-notebook .ac-comparison')`);
+    assert.equal(
+      await evaluate(`localStorage.getItem('finapp-scenario-v2:demo:2')`),
+      snapshot,
+      'Coach changed the main graph',
+    );
+    await click('Scenario comparison');
+    await invoke(() => {
+      const l = [...document.querySelectorAll('.ac-lab label')].find((l) =>
+        l.textContent.includes('Forecast model'),
+      );
+      const select = l.querySelector('select');
+      select.value = 'markov';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await wait(`!document.querySelector('.ac-comparison')`);
+    await click('Use a copy of my scenario');
+    assert(
+      await evaluate(
+        `document.querySelector('.ac-context-strip').textContent.includes('SCENARIO COPY')`,
+      ),
+    );
+    simulationResponseDelay = 1000;
+    await click('Run this comparison');
+    await wait(`document.querySelector('.ac-running')`);
+    await click('Cancel comparison');
+    await wait(`document.querySelector('.ac-lab').textContent.includes('Comparison stopped')`);
+    await sleep(1200);
+    assert.equal(
+      await evaluate(`document.querySelectorAll('.ac-comparison').length`),
+      0,
+      'Cancelled results reappeared',
+    );
+    simulationResponseDelay = 0;
+    await click('Run this comparison');
+    await wait(`document.querySelector('.ac-comparison')`);
+    assert(simulationResults.some((r) => r.input.sim_type === 'markov'));
+    await click('Talk through my results');
+    await wait(
+      `document.querySelector('[aria-label="Conversation"]').textContent.includes('FinApp guide')`,
+    );
+    assert(
+      await evaluate(
+        `document.querySelector('[aria-label="Conversation"]').textContent.includes('P10')`,
+      ),
+    );
+    await click('Markets & news');
+    await wait(`document.body.textContent.includes('briefing could not be read')`);
+    await click('Saved comparisons (1)');
+    await wait(`document.querySelector('.ac-notebook .ac-comparison')`);
+    await aria('Remove Higher expense growth comparison');
+    await wait(
+      `document.querySelector('.ac-notebook').textContent.includes('Run a scenario comparison')`,
+    );
+    await click('Scenario comparison');
+    for (const width of [320, 390, 768, 1024]) {
+      await call('Emulation.setDeviceMetricsOverride', {
+        width,
+        height: 844,
+        deviceScaleFactor: 1,
+        mobile: true,
+      });
+      assert(
+        await evaluate('document.documentElement.scrollWidth<=window.innerWidth+1'),
+        `Coach overflowed ${width}px`,
+      );
+      if (width === 390) {
+        await invoke(() => window.scrollTo(0, 0));
+        await shot('coach-design-mobile');
+      }
+    }
+    await call('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+    });
+    assert.equal(
+      await evaluate(
+        `getComputedStyle(document.querySelector('.ac-blueprint-current')).animationName`,
+      ),
+      'none',
+    );
+    await invoke(() => localStorage.setItem('user-theme', 'light'));
+    await call('Page.reload');
+    await wait(`document.querySelector('.ac-blueprint')`);
+    await shot('coach-design-light');
+    await click('Open Node Graph');
+    await wait(`document.querySelector('.financial-canvas')`);
+    assert.equal(errors.length, 0, errors.join('\n'));
+    await call('Browser.close').catch(() => {});
+    console.log(
+      'Passed coach real Python comparison graphics, percentile/year controls, export, saved snapshots, source isolation, cancellation, Markov reruns, guide fallback, responsive themes and navigation.',
+    );
+    return;
+  }
+  if (process.argv.includes('--cashflow')) {
+    const fixture = {
+      nodes: [
+        {
+          id: 'cf-pay',
+          name: 'Pay',
+          nodeType: 'INCOME',
+          amountOrBalance: 1000,
+          interestRateApr: 0,
+        },
+        {
+          id: 'cf-cash',
+          name: 'Cash',
+          nodeType: 'CHECKING',
+          amountOrBalance: 1500,
+          interestRateApr: 0,
+        },
+        {
+          id: 'cf-rent',
+          name: 'Rent',
+          nodeType: 'EXPENSE',
+          amountOrBalance: 200,
+          interestRateApr: 0,
+        },
+        {
+          id: 'cf-loan',
+          name: 'Loan',
+          nodeType: 'DEBT',
+          amountOrBalance: 5000,
+          minPayment: 100,
+          interestRateApr: 0,
+        },
+        {
+          id: 'cf-save',
+          name: 'Reserve',
+          nodeType: 'SAVINGS',
+          amountOrBalance: 2000,
+          interestRateApr: 0,
+        },
+        {
+          id: 'cf-fund',
+          name: 'Fund',
+          nodeType: 'INVESTMENT',
+          amountOrBalance: 800,
+          interestRateApr: 0,
+        },
+      ],
+      edges: [
+        {
+          id: 's',
+          sourceNodeId: 'cf-cash',
+          targetNodeId: 'cf-save',
+          monthlyFixedFlow: 100,
+          percentageFlow: null,
+        },
+        {
+          id: 'i',
+          sourceNodeId: 'cf-cash',
+          targetNodeId: 'cf-fund',
+          monthlyFixedFlow: 50,
+          percentageFlow: null,
+        },
+      ],
+      assumptions: { incomeBasis: 'gross', taxRate: 20, incomeGrowth: 0, expenseGrowth: 0 },
+    };
+    await invoke(
+      (fixture) => localStorage.setItem('finapp-scenario-v2:demo:2', JSON.stringify(fixture)),
+      fixture,
+    );
+    const readGraph = () =>
+      evaluate(`JSON.parse(localStorage.getItem('finapp-scenario-v2:demo:2'))`);
+    await call('Page.navigate', { url: base + '/dashboard/?demo=true&profile=2&view=cashflow' });
+    await wait(`document.querySelector('.cf-river')`);
+    const kpi = (label) =>
+      invoke(
+        (label) =>
+          [...document.querySelectorAll('.cf-kpi')]
+            .find((c) => c.textContent.includes(label))
+            ?.querySelector('strong').textContent,
+        label,
+      );
+    assert.equal(await kpi('Take-home pay'), '$800.00');
+    assert.equal(await kpi('Still unassigned'), '$350.00');
+    assert.equal(await evaluate(`document.querySelectorAll('.cf-river-current').length`), 7);
+    const offset = () =>
+      evaluate(`getComputedStyle(document.querySelector('.cf-river-current')).strokeDashoffset`);
+    const before = await offset();
+    await sleep(200);
+    assert.notEqual(await offset(), before, 'Money routes did not animate on load');
+    await click('Pause motion');
+    await wait(
+      `getComputedStyle(document.querySelector('.cf-river-current')).animationPlayState==='paused'`,
+    );
+    // Allowed the compositor to commit the paused frame before comparing its frozen offset.
+    await sleep(50);
+    const paused = await offset();
+    await sleep(160);
+    assert.equal(await offset(), paused, 'Motion did not pause');
+    await click('Resume motion');
+    await wait(
+      `getComputedStyle(document.querySelector('.cf-river-current')).animationPlayState==='running'`,
+    );
+    const resumed = await offset();
+    await sleep(160);
+    assert.notEqual(await offset(), resumed, 'Motion did not resume');
+    await click('Annualized');
+    assert.equal(await kpi('Take-home pay'), '$9,600.00');
+    assert.equal(await kpi('Still unassigned'), '$4,200.00');
+    await invoke(() =>
+      document.querySelector('[aria-label="Cash flow display period"] button').click(),
+    );
+    await invoke(() =>
+      [...document.querySelectorAll('.cf-flow-legend button')]
+        .find((b) => b.textContent.includes('Cash savings'))
+        .click(),
+    );
+    assert(
+      await evaluate(`document.querySelector('.cf-explainer').textContent.includes('transfers')`),
+    );
+    await click('Show all routes');
+    await shot('cashflow-desktop');
+    await invoke(() =>
+      document.querySelector('.cf-chart-grid-layout').scrollIntoView({ block: 'start' }),
+    );
+    await shot('cashflow-charts');
+    await aria('Include Pay');
+    assert.equal(await kpi('Funding gap'), '$300.00');
+    assert.equal((await readGraph()).nodes.find((n) => n.id === 'cf-pay').disabled, true);
+    assert.equal(
+      await evaluate(`document.querySelectorAll('[role="dialog"]').length`),
+      0,
+      'Deficit interrupted the graphics with a modal',
+    );
+    await aria('Include Pay');
+    assert.equal(await kpi('Still unassigned'), '$350.00');
+    // Verified assumption edits against the same persisted graph rather than a chart-only copy.
+    await invoke(() => {
+      const details = document.querySelector('.cf-detail-grid details');
+      details.open = true;
+      const select = details.querySelector('select');
+      select.value = 'net';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    assert.equal(await kpi('Take-home pay'), '$1,000.00');
+    assert.equal(await kpi('Still unassigned'), '$550.00');
+    assert.equal((await readGraph()).assumptions.incomeBasis, 'net');
+    await invoke(() => {
+      const select = document.querySelector('.cf-detail-grid details select');
+      select.value = 'gross';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    assert.equal(await kpi('Take-home pay'), '$800.00');
+    await invoke(() => {
+      const s = document.querySelector('[aria-label="Filter cash flows"]');
+      s.value = 'transfers';
+      s.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    assert.equal(await evaluate(`document.querySelectorAll('.cf-table tbody tr').length`), 2);
+    await click('Export plan CSV');
+    for (let i = 0; i < 100 && !fs.readdirSync(exportFolder).some((f) => f.endsWith('.csv')); i++)
+      await sleep(50);
+    const exported = fs.readdirSync(exportFolder).find((f) => f.endsWith('.csv'));
+    assert(exported);
+    const csv = fs.readFileSync(path.join(exportFolder, exported), 'utf8');
+    assert(csv.includes('not a forecast'));
+    assert(csv.includes('"Take-home pay","800","9600"'));
+    await invoke(() => document.querySelector('.cf-river').scrollIntoView({ block: 'center' }));
+    await shot('cashflow-money-map');
+    await call('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+    });
+    assert.equal(
+      await evaluate(`getComputedStyle(document.querySelector('.cf-river-current')).animationName`),
+      'none',
+    );
+    await call('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 1,
+      mobile: true,
+    });
+    assert(
+      await evaluate('document.documentElement.scrollWidth<=window.innerWidth+1'),
+      'Cash flow overflowed on mobile',
+    );
+    await invoke(() => window.scrollTo(0, 0));
+    await shot('cashflow-mobile');
+    await invoke(() =>
+      document.querySelector('.cf-chart-grid-layout').scrollIntoView({ block: 'start' }),
+    );
+    await shot('cashflow-mobile-charts');
+    await invoke(() => localStorage.setItem('user-theme', 'light'));
+    await call('Page.reload');
+    await wait(`document.querySelector('.cf-river')`);
+    await shot('cashflow-light-mobile');
+    assert.equal(await kpi('Take-home pay'), '$800.00');
+    await call('Page.navigate', { url: base + '/dashboard/?demo=true&profile=2&view=graph' });
+    await wait(`document.querySelectorAll('.canvas-node').length===6`);
+    assert(!(await readGraph()).nodes.find((n) => n.id === 'cf-pay').disabled);
+    assert.equal(errors.length, 0, errors.join('\n'));
+    await call('Browser.close').catch(() => {});
+    console.log(
+      'Passed cash-flow chart reconciliation, immediate motion/pause, annualization, deficit toggles, transfer filters, CSV export, reduced motion, responsive themes and graph integration.',
+    );
+    return;
+  }
+  if (process.argv.includes('--budgeting-design')) {
+    // Seeded only a disposable demo ledger, with dates derived from the browser's local calendar.
+    await invoke(() => {
+      const date = new Date(),
+        year = date.getFullYear(),
+        month = date.getMonth();
+      const day = (m, d) => {
+        const t = new Date(year, m, d);
+        return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      };
+      const record = (id, kind, amount, date, categoryName) => ({
+        id,
+        kind,
+        amount,
+        transactionDate: date,
+        categoryName,
+        description: `Design entry ${id}`,
+        accountName: 'Checking',
+      });
+      localStorage.setItem(
+        'finapp-budget-v1:demo:2',
+        JSON.stringify({
+          transactions: [
+            record(1, 'income', 3200, day(month, 1), 'Pay'),
+            record(2, 'expense', 1200, day(month, 2), 'Rent'),
+            record(3, 'expense', 150.25, day(month, 3), 'Food'),
+            record(4, 'expense', 49.75, day(month, 5), 'Transport'),
+            record(5, 'income', 2000, day(month - 1, 15), 'Pay'),
+            record(6, 'expense', 500, day(month - 1, 16), 'Rent'),
+          ],
+          recurring: [],
+        }),
+      );
+      localStorage.setItem(
+        'finapp-scenario-v2:demo:2',
+        JSON.stringify({
+          nodes: [
+            {
+              id: 'cash',
+              name: 'Checking',
+              nodeType: 'CHECKING',
+              amountOrBalance: 5000,
+              interestRateApr: 0,
+            },
+            {
+              id: 'pay',
+              name: 'Salary',
+              nodeType: 'INCOME',
+              amountOrBalance: 3200,
+              interestRateApr: 0,
+            },
+            {
+              id: 'rent',
+              name: 'Rent',
+              nodeType: 'EXPENSE',
+              amountOrBalance: 1200,
+              interestRateApr: 0,
+            },
+          ],
+          edges: [],
+          assumptions: { incomeBasis: 'net', taxRate: 0, incomeGrowth: 0, expenseGrowth: 0 },
+        }),
+      );
+    });
+    await call('Page.navigate', { url: base + '/dashboard/?demo=true&profile=2&view=budgeting' });
+    await wait(`document.querySelector('.bd-kpi strong')?.textContent==='$5,200.00'`);
+    const kpi = (label) =>
+      invoke(
+        (label) =>
+          [...document.querySelectorAll('.bd-kpi')]
+            .find((c) => c.textContent.includes(label))
+            .querySelector('strong').textContent,
+        label,
+      );
+    assert.equal(await kpi('Recorded expenses'), '$1,900.00');
+    assert.equal(await kpi('Net recorded movement'), '$3,300.00');
+    const worth = await kpi('Overall net worth');
+    const movement = () =>
+      evaluate(`getComputedStyle(document.querySelector('.bd-chart-current')).strokeDashoffset`);
+    const before = await movement();
+    await sleep(160);
+    assert.notEqual(await movement(), before);
+    await click('Pause motion');
+    await wait(
+      `getComputedStyle(document.querySelector('.bd-chart-current')).animationPlayState==='paused'`,
+    );
+    await sleep(50);
+    const frozen = await movement();
+    await sleep(160);
+    assert.equal(await movement(), frozen);
+    await click('Resume motion');
+    await wait(
+      `getComputedStyle(document.querySelector('.bd-chart-current')).animationPlayState==='running'`,
+    );
+    await shot('budgeting-design-desktop');
+    await invoke(() => document.querySelector('.bd-chart-grid').scrollIntoView({ block: 'start' }));
+    await shot('budgeting-design-charts');
+    const period = (label) =>
+      invoke(
+        (label) =>
+          [...document.querySelectorAll('[aria-label="Budget reporting period"] button')]
+            .find((b) => b.textContent === label)
+            .click(),
+        label,
+      );
+    await period('This month');
+    assert.equal(await kpi('Recorded income'), '$3,200.00');
+    assert.equal(await kpi('Recorded expenses'), '$1,400.00');
+    assert.equal(
+      await evaluate(
+        `document.querySelectorAll('[aria-labelledby="transactions-section-heading"] tbody tr').length`,
+      ),
+      4,
+    );
+    assert.equal(
+      await kpi('Overall net worth'),
+      worth,
+      'Activity filters changed point-in-time wealth',
+    );
+    assert(
+      await evaluate(
+        `document.querySelector('.bd-plan').textContent.includes('Recorded activity versus')`,
+      ),
+    );
+    await period('Last month');
+    assert.equal(await kpi('Net recorded movement'), '$1,500.00');
+    await period('All dates');
+    const setValue = async (selector, value) =>
+      invoke(
+        (selector, value) => {
+          const e = document.querySelector(selector);
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, value);
+          e.dispatchEvent(new Event('input', { bubbles: true }));
+        },
+        selector,
+        value,
+      );
+    await setValue('[role="search"] input[type="search"]', 'Food');
+    assert.equal(await kpi('Recorded expenses'), '$150.25');
+    assert.equal(await kpi('Recorded income'), '$0.00');
+    assert.equal(
+      await evaluate(
+        `document.querySelectorAll('[aria-labelledby="transactions-section-heading"] tbody tr').length`,
+      ),
+      1,
+    );
+    await click('Clear filters');
+    await setValue('[aria-label="Explore recorded dates"]', '0');
+    assert(
+      await evaluate(
+        `document.querySelector('.bd-chart-detail').textContent.includes('$2,000.00')`,
+      ),
+    );
+    await click('Export activity CSV');
+    for (
+      let i = 0;
+      i < 100 && !fs.readdirSync(exportFolder).some((f) => f === 'finapp-budget-activity.csv');
+      i++
+    )
+      await sleep(50);
+    const csv = fs.readFileSync(path.join(exportFolder, 'finapp-budget-activity.csv'), 'utf8');
+    assert(csv.includes('"Recorded income (USD)","5200"'));
+    assert(csv.includes('"Recorded expenses (USD)","1900"'));
+    assert(csv.includes('not an account balance'));
+    assert(csv.includes('Design entry 6'));
+    await click('Record a transaction');
+    await wait(
+      `document.querySelector('.bd-ledger form') && document.activeElement===document.querySelector('.bd-ledger')`,
+    );
+    assert(
+      await evaluate(
+        `document.querySelector('.bd-ledger').getBoundingClientRect().top<window.innerHeight`,
+      ),
+      'Hero shortcut did not reveal the entry form',
+    );
+    await shot('budgeting-design-records');
+    await click('Cancel');
+    await click('Manage recurring transactions →');
+    await wait(`document.querySelector('#recurring-section-heading')`);
+    assert(
+      await evaluate(
+        `document.querySelector('.bd-ledger').getBoundingClientRect().top<window.innerHeight`,
+      ),
+    );
+    await invoke(() =>
+      [...document.querySelectorAll('.bd-wealth-strip button')]
+        .find((b) => b.textContent.includes('Manage assets'))
+        .click(),
+    );
+    await wait(`document.querySelector('#personal-assets-heading')`);
+    await call('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+    });
+    assert.equal(
+      await evaluate(`getComputedStyle(document.querySelector('.bd-chart-current')).animationName`),
+      'none',
+    );
+    for (const width of [320, 390, 768, 1024]) {
+      await call('Emulation.setDeviceMetricsOverride', {
+        width,
+        height: 844,
+        deviceScaleFactor: 1,
+        mobile: true,
+      });
+      assert(
+        await evaluate('document.documentElement.scrollWidth<=window.innerWidth+1'),
+        `Budgeting overflowed ${width}px`,
+      );
+      if (width === 390) {
+        await invoke(() => window.scrollTo(0, 0));
+        await shot('budgeting-design-mobile');
+        await invoke(() =>
+          document.querySelector('.bd-chart-grid').scrollIntoView({ block: 'start' }),
+        );
+        await shot('budgeting-design-mobile-charts');
+      }
+    }
+    await invoke(() => localStorage.setItem('user-theme', 'light'));
+    await call('Page.reload');
+    await wait(`document.querySelector('.bd-kpi strong')?.textContent==='$5,200.00'`);
+    await shot('budgeting-design-light');
+    await invoke(() =>
+      localStorage.setItem(
+        'finapp-budget-v1:demo:2',
+        JSON.stringify({ transactions: [], recurring: [] }),
+      ),
+    );
+    await call('Page.reload');
+    await wait(`document.querySelector('.bd-chart-empty')`);
+    assert.equal(await kpi('Recorded income'), '$0.00');
+    assert.equal(await kpi('Recorded expenses'), '$0.00');
+    assert.equal(errors.length, 0, errors.join('\n'));
+    await call('Browser.close').catch(() => {});
+    console.log(
+      'Passed budgeting visual charts, exact filtered totals, month presets, date exploration, immediate motion/pause, CSV export, shortcut destinations, empty states, reduced motion and responsive themes.',
+    );
+    return;
+  }
+  if (process.argv.includes('--budgeting')) {
+    await invoke(() =>
+      localStorage.setItem(
+        'finapp-scenario-v2:demo:2',
+        JSON.stringify({
+          nodes: [
+            {
+              id: 'budget-cash',
+              name: 'Checking',
+              nodeType: 'CHECKING',
+              amountOrBalance: 1000,
+              interestRateApr: 0,
+            },
+            {
+              id: 'budget-pay',
+              name: 'Weekly pay',
+              nodeType: 'INCOME',
+              amountOrBalance: 1000,
+              frequency: 'weekly',
+              interestRateApr: 0,
+            },
+            {
+              id: 'budget-rent',
+              name: 'Rent',
+              nodeType: 'EXPENSE',
+              amountOrBalance: 100,
+              interestRateApr: 0,
+            },
+          ],
+          edges: [],
+          assumptions: { incomeBasis: 'net', taxRate: 0, incomeGrowth: 0, expenseGrowth: 0 },
+        }),
+      ),
+    );
+    await call('Page.navigate', { url: base + '/dashboard/?demo=true&profile=2&view=budgeting' });
+    await wait(
+      `document.querySelector('.budget-workspace') && !document.body.textContent.includes('Refreshing in the background')`,
+    );
+    const field = async (label, value) =>
+      invoke(
+        (label, value) => {
+          const scope = document.querySelector('.budget-workspace');
+          const l = [...scope.querySelectorAll('label')].find((l) =>
+            l.textContent.trim().startsWith(label),
+          );
+          if (!l) throw Error('Budget field missing: ' + label);
+          const e = l.querySelector('input,select,textarea') || document.getElementById(l.htmlFor);
+          const proto =
+            e.tagName === 'SELECT'
+              ? HTMLSelectElement.prototype
+              : e.tagName === 'TEXTAREA'
+                ? HTMLTextAreaElement.prototype
+                : HTMLInputElement.prototype;
+          Object.getOwnPropertyDescriptor(proto, 'value').set.call(e, String(value));
+          e.dispatchEvent(
+            new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }),
+          );
+        },
+        label,
+        value,
+      );
+    const snapshot = () => evaluate("localStorage.getItem('finapp-scenario-v2:demo:2')");
+    const graph = async () => JSON.parse(await snapshot());
+    await click('Add Transaction');
+    await field('Description', 'Budget QA groceries');
+    await field('Amount', 25);
+    await invoke(() => {
+      const f = [...document.querySelectorAll('.budget-workspace form')].find((f) =>
+        f.textContent.includes('Record Transaction'),
+      );
+      f.requestSubmit();
+      f.requestSubmit();
+    });
+    await wait(
+      `!document.body.textContent.includes('Saving your changes') && ![...document.querySelectorAll('button')].some(b=>b.textContent==='Record Transaction')`,
+    );
+    assert.equal(
+      (await graph()).nodes.find((n) => n.id === 'budget-cash').amountOrBalance,
+      975,
+      'Double submit changed cash twice',
+    );
+    assert.equal(
+      await evaluate(
+        `[...document.querySelectorAll('tbody tr')].filter(r=>r.textContent.includes('Budget QA groceries')).length`,
+      ),
+      1,
+    );
+    await invoke(() => {
+      const row = [...document.querySelectorAll('tbody tr')].find((r) =>
+        r.textContent.includes('Budget QA groceries'),
+      );
+      [...row.querySelectorAll('button')].find((b) => b.textContent.includes('Edit')).click();
+    });
+    await field('Amount', 40);
+    await click('Save Changes');
+    await wait(
+      `!document.body.textContent.includes('Saving your changes') && ![...document.querySelectorAll('button')].some(b=>b.textContent==='Save Changes')`,
+    );
+    assert.equal(
+      (await graph()).nodes.find((n) => n.id === 'budget-cash').amountOrBalance,
+      960,
+      'Edit did not reverse the original transaction',
+    );
+    await shot('budgeting-ledger');
+    await click('Recurring Transactions (');
+    await wait(`document.body.textContent.includes('Generate Due')`);
+    await click('Generate Due');
+    await wait(
+      `document.body.textContent.includes('due occurrence(s)') && !document.body.textContent.includes('Saving your changes')`,
+    );
+    const generated = await snapshot();
+    await click('Generate Due');
+    await wait(
+      `document.body.textContent.includes('Generated 0 due occurrence(s)') && !document.body.textContent.includes('Saving your changes')`,
+    );
+    assert.equal(await snapshot(), generated, 'Demo generation repeated balance changes');
+    await click('Assets (');
+    const fontStyles = await invoke(() =>
+      ['Transactions (', 'Recurring Transactions (', 'Trade ledger (', 'Assets ('].map((label) => {
+        const b = [...document.querySelectorAll('.budget-workspace button')].find((b) =>
+          b.textContent.trim().startsWith(label),
+        );
+        const style = getComputedStyle(b);
+        return [
+          style.fontFamily,
+          style.fontSize,
+          style.fontWeight,
+          style.lineHeight,
+          style.paddingTop,
+          style.paddingBottom,
+        ];
+      }),
+    );
+    for (const style of fontStyles)
+      assert.deepEqual(style, fontStyles[0], 'Budget tabs used different typography');
+
+    await click('AI asset review');
+    assert(await evaluate(`document.body.textContent.includes('AI PLANNING TOOLS')`));
+    await field('Describe your asset', 'Toyota Corolla 2020 LE');
+    await field('Condition and identifying details', 'good condition, 65000 miles, New Jersey');
+    await field('Your reviewed reference value', 15000);
+    await click('Review asset with AI');
+    await wait(`document.querySelector('#reviewed-asset-value')`);
+    await click('Add asset balance');
+    await wait(`!document.querySelector('#reviewed-asset-value')`);
+    assert.equal((await graph()).nodes.filter((n) => n.nodeType === 'ASSET').length, 1);
+    const ownedAsset = (await graph()).nodes.find((n) => n.nodeType === 'ASSET');
+    const beforeRemoval = await snapshot();
+    acceptDialog = false;
+    await aria('Remove ' + ownedAsset.name);
+    assert.equal(await snapshot(), beforeRemoval, 'Cancelled removal changed the asset');
+    acceptDialog = true;
+    await aria('Remove ' + ownedAsset.name);
+    assert.equal((await graph()).nodes.find((n) => n.id === ownedAsset.id).archived, true);
+    assert(
+      await evaluate(
+        `document.querySelector('.budget-workspace').textContent.includes('Assets (0)')`,
+      ),
+      'Removed assets stayed in the active count',
+    );
+    await call('Page.reload');
+    await wait(
+      `document.querySelector('.budget-workspace') && !document.body.textContent.includes('Refreshing in the background')`,
+    );
+    await click('Assets (');
+    assert.equal(
+      (await graph()).nodes.find((n) => n.id === ownedAsset.id).archived,
+      true,
+      'Removed asset did not persist across reload',
+    );
+    await invoke(() => document.querySelector('[aria-label="Removed assets"] summary').click());
+    await aria('Restore ' + ownedAsset.name);
+    assert(!(await graph()).nodes.find((n) => n.id === ownedAsset.id).archived);
+    assert(
+      await evaluate(
+        `document.querySelector('.budget-workspace').textContent.includes('Assets (1)')`,
+      ),
+      'Restored asset missing from the active count',
+    );
+    // Reopened and cancelled the estimate without leaving a stuck loading state.
+    await click('AI asset review');
+    await field('Describe your asset', 'slow test car');
+    await field('Your reviewed reference value', 9000);
+    await click('Review asset with AI');
+    await aria('Close asset estimator');
+    await click('AI asset review');
+    assert.equal(
+      await evaluate(`document.querySelector('#ai-asset-description-prompt').disabled`),
+      false,
+    );
+    await aria('Close asset estimator');
+    await click('Trade ledger (');
+    await click('Add Stock Ticker');
+    await field('Ticker Symbol', 'TST');
+    await field('Price at Purchase', 100);
+    await field('Shares Owned', 0);
+    await invoke(() =>
+      [...document.querySelectorAll('button')]
+        .find((b) => b.textContent.trim() === 'Add Stock')
+        .click(),
+    );
+    await wait(
+      `!document.body.textContent.includes('Saving your changes') && !document.body.textContent.includes('Add Stock To Portfolio')`,
+    );
+    const cashBeforeTrade = (await graph()).nodes.find(
+      (n) => n.id === 'budget-cash',
+    ).amountOrBalance;
+    const trade = async (action) =>
+      invoke((action) => {
+        const row = [...document.querySelectorAll('tbody tr')].find((r) =>
+          r.textContent.includes('TST'),
+        );
+        [...row.querySelectorAll('button')].find((b) => b.textContent.includes(action)).click();
+      }, action);
+    await trade('Buy');
+    await field('Quantity of Shares', 2);
+    await field('Price per Share', 100);
+    await click('Execute BUY');
+    await wait(
+      `!document.body.textContent.includes('Saving your changes') && !document.body.textContent.includes('Buy Shares')`,
+    );
+    assert.equal(
+      (await graph()).nodes.find((n) => n.id === 'budget-cash').amountOrBalance,
+      cashBeforeTrade - 200,
+      'Buy created holdings without funding them',
+    );
+    await trade('Sell');
+    await field('Quantity of Shares', 3);
+    await field('Price per Share', 110);
+    await click('Execute SELL');
+    await wait(`document.body.textContent.includes('cannot sell more shares')`);
+    assert.equal(
+      (await graph()).nodes.find((n) => n.id === 'budget-cash').amountOrBalance,
+      cashBeforeTrade - 200,
+    );
+    await field('Quantity of Shares', 2);
+    await click('Execute SELL');
+    await wait(
+      `!document.body.textContent.includes('Saving your changes') && !document.body.textContent.includes('Sell Shares')`,
+    );
+    assert.equal(
+      (await graph()).nodes.find((n) => n.id === 'budget-cash').amountOrBalance,
+      cashBeforeTrade + 20,
+      'Sell proceeds did not return to cash',
+    );
+    await call('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 1,
+      mobile: true,
+    });
+    assert(
+      await evaluate('document.documentElement.scrollWidth<=window.innerWidth+1'),
+      'Budgeting overflowed the narrow viewport',
+    );
+    await shot('budgeting-assets');
+    assert.equal(errors.length, 0, errors.join('\n'));
+    await call('Browser.close').catch(() => {});
+    console.log(
+      'Passed budgeting double-submit protection, transaction edit reconciliation, idempotent demo generation, reviewed AI assets, cancellation and reopen.',
+    );
+    return;
+  }
   if (process.argv.includes('--simulation-races')) {
     await click('Select plan groups');
     await click('Simulate selection');

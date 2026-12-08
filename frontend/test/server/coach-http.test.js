@@ -87,6 +87,15 @@ test('coach HTTP value-asset validates input and returns structured estimation',
     assert.equal((await post(JSON.stringify({ description: '' }))).status, 400);
     assert.equal((await post(JSON.stringify({ description: 'a'.repeat(600) }))).status, 400);
 
+    assert.equal(
+      (await post(JSON.stringify({ description: 'A chair', referenceValue: -1 }))).status,
+      400,
+    );
+    assert.equal(
+      (await post(JSON.stringify({ description: 'A chair', referenceValue: '100' }))).status,
+      400,
+    );
+
     // Valid asset estimation request
     const res = await post(
       JSON.stringify({ description: '2019 Toyota RAV4; my reference amount is $15,000' }),

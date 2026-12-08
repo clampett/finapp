@@ -112,7 +112,7 @@
           <a href="/">Home</a><span aria-hidden="true">/</span><span>How it works</span>
         </nav>
         <p class="eyebrow">FINAPP / HOW IT WORKS</p>
-        <h1>Understand the plan.<br /><span>Then explore the possibilities.</span></h1>
+        <h1>How FinApp works</h1>
         <p class="guide-lead">
           A practical guide to the Node Graph, the household budget, and the simulations behind your
           results.
@@ -126,17 +126,19 @@
       <section id="your-plan" class="guide-section">
         <div class="guide-copy">
           <p class="eyebrow">01 / START WITH A SCENARIO</p>
-          <h2>Give each number the right meaning.</h2>
+          <h2>Accounts, balances and recurring amounts</h2>
           <p>
             Start with the Family demo, or choose a different profile. A demo is an editable
             example, not a bank connection. Sign in to work with your own profile and use the Node
             Graph to describe the plan you want to test.
           </p>
           <p>
-            <strong>Income and expense nodes are monthly amounts.</strong> Checking, savings,
-            investments, and debt nodes are current balances. For example, a $14,000 auto loan
-            balance is different from its $450 monthly payment. Connections and debt-payment
-            overrides tell the model about that payment.
+            <strong
+              >Income and expense nodes are recurring amounts at their selected frequency.</strong
+            >
+            Checking, savings, investments, and debt nodes are current balances. For example, a
+            $14,000 auto loan balance is different from its $450 monthly payment. Connections and
+            debt-payment overrides tell the model about that payment.
           </p>
           <p>
             Include the expenses that matter to your household. The model does not invent groceries,
@@ -217,7 +219,7 @@
       <section id="monthly-budget" class="guide-section">
         <div class="guide-copy">
           <p class="eyebrow">02 / RECONCILE THE BUDGET</p>
-          <h2>Follow the money before following the curve.</h2>
+          <h2>Monthly cash-flow calculations</h2>
           <p>
             For the Family example, $11,250 in gross pay becomes $9,000 after a 20% tax estimate.
             Subtract $4,600 in living expenses and a $450 loan payment: $3,950 remains after bills.
@@ -281,12 +283,11 @@
       <section id="monte-carlo" class="guide-section">
         <div class="guide-copy">
           <p class="eyebrow">03 / MONTE CARLO SIMULATION</p>
-          <h2>One plan. A thousand possible journeys.</h2>
+          <h2>Monte Carlo simulation</h2>
           <p>
             A Monte Carlo simulation repeats the same plan many times while changing the sequence of
-            market returns. Think of it as asking, “What could happen if this plan experienced many
-            different market histories?” It explores uncertainty instead of giving one certain
-            answer.
+            market returns. The resulting distribution shows how different return sequences affect
+            the same starting balances, cash flow and assumptions.
           </p>
           <p>
             The dashboard uses 1,000 simulated paths. Historical mode draws blocks of twelve monthly
@@ -347,7 +348,7 @@
       <section id="markov" class="guide-section">
         <div class="guide-copy">
           <p class="eyebrow">04 / MARKOV REGIME SIMULATION</p>
-          <h2>Account for markets that stay rough for a while.</h2>
+          <h2>Markov regime simulation</h2>
           <p>
             A Markov regime simulation adds the idea that market conditions can persist. A weak
             month can be followed by another weak month, rather than every month being independent
@@ -404,7 +405,7 @@
       <section id="read-results" class="guide-section">
         <div class="guide-copy">
           <p class="eyebrow">05 / READ THE RESULTS</p>
-          <h2>Know what each line is telling you.</h2>
+          <h2>Reading simulation results</h2>
           <p>
             <strong>P50, the median:</strong> half of modeled outcomes are above this value and half
             below. It is not a guaranteed or “most likely” personal outcome.
@@ -416,8 +417,8 @@
           </p>
           <p>
             The percentiles are recalculated at each year, so the lines are summaries across paths
-            rather than three individual journeys. Use the sampled-path view to inspect individual
-            journeys, and the histogram to see the spread at the end.
+            rather than three individual simulation paths. Use the sampled-path view to inspect
+            individual paths, and the histogram to see the spread at the end.
           </p>
           <p>
             <strong>Inflation-adjusted dollars</strong> show purchasing power in today’s terms.
@@ -463,7 +464,7 @@
       <div class="guide-card-grid">
         <article class="guide-card">
           <span class="eyebrow">01</span>
-          <h3>When money runs short</h3>
+          <h3>Cash-flow shortfalls</h3>
           <p>
             The model draws checking first, then savings, then investments. Any remaining shortfall
             becomes modeled borrowing at the selected APR. Later surplus repays that borrowing
@@ -472,7 +473,7 @@
         </article>
         <article class="guide-card">
           <span class="eyebrow">02</span>
-          <h3>Compare against a reference</h3>
+          <h3>Cash-flow reference</h3>
           <p>
             The cash-flow reference follows the same income, spending, and debt rules with market
             and cash returns disabled. It helps distinguish the effect of household saving from the
@@ -481,7 +482,7 @@
         </article>
         <article class="guide-card">
           <span class="eyebrow">03</span>
-          <h3>Keep the limits in view</h3>
+          <h3>Model limitations</h3>
           <p>
             The model does not calculate tax brackets, retirement withdrawals, contribution limits,
             future job loss, or credit limits. Income continues over the chosen horizon unless you
@@ -491,9 +492,9 @@
       </div>
       <section class="guide-cta">
         <div>
-          <p class="eyebrow">PUT THE PICTURE TOGETHER</p>
-          <h2>Try a plan. Learn from the possibilities.</h2>
-          <p>The Family demo is ready to explore. No sign-up required.</p>
+          <p class="eyebrow">TRY FINAPP</p>
+          <h2>Try a sample scenario</h2>
+          <p>Open the Mid-Career Family demo without an account.</p>
         </div>
         <a class="primary-action" href="/dashboard/?demo=true&amp;profile=2">Explore the demo ↗</a>
       </section>
@@ -505,9 +506,7 @@
             <a class="footer-brand" href="/" aria-label="FinApp home"
               ><span aria-hidden="true"></span>FinApp</a
             >
-            <p class="footer-description">
-              Your money, connected. A clearer view of what comes next.
-            </p>
+            <p class="footer-description">Financial planning, cash-flow analysis and simulation.</p>
           </div>
           <!-- Identified the student project without implying a university endorsement. -->
           <div class="footer-project" aria-label="A Rowan University software engineering project">

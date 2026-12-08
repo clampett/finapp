@@ -26,7 +26,7 @@ export function RunDetail({
     <section className="history-detail" aria-labelledby="run-detail-title">
       <div className="history-detail-heading">
         <div>
-          <span className="history-eyebrow">SAVED PERSPECTIVE · READ ONLY</span>
+          <span className="history-eyebrow">SAVED RESULTS · READ ONLY</span>
           <h2 id="run-detail-title">{run.summary.title}</h2>
           <p>
             {modelName(run.summary.kind)} · {run.summary.years} years ·{' '}

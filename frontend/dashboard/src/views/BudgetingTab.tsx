@@ -1,5 +1,5 @@
 import { localBudgetDate } from '../budgeting/budget-validation';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchTarget, useSearchCommand, revealSearchElement } from '../search/SearchNavigation';
 import {
   getScenarioSalary,
@@ -28,6 +28,14 @@ import type {
 } from '../budgeting/types';
 import { PersonalAssets } from '../assets/PersonalAssets';
 import { BudgetSummaryCards } from '../budgeting/BudgetSummaryCards';
+import { BudgetStrategyCard } from '../budgeting/BudgetStrategyCard';
+import {
+  DEFAULT_BUDGET_STRATEGY,
+  evaluateBudgetStrategy,
+  loadBudgetStrategy,
+  saveBudgetStrategy,
+} from '../budgeting/budget-strategy';
+import type { BudgetStrategyConfig } from '../budgeting/budget-strategy';
 import { TransactionSection } from '../budgeting/TransactionSection';
 import { StockSection } from '../budgeting/StockSection';
 import { RecurringSection } from '../budgeting/RecurringSection';
@@ -255,6 +263,55 @@ export function BudgetingTab(props: BudgetingTabProps) {
   const scenarioDebts = getScenarioDebts(graph);
   const budgetComparison = getScenarioBudgetComparison(graph, totalIncome, totalExpense);
 
+  const strategyScope = `${isDemo ? 'demo' : 'user'}:${userId || 1}`;
+  const [strategyState, setStrategyState] = useState<{
+    scope: string;
+    config: BudgetStrategyConfig;
+  }>(() => ({
+    scope: strategyScope,
+    config: loadBudgetStrategy(userId, isDemo),
+  }));
+  useEffect(() => {
+    if (strategyState.scope !== strategyScope) {
+      setStrategyState({
+        scope: strategyScope,
+        config: loadBudgetStrategy(userId, isDemo),
+      });
+    }
+  }, [strategyScope, strategyState.scope, userId, isDemo]);
+
+  const strategyConfig =
+    strategyState.scope === strategyScope
+      ? strategyState.config
+      : loadBudgetStrategy(userId, isDemo);
+
+  const handleChangeStrategy = (next: BudgetStrategyConfig) => {
+    setStrategyState({ scope: strategyScope, config: next });
+    saveBudgetStrategy(userId, isDemo, next);
+  };
+
+  const handleResetStrategy = () => {
+    handleChangeStrategy({ ...DEFAULT_BUDGET_STRATEGY });
+  };
+
+  const strategyEvaluation = useMemo(
+    () =>
+      evaluateBudgetStrategy({
+        transactions: reportingTransactions,
+        recurring: recurringList,
+        totalPortfolioValue,
+        graphNodes: assetSourceGraph.nodes,
+        config: strategyConfig,
+      }),
+    [
+      reportingTransactions,
+      recurringList,
+      totalPortfolioValue,
+      assetSourceGraph.nodes,
+      strategyConfig,
+    ],
+  );
+
   const matchedDebtNode = graph?.nodes?.find(
     (n) =>
       n.nodeType === 'DEBT' &&
@@ -331,6 +388,13 @@ export function BudgetingTab(props: BudgetingTabProps) {
             setActiveSubTab('recurring');
             revealRecords();
           }}
+        />
+
+        <BudgetStrategyCard
+          config={strategyConfig}
+          evaluation={strategyEvaluation}
+          onChangeConfig={handleChangeStrategy}
+          onResetDefault={handleResetStrategy}
         />
 
         {/* Framed the original ledger workflows beneath the recorded activity dashboard. */}

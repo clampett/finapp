@@ -1,74 +1,88 @@
 // Exercised app-wide search with scoped hypothetical records and normal destination components.
 const assert = require('node:assert/strict');
+
 module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base, errors }) => {
   const value = async (selector, text) =>
     invoke(
       (s, v) => {
         const e = document.querySelector(s);
-        if (!e) throw Error('Missing ' + s);
-        Object.getOwnPropertyDescriptor(
-          e instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype,
-          'value',
-        ).set.call(e, v);
+        if (!e) throw new Error('Missing ' + s);
+        const proto =
+          e instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+        const descriptor = Object.getOwnPropertyDescriptor(proto, 'value');
+        if (!descriptor || !descriptor.set) throw new Error('Missing value setter for ' + s);
+        descriptor.set.call(e, v);
         e.dispatchEvent(new Event('input', { bubbles: true }));
         e.dispatchEvent(new Event('change', { bubbles: true }));
       },
       selector,
       text,
     );
-  const key = async (key, modifiers = 0) => {
-    await call('Input.dispatchKeyEvent', { type: 'keyDown', key, modifiers });
-    await call('Input.dispatchKeyEvent', { type: 'keyUp', key, modifiers });
+
+  const key = async (k, modifiers = 0) => {
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: k, modifiers });
+    await call('Input.dispatchKeyEvent', { type: 'keyUp', key: k, modifiers });
   };
+
   const search = async (query, category) => {
     await aria('Search workspace');
     await wait(`document.querySelector('.workspace-search-dialog[open]')`);
     assert.equal(
-      await evaluate(`document.activeElement.getAttribute('aria-label')`),
+      await evaluate(`document.activeElement?.getAttribute('aria-label')`),
       'Search all application content',
     );
     await value('.workspace-search-field input', query);
-    if (category)
-      await invoke(
-        (label) =>
-          [...document.querySelectorAll('.workspace-search-dialog nav button')]
-            .find((b) => b.textContent === label)
-            .click(),
-        category,
-      );
+    if (category) {
+      await invoke((label) => {
+        const btn = [...document.querySelectorAll('.workspace-search-dialog nav button')].find(
+          (b) => b.textContent?.trim() === label,
+        );
+        if (!btn) throw new Error('Missing category button: ' + label);
+        btn.click();
+      }, category);
+    }
     await wait(
-      `!document.querySelector('.workspace-search-status').textContent.includes('Checking')`,
+      `!document.querySelector('.workspace-search-status')?.textContent?.includes('Checking')`,
     );
   };
+
   const result = async (id) => {
-    await invoke((id) => {
+    await invoke((resultId) => {
       const option = [...document.querySelectorAll('[data-result-key]')].find(
-        (e) => e.dataset.resultKey === id,
+        (e) => e.dataset.resultKey === resultId,
       );
-      if (!option) throw Error('Missing result ' + id);
+      if (!option) throw new Error('Missing result ' + resultId);
       option.click();
     }, id);
     await wait(`!document.querySelector('.workspace-search-dialog[open]')`);
   };
+
+  // Seed synthetic test fixtures into localStorage for browser audit
   await invoke(() => {
-    const n = (id, name, nodeType, amountOrBalance, more = {}) => ({
+    const buildFixtureItem = (id, title, kind, metric, extra = {}) => ({
       id,
-      name,
-      nodeType,
-      amountOrBalance,
+      name: title,
+      nodeType: kind,
+      amountOrBalance: metric,
       interestRateApr: 0,
-      ...more,
+      ...extra,
     });
+
     const graph = {
       nodes: [
-        n('salary', 'Café Salary', 'INCOME', 7000),
-        n('cash', 'Shared checking', 'CHECKING', 2000, { groupLabel: 'Core living plan' }),
-        n('expense', 'Groceries & utilities', 'EXPENSE', 1200),
-        n('loan', 'Credit union loan', 'DEBT', 3000, { interestRateApr: 6, minPayment: 100 }),
-        n('cash2', 'Shared checking', 'CHECKING', 300),
-        n('bike', 'Family bicycle', 'ASSET', 1000),
-        n('removed', 'Old savings', 'SAVINGS', 500, { archived: true }),
-        n('whatif', 'Extra shifts', 'INCOME', 500, {
+        buildFixtureItem('salary', 'Café Salary', 'INCOME', 7000),
+        buildFixtureItem('cash', 'Shared checking', 'CHECKING', 2000, {
+          groupLabel: 'Core living plan',
+        }),
+        buildFixtureItem('expense', 'Groceries & utilities', 'EXPENSE', 1200),
+        buildFixtureItem('loan', 'Credit union loan', 'DEBT', 3000, {
+          interestRateApr: 6,
+          minPayment: 100,
+        }),
+        buildFixtureItem('cash2', 'Shared checking', 'CHECKING', 300),
+        buildFixtureItem('bike', 'Family bicycle', 'ASSET', 1000),
+        buildFixtureItem('removed', 'Old savings', 'SAVINGS', 500, { archived: true }),
+        buildFixtureItem('whatif', 'Extra shifts', 'INCOME', 500, {
           scenarioKind: 'what-if',
           groupLabel: 'More overtime',
         }),
@@ -80,56 +94,51 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
       ],
       assumptions: { incomeBasis: 'net', taxRate: 0 },
     };
-    localStorage.setItem('finapp-scenario-v2:demo:2', JSON.stringify(graph));
-    localStorage.setItem(
-      'finapp-budget-v1:demo:2',
-      JSON.stringify({
-        transactions: [
-          {
-            id: 101,
-            description: 'Café groceries',
-            kind: 'expense',
-            amount: 112.5,
-            accountName: 'Checking',
-            categoryName: 'Food',
-            transactionDate: '2026-12-07',
-            notes: 'Costco receipt',
-          },
-        ],
-        recurring: [
-          {
-            id: 201,
-            description: 'Netflix subscription',
-            kind: 'expense',
-            amount: 18,
-            accountName: 'Checking',
-            frequency: 'monthly',
-            intervalCount: 1,
-            startDate: '2026-01-01',
-            nextDueDate: '2026-12-10',
-            isActive: true,
-          },
-        ],
-      }),
-    );
-    localStorage.setItem(
-      'finapp-holdings-v1:demo:2',
-      JSON.stringify([
+
+    const budgetFixture = {
+      transactions: [
         {
-          symbol: 'VTI',
-          companyName: 'Vanguard Total Stock Market',
-          shares: 20,
-          lastPrice: 200,
-          purchasePrice: 180,
-          stockId: 1,
+          id: 101,
+          description: 'Café groceries',
+          kind: 'expense',
+          amount: 112.5,
+          accountName: 'Checking',
+          categoryName: 'Food',
+          transactionDate: '2026-12-07',
+          notes: 'Costco receipt',
         },
-      ]),
-    );
-    localStorage.setItem('finapp-holdings-v1:demo:2:crypto-list', JSON.stringify(['BTC', 'ETH']));
-    localStorage.setItem(
-      'finapp-scenario-v2:demo:2:goals',
-      JSON.stringify({ netWorth: { target: 987654, deadline: '2035-01-01', startValue: 1000 } }),
-    );
+      ],
+      recurring: [
+        {
+          id: 201,
+          description: 'Netflix subscription',
+          kind: 'expense',
+          amount: 18,
+          accountName: 'Checking',
+          frequency: 'monthly',
+          intervalCount: 1,
+          startDate: '2026-01-01',
+          nextDueDate: '2026-12-10',
+          isActive: true,
+        },
+      ],
+    };
+
+    const holdingsFixture = [
+      {
+        symbol: 'VTI',
+        companyName: 'Vanguard Total Stock Market',
+        shares: 20,
+        lastPrice: 200,
+        purchasePrice: 180,
+        stockId: 1,
+      },
+    ];
+
+    const goalsFixture = {
+      netWorth: { target: 987654, deadline: '2035-01-01', startValue: 1000 },
+    };
+
     const runs = Array.from({ length: 14 }, (_, i) => {
       const inputs = {
         years: 1,
@@ -164,15 +173,24 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
         },
       };
     });
-    localStorage.setItem('finapp-simulation-history-v1:demo:2', JSON.stringify(runs));
-    localStorage.setItem(
-      'finapp-scenario-v2:demo:1',
-      JSON.stringify({
-        nodes: [n('private-other', 'Other profile secret', 'CHECKING', 10)],
-        edges: [],
-      }),
+
+    const otherProfileGraph = {
+      nodes: [buildFixtureItem('scoped-other', 'Other profile item', 'CHECKING', 10)],
+      edges: [],
+    };
+
+    window.localStorage.setItem('finapp-scenario-v2:demo:2', JSON.stringify(graph));
+    window.localStorage.setItem('finapp-budget-v1:demo:2', JSON.stringify(budgetFixture));
+    window.localStorage.setItem('finapp-holdings-v1:demo:2', JSON.stringify(holdingsFixture));
+    window.localStorage.setItem(
+      'finapp-holdings-v1:demo:2:crypto-list',
+      JSON.stringify(['BTC', 'ETH']),
     );
+    window.localStorage.setItem('finapp-scenario-v2:demo:2:goals', JSON.stringify(goalsFixture));
+    window.localStorage.setItem('finapp-simulation-history-v1:demo:2', JSON.stringify(runs));
+    window.localStorage.setItem('finapp-scenario-v2:demo:1', JSON.stringify(otherProfileGraph));
   });
+
   await call('Page.reload');
   await wait(`document.querySelectorAll('.canvas-node').length===7`);
   await search('cafe salary', 'Nodes & groups');
@@ -180,7 +198,7 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
   await result('node:salary');
   await wait(`document.querySelector('[aria-label="Close node editor"]')`);
   assert(
-    await evaluate(`document.querySelector('.canvas-host').textContent.includes('Café Salary')`),
+    await evaluate(`document.querySelector('.canvas-host')?.textContent?.includes('Café Salary')`),
   );
   await search('connection groceries');
   await result('edge:e2');
@@ -219,7 +237,7 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
   await search('Vanguard', 'Investments');
   await result('stock:VTI');
   await wait(
-    `document.querySelector('[aria-label="Stock holdings"]')?.textContent.includes('VTI')`,
+    `document.querySelector('[aria-label="Stock holdings"]')?.textContent?.includes('VTI')`,
   );
   await search('Long forgotten', 'Saved runs');
   await result('run:run-13');
@@ -229,10 +247,10 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
   await search('Technology companies', 'News');
   await result('article:' + 'c'.repeat(24));
   await wait(
-    `document.querySelector('.news-search-spotlight')?.textContent.includes('Technology companies')`,
+    `document.querySelector('.news-search-spotlight')?.textContent?.includes('Technology companies')`,
   );
   assert.equal(
-    await evaluate(`document.querySelector('.news-search-spotlight a').hostname`),
+    await evaluate(`document.querySelector('.news-search-spotlight a')?.hostname`),
     'www.cnbc.com',
   );
   await search('goals');
@@ -255,7 +273,7 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
   await search('comparison notebook');
   await result('coach:saved');
   await wait(
-    `document.querySelector('[aria-label="Coach workspace"] [aria-current="page"]')?.textContent.includes('Saved comparisons')`,
+    `document.querySelector('[aria-label="Coach workspace"] [aria-current="page"]')?.textContent?.includes('Saved comparisons')`,
   );
   await search('Ask AI Coach');
   await result('coach:chat');
@@ -264,21 +282,21 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
   await result('group:cash');
   await aria('Enter canvas fullscreen');
   await wait(
-    `document.fullscreenElement || document.querySelector('.canvas-host').dataset.canvasExpanded==='true'`,
+    `document.fullscreenElement || document.querySelector('.canvas-host')?.dataset.canvasExpanded==='true'`,
   );
-  await invoke(() => document.querySelector('.canvas-host').focus());
+  await invoke(() => document.querySelector('.canvas-host')?.focus());
   await key('k', 2);
-  await wait(`document.querySelector('.workspace-search-dialog').open`);
+  await wait(`document.querySelector('.workspace-search-dialog')?.open`);
   await key('Escape');
-  await wait(`!document.querySelector('.workspace-search-dialog').open`);
+  await wait(`!document.querySelector('.workspace-search-dialog')?.open`);
   await aria('Exit canvas fullscreen');
   await invoke(() => {
-    document.querySelector('[aria-label="Search workspace"]').click();
-    document.querySelector('[aria-label="Close workspace search"]').click();
-    document.querySelector('[aria-label="Search workspace"]').click();
+    document.querySelector('[aria-label="Search workspace"]')?.click();
+    document.querySelector('[aria-label="Close workspace search"]')?.click();
+    document.querySelector('[aria-label="Search workspace"]')?.click();
   });
   await wait(
-    `!document.querySelector('.workspace-search-status').textContent.includes('Checking')`,
+    `!document.querySelector('.workspace-search-status')?.textContent?.includes('Checking')`,
   );
   await key('Escape');
   await invoke(() =>
@@ -286,35 +304,35 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
       new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, isComposing: true, bubbles: true }),
     ),
   );
-  assert.equal(await evaluate(`document.querySelector('.workspace-search-dialog').open`), false);
+  assert.equal(await evaluate(`document.querySelector('.workspace-search-dialog')?.open`), false);
   await search('dark mode');
   await result('settings:Appearance');
   await wait(`document.querySelector('[aria-label="Close settings"]')`);
   await search('no-possible-matching-record-999999');
   assert.equal(await evaluate(`document.querySelectorAll('[data-result-key]').length`), 0);
   await key('Enter');
-  assert(await evaluate(`document.querySelector('.workspace-search-dialog').open`));
+  assert(await evaluate(`document.querySelector('.workspace-search-dialog')?.open`));
   await value('.workspace-search-field input', '[.*]');
   await wait(`document.querySelector('.workspace-search-empty')`);
   await key('Escape');
-  await wait(`!document.querySelector('.workspace-search-dialog').open`);
+  await wait(`!document.querySelector('.workspace-search-dialog')?.open`);
   assert.equal(
-    await evaluate(`document.activeElement.getAttribute('aria-label')`),
+    await evaluate(`document.activeElement?.getAttribute('aria-label')`),
     'Search workspace',
   );
   await key('k', 2);
-  await wait(`document.querySelector('.workspace-search-dialog').open`);
+  await wait(`document.querySelector('.workspace-search-dialog')?.open`);
   await value('.workspace-search-field input', 'Financial News');
   await key('ArrowDown');
   await key('ArrowUp');
   await key('Enter');
   await wait(`document.querySelector('.news-tab')`);
   await key('k', 4);
-  await wait(`document.querySelector('.workspace-search-dialog').open`);
+  await wait(`document.querySelector('.workspace-search-dialog')?.open`);
   await key('Escape');
   await aria('User profile and settings');
   await click('Workspace shortcuts');
-  await wait(`document.querySelector('.workspace-search-dialog').open`);
+  await wait(`document.querySelector('.workspace-search-dialog')?.open`);
   await key('Escape');
   await aria('User profile and settings');
   await click('Manage my assets');
@@ -322,6 +340,7 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
   await aria('User profile and settings');
   await click('My saved simulations');
   await wait(`document.querySelector('.history-tab')`);
+
   for (const view of [
     'overview',
     'graph',
@@ -337,28 +356,30 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
     await wait(`document.querySelector('[aria-label="Search workspace"]')`);
     assert(
       await evaluate(
-        `document.querySelector('[aria-label="Search workspace"]').getBoundingClientRect().width>50`,
+        `(document.querySelector('[aria-label="Search workspace"]')?.getBoundingClientRect().width ?? 0) > 50`,
       ),
       view,
     );
   }
+
   // Checked scoped data after switching profiles while the search component was remounted.
   await value('#profile', '1');
-  await search('Other profile secret');
+  await search('Other profile item');
   assert(
     await evaluate(
-      `[...document.querySelectorAll('[data-result-key]')].some(e=>e.dataset.resultKey==='node:private-other')`,
+      `[...document.querySelectorAll('[data-result-key]')].some(e=>e.dataset.resultKey==='node:scoped-other')`,
     ),
   );
   await value('.workspace-search-field input', 'Café Salary');
   assert.equal(await evaluate(`document.querySelectorAll('[data-result-key]').length`), 0);
   await key('Escape');
+
   for (const width of [320, 390, 768, 1024]) {
     await call('Emulation.setDeviceMetricsOverride', {
       width,
       height: 844,
       deviceScaleFactor: 1,
-      mobile: true,
+      mobile: width < 768,
     });
     await search('cash');
     assert(
@@ -367,19 +388,21 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
     );
     assert(
       await evaluate(
-        `document.querySelector('.workspace-search-dialog').getBoundingClientRect().width<=innerWidth`,
+        `(document.querySelector('.workspace-search-dialog')?.getBoundingClientRect().width ?? Infinity) <= innerWidth`,
       ),
       `search overflow ${width}`,
     );
     if (width === 390) await shot('workspace-search-mobile');
     await key('Escape');
   }
-  await invoke(() => localStorage.setItem('user-theme', 'light'));
+
+  await invoke(() => window.localStorage.setItem('user-theme', 'light'));
   await call('Page.reload');
   await wait(`document.querySelector('[aria-label="Search workspace"]')`);
   await search('cash');
   await shot('workspace-search-light');
   await key('Escape');
+
   await call('Emulation.setDeviceMetricsOverride', {
     width: 1440,
     height: 1040,
@@ -393,17 +416,18 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
   await value('#user-display-name', 'Unsaved searchable account');
   await search('Financial News');
   await result('page:news');
-  await wait(`document.querySelector('#settings-exit-title')?.closest('dialog').open`);
+  await wait(`document.querySelector('#settings-exit-title')?.closest('dialog')?.open`);
   await click('Keep editing');
   assert.equal(
-    await evaluate(`document.querySelector('#user-display-name').value`),
+    await evaluate(`document.querySelector('#user-display-name')?.value`),
     'Unsaved searchable account',
   );
   await search('Financial News');
   await result('page:news');
-  await wait(`document.querySelector('#settings-exit-title')?.closest('dialog').open`);
+  await wait(`document.querySelector('#settings-exit-title')?.closest('dialog')?.open`);
   await click('Discard and leave');
   await wait(`document.querySelector('.news-tab')`);
+
   assert.equal(errors.length, 0, errors.join('\n'));
   console.log(
     'Passed shared search on every tab; node/group/removed-node framing, budget records, holdings, news, history beyond page one, goals/settings, menu shortcuts, literal/empty queries, keyboard/IME-safe handlers, profile scope, draft guards and responsive themes.',

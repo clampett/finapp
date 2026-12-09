@@ -48,6 +48,8 @@ class MarketSecurityTest {
             "/api/v1/market/currencies/{code}",
             "/api/v1/market/crypto/BTC/private",
             "/api/v1/market/currencies/EUR/private",
+            "/api/v1/market/diversification",
+            "/api/v1/market/diversification/private",
         })
         String read() {
             return "{}";
@@ -106,6 +108,18 @@ class MarketSecurityTest {
     void nestedCryptoAndCurrencyRoutesStillRequireAuthentication() throws Exception {
         mvc.perform(get("/api/v1/market/crypto/BTC/private")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/market/currencies/EUR/private")).andExpect(
+            status().isUnauthorized()
+        );
+    }
+ 
+    @Test
+    void diversificationReadIsPublic() throws Exception {
+        mvc.perform(get("/api/v1/market/diversification")).andExpect(status().isOk());
+    }
+
+    @Test
+    void nestedDiversificationRoutesStillRequireAuthentication() throws Exception {
+        mvc.perform(get("/api/v1/market/diversification/private")).andExpect(
             status().isUnauthorized()
         );
     }

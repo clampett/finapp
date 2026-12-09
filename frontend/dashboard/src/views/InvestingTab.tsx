@@ -16,6 +16,7 @@ import {
 } from '../investing/portfolio';
 import type { Holding } from '../investing/portfolio';
 import { MarketPrices } from '../investing/MarketPrices';
+import { Diversification } from '../investing/Diversification';
 import { MarketDesk } from '../investing/MarketDesk';
 import { useSearchTarget, useSearchCommand, revealSearchElement } from '../search/SearchNavigation';
 
@@ -411,6 +412,13 @@ function StockHoldings({
     return sum + price * shares;
   }, 0);
 
+  
+  // Gave the diversification check each holding's current dollar value.
+  const positions = rows.map(({ symbol: sym, shares, state, lastPrice }) => ({
+    symbol: sym,
+    value: (isQuote(state) ? state.latest_price : Number(lastPrice || 0)) * shares,
+  }));
+
   useEffect(() => {
     if (total > 0 || holdings.length === 0) {
       if (saveStoredPortfolioValue(storageKey, total)) {
@@ -658,6 +666,7 @@ function StockHoldings({
       )}
       {chartQuote && <StockPriceChart quote={chartQuote} />}
       <p className="text-[11px] text-(--ui-text-73839a) leading-relaxed m-0 mt-3">
+      <Diversification positions={positions} />
         Daily prices come from Yahoo Finance and refresh about once a day; the 1D chart uses cached
         five-minute bars from the latest available trading session. Past performance does not
         predict future results. Only verified USD-priced securities are stored; your selected

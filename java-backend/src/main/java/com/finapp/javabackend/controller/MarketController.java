@@ -131,6 +131,17 @@ public class MarketController {
         return forward(URI.create(pythonBaseUrl + "/api/currencies/" + encode(code)));
     }
 
+    @GetMapping("/diversification")
+    public ResponseEntity<String> diversification(@RequestParam String holdings) {
+        return forward(
+            URI.create(
+                pythonBaseUrl +
+                    "/api/portfolio/diversification?holdings=" +
+                    UriUtils.encodeQueryParam(holdings, StandardCharsets.UTF_8)
+            )
+        );
+    }
+
     @GetMapping("/news")
     public ResponseEntity<String> news() {
         // Forwarded one fixed public feed route without accepting arbitrary publisher URLs.

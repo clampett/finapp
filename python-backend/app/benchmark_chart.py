@@ -9,7 +9,7 @@ from app.price_cache import get_prices
 from app.coach_market import BENCHMARKS
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 
-_lock = threading.Lock()
+_lock = threading.RLock()
 _cache = {}
 _attempts = {}
 _pending = {}
@@ -38,7 +38,7 @@ def _intraday(symbol):
 
 
 def benchmark_chart(symbol, period):
-    # Restricted provider requests to four known benchmarks and four supported chart periods.
+    # Restricted provider requests to known benchmarks and their existing supported chart periods.
     if symbol not in BENCHMARKS or period not in {"1d", "1mo", "1y", "5y"}:
         raise HTTPException(status_code=400, detail="Choose a supported benchmark and timeframe.")
     return _chart_history(symbol, period)
@@ -87,7 +87,7 @@ def _recent(symbol, period, crypto):
 
 def _chart_history(symbol, period, crypto=False):
     now = _now()
-    key = (symbol, period)
+    key = (symbol, period, crypto)
     ttl = timedelta(minutes=5) if period in {"1d", "5d"} else timedelta(hours=24)
     with _lock:
         cached = _cache.get(key)
@@ -113,6 +113,7 @@ def _chart_history(symbol, period, crypto=False):
             _attempts[key] = now
             future = _workers.submit(_load_chart, symbol, period, crypto, now, cached)
             _pending[key] = future
+            future.add_done_callback(lambda completed: _forget_chart(key, completed))
     # Waited outside the shared lock so unrelated carousel instruments could load concurrently.
     try:
         return future.result(timeout=10)
@@ -125,56 +126,64 @@ def _chart_history(symbol, period, crypto=False):
                     _pending.pop(key, None)
 
 
+def _forget_chart(key, future):
+    # Released completed work even after its original HTTP caller timed out.
+    with _lock:
+        if _pending.get(key) is future:
+            _pending.pop(key, None)
+
+
 def _load_chart(symbol, period, crypto, now, cached):
-        key = (symbol, period)
-        try:
-            prices = (
-                _recent(symbol, period, crypto) if period in {"1d", "5d"} else get_prices(symbol, require_currency=True)
+    key = (symbol, period, crypto)
+    try:
+        prices = (
+            _recent(symbol, period, crypto) if period in {"1d", "5d"} else get_prices(symbol, require_currency=True)
+        )
+        prices = prices.sort_index()
+        prices = prices[~prices.index.duplicated(keep="last")]
+        if period not in {"1d", "5d"} and not prices.empty:
+            # Anchored calendar windows to the latest available close rather than pretending cached prices were live.
+            offset = (
+                pd.DateOffset(months=1)
+                if period == "1mo"
+                else pd.DateOffset(months=6)
+                if period == "6mo"
+                else pd.DateOffset(years=int(period[0]))
             )
-            prices = prices.sort_index()
-            prices = prices[~prices.index.duplicated(keep="last")]
-            if period not in {"1d", "5d"} and not prices.empty:
-                # Anchored calendar windows to the latest available close rather than pretending cached prices were live.
-                offset = (
-                    pd.DateOffset(months=1)
-                    if period == "1mo"
-                    else pd.DateOffset(months=6)
-                    if period == "6mo"
-                    else pd.DateOffset(years=int(period[0]))
-                )
-                prices = prices.loc[prices.index >= prices.index[-1] - offset]
-            points = []
-            for date, price in prices.items():
-                if not math.isfinite(float(price)) or price <= 0:
-                    continue
-                stamp = (
-                    date.tz_convert("UTC").isoformat()
-                    if period in {"1d", "5d"}
-                    else date.date().isoformat()
-                )
-                points.append({"date": stamp, "close": float(price)})
-            if not points:
-                raise ValueError("No usable prices.")
-            result = dict(
-                symbol=symbol,
-                period=period,
-                interval="5m" if period == "1d" else "15m" if period == "5d" else "1d",
-                timezone="UTC" if crypto else "America/New_York",
-                currency="USD",
-                adjusted=True,
-                points=points[-1500:],
-                fetched_at=now.isoformat(),
+            prices = prices.loc[prices.index >= prices.index[-1] - offset]
+        points = []
+        for date, price in prices.items():
+            if not math.isfinite(float(price)) or price <= 0:
+                continue
+            stamp = (
+                date.tz_convert("UTC").isoformat()
+                if period in {"1d", "5d"}
+                else date.date().isoformat()
             )
-            with _lock:
-                if key not in _cache and len(_cache) >= 256:
-                    _cache.pop(next(iter(_cache)))
-                _cache[key] = (now, result)
-            return dict(result, stale=False)
-        except Exception as error:
-            # Retained a dated stale chart briefly when the provider failed instead of inventing replacement points.
-            if cached and now - cached[0] < timedelta(hours=24):
-                return dict(cached[1], stale=True)
-            raise HTTPException(
-                status_code=503,
-                detail="This timeframe is temporarily unavailable. Please try again later.",
-            ) from error
+            points.append({"date": stamp, "close": float(price)})
+        if len(points) < 2:
+            raise ValueError("At least two price observations are needed for a chart.")
+        result = dict(
+            symbol=symbol,
+            period=period,
+            interval="5m" if period == "1d" else "15m" if period == "5d" else "1d",
+            timezone="UTC" if crypto else "America/New_York",
+            currency="USD",
+            adjusted=True,
+            # Retained five calendar years of continuous daily crypto observations.
+            points=points[-(2000 if crypto else 1500):],
+            fetched_at=now.isoformat(),
+        )
+        with _lock:
+            if key not in _cache and len(_cache) >= 256:
+                _cache.pop(next(iter(_cache)))
+            _cache[key] = (now, result)
+        return dict(result, stale=False)
+    except Exception as error:
+        # Retained a dated stale chart briefly when the provider failed instead of inventing replacement points.
+        if cached and now - cached[0] < timedelta(hours=24):
+            return dict(cached[1], stale=True)
+        raise HTTPException(
+            status_code=503,
+            detail="This timeframe is temporarily unavailable. Please try again later.",
+        ) from error

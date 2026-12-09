@@ -16,7 +16,7 @@ _attempts = deque()
 SEARCH_TTL = timedelta(minutes=15)
 MAX_SEARCHES_PER_MINUTE = 30
 MAX_CACHED_SEARCHES = 128
-US_EXCHANGES = {"NMS", "NGM", "NCM", "NAS", "NASDAQ", "NYQ", "NYSE", "ASE", "AMEX", "PCX", "NYSEARCA", "BTS", "BATS"}
+US_EXCHANGES = {"NMS", "NGM", "NCM", "NAS", "NASDAQ", "NYQ", "NYSE", "ASE", "AMEX", "PCX", "NYSEARCA", "BTS", "BATS", "PNK", "OQB", "OQX", "OTC", "OTCMKTS"}
 QUERY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 .&'()\-]{0,79}$")
 COIN = re.compile(r"^[A-Z0-9]{1,15}-USD$")
 
@@ -63,6 +63,8 @@ def _clean(rows):
         exchange = row.get("exchange", "")
         kind = row.get("quoteType")
         if not all(isinstance(value, str) for value in [symbol, name, exchange, kind]):
+            continue
+        if row.get("currency") is not None and row.get("currency") != "USD":
             continue
         symbol, exchange = symbol.upper(), exchange.upper()
         if kind == "CRYPTOCURRENCY" and COIN.fullmatch(symbol):

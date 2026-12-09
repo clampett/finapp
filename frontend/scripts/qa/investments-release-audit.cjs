@@ -45,7 +45,7 @@ module.exports = async ({ call, invoke, evaluate, wait, click, shot, base, error
     const b64 = (bytes) => btoa(String.fromCharCode(...bytes));
     const raw = `enc:v1:${b64(iv)}:${b64(new Uint8Array(cipher))}`;
     localStorage.setItem(key, raw);
-    localStorage.removeItem(key + ':k');
+    localStorage.setItem(key + ':k', 'stale-key-fixture');
     sessionStorage.removeItem(key + ':k');
     return { raw, secret, graph: localStorage.getItem('finapp-scenario-v2:demo:2') };
   });
@@ -70,9 +70,7 @@ module.exports = async ({ call, invoke, evaluate, wait, click, shot, base, error
     sessionStorage.removeItem('finapp-budget-v1:demo:2:k');
   });
   await call('Page.reload');
-  await wait(`document.querySelector('[aria-label="Demo budget recovery"]')`);
-  await click('Start a new demo budget');
-  await click('Confirm restart');
+  await wait('document.body.textContent.includes("This demo was reopened with sample budget records")');
   await wait(`!document.querySelector('[aria-label="Demo budget recovery"]')`);
   await wait('document.body.textContent.includes("Grocery Trip")');
   assert(

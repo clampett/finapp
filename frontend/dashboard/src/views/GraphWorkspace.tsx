@@ -135,9 +135,13 @@ export function GraphWorkspace({
       {view === 'settings' && (
         <SettingsReturnBar label={settingsReturnLabel} onClose={onCloseSettings} />
       )}
-      {view !== 'ai' && view !== 'cashflow' && view !== 'budgeting' && view !== 'overview' && (
-        <WorkspaceIntro view={view} live={live} t={t} demo={demo} storageStatus={storageStatus} />
-      )}
+      {view !== 'ai' &&
+        view !== 'cashflow' &&
+        view !== 'budgeting' &&
+        view !== 'overview' &&
+        view !== 'investing' && (
+          <WorkspaceIntro view={view} live={live} t={t} demo={demo} storageStatus={storageStatus} />
+        )}
       {/* Mount only for a real shortfall. Recovery ends the dismissed episode,
           allowing a later shortfall to warn again without reopening on every edit. */}
       {view !== 'cashflow' &&

@@ -91,3 +91,7 @@ Signed-in ledger data is persisted by the Java API; scenario edits remain browse
 ## Removing an asset
 
 In Budgeting → Assets, each active card has a **Remove** action. Confirmation removes its value from active net worth and simulations and removes it from the active Assets count. The saved node is archived, preserving its value, growth, position and ID. Expand **Removed assets** in the same tab to restore it; Node Graph Undo and recently removed-node recovery also use the same graph history. Cancelling removal changes nothing. Removal persists through page reload. It does not record sale proceeds, delete a related debt, or permanently erase transaction history.
+
+## Keyless demo budgets
+
+Preserved an encrypted demo budget whose local and session keys were both missing under a unique `:recovery:` entry before reopening sample transactions and graph-derived schedules. Verified the backup before removing the active orphaned entry. Applied this only to demo profiles, never account records; retained graphs, holdings and other profiles. Displayed a notice explaining that old records were archived rather than decrypted. Kept the existing explicit recovery screen for wrong keys, corrupt records, surviving-key races or failed backups. New demo keys remain persistent across browser sessions.

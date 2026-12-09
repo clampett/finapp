@@ -62,6 +62,24 @@ function keepSecret(storageKey: string, secret: string): boolean {
   return persisted;
 }
 
+// Preserved an orphaned demo copy before reopening sample data; refused account data, newer writes and surviving keys.
+export function archiveKeylessDemoBudget(storageKey: string, raw: string): string {
+  if (
+    !/^finapp-budget-v1:demo:[1-9]\d*$/.test(storageKey) ||
+    !raw.startsWith(DEMO_BUDGET_ENC_PREFIX) ||
+    readSecret(storageKey, false) ||
+    readSecret(storageKey, true) ||
+    localStorage.getItem(storageKey) !== raw
+  )
+    throw new DemoBudgetStorageError('unreadable');
+  const archive = `${storageKey}:recovery:${crypto.randomUUID()}`;
+  localStorage.setItem(archive, raw);
+  if (localStorage.getItem(archive) !== raw || localStorage.getItem(storageKey) !== raw)
+    throw new DemoBudgetStorageError('unavailable');
+  localStorage.removeItem(storageKey);
+  return archive;
+}
+
 export const getDemoStorageSecret = (storageKey: string): string => {
   const existing = readSecret(storageKey, false) || readSecret(storageKey, true);
   if (existing) {

@@ -18,6 +18,7 @@ function runtime(local = new Map(), session = new Map(), options = {}) {
       if (blocked?.read) throw Error('denied');
       return values.get(key) ?? null;
     },
+    removeItem(key) { values.delete(key); },
     setItem(key, value) {
       if (blocked?.write) throw Error('quota');
       values.set(key, String(value));
@@ -133,4 +134,26 @@ test('plaintext migration and empty budgets remained compatible with and without
     transactions: [],
     recurring: [],
   });
+});
+
+
+test('keyless demo restart preserved the exact ciphertext and isolated every other profile', async () => {
+  const r = runtime(); const raw = await r.encryptForDemoStorage(key, payload);
+  r.local.set(key, raw); r.local.delete(key + ':k'); r.session.clear();
+  r.local.set('finapp-budget-v1:demo:1', 'other'); r.local.set('finapp-scenario-v2:demo:2', 'graph');
+  const backup = r.archiveKeylessDemoBudget(key, raw);
+  assert.equal(r.local.get(backup), raw); assert.equal(r.local.has(key), false);
+  assert.equal(r.local.get('finapp-budget-v1:demo:1'), 'other');
+  assert.equal(r.local.get('finapp-scenario-v2:demo:2'), 'graph');
+  const next = await r.encryptForDemoStorage(key, payload); r.local.set(key,next);
+  assert.deepEqual(plain(await runtime(r.local).decryptFromDemoStorage(key,next)),payload);
+});
+test('archive failure or changed data never removed the active saved budget', () => {
+  const raw = 'enc:v1:original:copy'; const local = new Map([[key,raw]]);
+  assert.throws(()=>runtime(local,new Map(),{local:{write:true}}).archiveKeylessDemoBudget(key,raw));
+  assert.equal(local.get(key),raw);
+  assert.throws(()=>runtime(local).archiveKeylessDemoBudget(key,'enc:v1:newer:copy'));
+  assert.throws(()=>runtime(local).archiveKeylessDemoBudget('finapp-budget-v1:user:2',raw));
+  local.set(key+':k','surviving'); assert.throws(()=>runtime(local).archiveKeylessDemoBudget(key,raw));
+  assert.equal(local.get(key),raw);
 });

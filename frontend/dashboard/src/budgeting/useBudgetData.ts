@@ -14,6 +14,7 @@ import {
   DemoBudgetStorageError,
   decryptFromDemoStorage,
   encryptForDemoStorage,
+  archiveKeylessDemoBudget,
 } from './budget-crypto';
 import type {
   Transaction,
@@ -309,15 +310,35 @@ export function useBudgetData({
             }
           } catch (err) {
             if (controller.signal.aborted) return false;
-            if (savedRaw && err instanceof DemoBudgetStorageError) {
-              setDemoRecovery({
-                storageKey: budgetStorageKey,
-                raw: savedRaw,
-                message: err.message,
-              });
+            if (savedRaw && err instanceof DemoBudgetStorageError && err.reason === 'missing-key') {
+              try {
+                archiveKeylessDemoBudget(budgetStorageKey, savedRaw);
+                setStatusMessage({
+                  type: 'info',
+                  text: 'This demo was reopened with sample budget records because its old recovery key was missing. The original encrypted copy was preserved in this browser. Your graph and investment holdings were kept.',
+                });
+              } catch (failure) {
+                setDemoRecovery({
+                  storageKey: budgetStorageKey,
+                  raw: savedRaw,
+                  message:
+                    failure instanceof Error
+                      ? failure.message
+                      : 'A recovery copy could not be preserved.',
+                });
+                return false;
+              }
+            } else {
+              if (savedRaw && err instanceof DemoBudgetStorageError) {
+                setDemoRecovery({
+                  storageKey: budgetStorageKey,
+                  raw: savedRaw,
+                  message: err.message,
+                });
+              }
+              setStatusMessage({ type: 'error', text: (err as Error).message });
+              return false;
             }
-            setStatusMessage({ type: 'error', text: (err as Error).message });
-            return false;
           }
 
           // Reused the same initial demo records as workspace search without generating extra transactions.

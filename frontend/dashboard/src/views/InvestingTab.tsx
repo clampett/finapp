@@ -16,6 +16,7 @@ import {
 } from '../investing/portfolio';
 import type { Holding } from '../investing/portfolio';
 import { MarketPrices } from '../investing/MarketPrices';
+import { MarketDesk } from '../investing/MarketDesk';
 import { useSearchTarget, useSearchCommand, revealSearchElement } from '../search/SearchNavigation';
 
 interface Quote {
@@ -81,16 +82,35 @@ type InvestingProps = {
 };
 
 export function Investing(props: InvestingProps) {
-  // Mounted the market panels with Investing so both dashboard layouts used the same view.
+  const [holdings, setHoldings] = useState<Holding[]>(() => parseLocalHoldings(props.storageKey));
+  // Routed a research choice into the existing holding form without creating a position or recording a trade.
+  function prepareHolding(symbol: string) {
+    window.dispatchEvent(
+      new CustomEvent('finapp-prepare-investment-holding', {
+        detail: { storageKey: props.storageKey, symbol },
+      }),
+    );
+  }
   return (
-    <>
-      <StockHoldings {...props} />
+    <div className="investment-workspace">
+      <MarketDesk
+        key={props.storageKey}
+        storageKey={props.storageKey}
+        holdings={holdings}
+        onAddHolding={prepareHolding}
+      />
+      <StockHoldings {...props} onHoldingsChange={setHoldings} />
       <MarketPrices storageKey={props.storageKey} />
-    </>
+    </div>
   );
 }
 
-function StockHoldings({ storageKey, userId, demo }: InvestingProps) {
+function StockHoldings({
+  storageKey,
+  userId,
+  demo,
+  onHoldingsChange,
+}: InvestingProps & { onHoldingsChange?: (holdings: Holding[]) => void }) {
   const { dollars } = useCurrency();
   const [holdings, setHoldings] = useState<Holding[]>(() => parseLocalHoldings(storageKey));
   const [quotes, setQuotes] = useState<Record<string, QuoteState>>({});
@@ -120,6 +140,29 @@ function StockHoldings({ storageKey, userId, demo }: InvestingProps) {
       );
     },
   );
+  useEffect(() => {
+    onHoldingsChange?.(holdings);
+  }, [holdings, onHoldingsChange]);
+  useEffect(() => {
+    const prepare = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (
+        detail?.storageKey !== storageKey ||
+        typeof detail.symbol !== 'string' ||
+        !/^[A-Z0-9][A-Z0-9.-]{0,9}$/.test(detail.symbol)
+      )
+        return;
+      setSymbol(detail.symbol);
+      const input = document.querySelector<HTMLInputElement>('[aria-label="Ticker symbol"]');
+      input?.scrollIntoView({
+        block: 'center',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      });
+      input?.focus({ preventScroll: true });
+    };
+    window.addEventListener('finapp-prepare-investment-holding', prepare);
+    return () => window.removeEventListener('finapp-prepare-investment-holding', prepare);
+  }, [storageKey]);
   const reserved = useRef(new Set(holdings.map((holding) => holding.symbol)));
   const requests = useRef(new Map<string, AbortController>());
   const selectionIntent = useRef(0);
@@ -617,11 +660,12 @@ function StockHoldings({ storageKey, userId, demo }: InvestingProps) {
       <p className="text-[11px] text-(--ui-text-73839a) leading-relaxed m-0 mt-3">
         Daily prices come from Yahoo Finance and refresh about once a day; the 1D chart uses cached
         five-minute bars from the latest available trading session. Past performance does not
-        predict future results. Only verified USD-priced securities are supported; no currency
-        conversion is performed. Annualized return is compounded yearly growth over the dates shown,
-        using up to ten years of history. Volatility measures annualized daily price variation over
-        that same period. Both require at least one year of history. Charts use adjusted closing
-        prices, which account for splits and dividends. Holdings are saved in this browser only.
+        predict future results. Only verified USD-priced securities are stored; your selected
+        display currency is applied to displayed values. Annualized return is compounded yearly
+        growth over the dates shown, using up to ten years of history. Volatility measures
+        annualized daily price variation over that same period. Both require at least one year of
+        history. Charts use adjusted closing prices, which account for splits and dividends.
+        Holdings are saved in this browser only.
       </p>
     </section>
   );

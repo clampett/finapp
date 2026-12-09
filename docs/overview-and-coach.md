@@ -51,3 +51,17 @@ node frontend/scripts/qa/node-graph-browser-audit.cjs --coach-design
 The isolated browser checks exercise the actual local Python simulation service with explicitly synthetic market observations, not live historical evidence. They verify Overview values, composition modes, goal persistence, exports, empty/negative states, coach model comparisons, percentile/year controls, saved snapshots, cancellation/reruns, guide fallback and responsive themes. `AUDIT_BROWSER` selects Brave; Edge is the default. Tests use disposable browser data and do not mutate the user's active scenario. Wider deployment validation and existing browser-local graph/goal storage boundaries remain unchanged.
 
 Key source files: `DashboardTab.tsx`, `OverviewGraphics.tsx`, `overview-insights.ts`, `ScenarioCoach.tsx`, `CoachBlueprint.tsx`, `CoachComparison.tsx`, `comparison-graphics.ts`, `CoachConversation.tsx`, `overview.css` and `coach-workspace.css`.
+
+## Investments-branch regression audit (2026-12-08)
+
+Replaced the decorative overview orbit and simple equation cards with a net-worth composition map. Traced actual cash/savings, investments and personal-property balances through animated branches into net worth. Labeled debt and overdrafts as **What you owe**, with the explanation “Net worth is what you own after subtracting what you owe.” Kept numbers static, skipped active branches for zero balances, retained negative results and respected pause/reduced motion. Budgeting/Portfolio Focus layouts retain their monthly allocation graphics. Applied the shared fetched display currency to monetary cards and chart labels; settings and USD calculation boundaries are documented in [Simulation math](simulation-model.md#applied-workspace-settings-2026-12-08).
+
+Reviewed the overview layouts introduced in PR #89 alongside the budgeting strategy from PR #88. Kept the new layouts, charts and animations.
+
+- Rolled back an optimistic overview selection after network or demo-storage save failures. Bounded account saves and invalidated pending saves when their profile scope ended.
+- Preserved unsaved profile name/photo fields when only the overview preference changed.
+- Required known purchase costs and quotes for every lot before reporting a combined ticker's gain/loss. Partial costs no longer appeared as a complete profit calculation.
+- Corrected Portfolio Focus descriptions to identify cached prices rather than live trading data.
+- Reused the corrected monthly allocation target in Budgeting Focus. See [Budgeting and AI planning](budgeting-and-ai-planning.md) for its calculation and demo recovery behavior.
+
+Added the `--investments-release` browser audit for missing/stale key recovery, unchanged ciphertext after cancel, preservation before confirmed reset, monthly target totals, all three overview layouts, storage/network rollback and unsaved profile fields. Verified the release audit in Brave and Edge and checked layouts at 320, 390, 768 and 1024 pixels. The broader graph audit checked 24 actual Python model runs; cash flow, coaching, news/history, workspace search, budgeting, debt strategies and CSV centers were also exercised separately.

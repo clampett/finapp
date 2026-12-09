@@ -1,4 +1,5 @@
-import { dollars, money } from '../common/finance';
+import { useCurrency } from '../common/CurrencyContext';
+
 import type { SimulationResult, SimulationType } from './simulation-types';
 
 interface SimulationOutcomeTableProps {
@@ -14,6 +15,7 @@ export function SimulationOutcomeTable({
   metrics,
   forecast,
 }: SimulationOutcomeTableProps) {
+  const { dollars, money } = useCurrency();
   // Excluded investment percentile explanations from the separate debt payoff view.
   if (simulationType === 'debt') {
     return null;

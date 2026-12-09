@@ -10,7 +10,7 @@ const compiled = buildSync({
   platform: 'node',
   format: 'cjs',
   jsx: 'automatic',
-  external: ['react', 'react/jsx-runtime', '../common/finance'],
+  external: ['react', 'react/jsx-runtime', '../common/finance', './finance'],
 }).outputFiles[0].text;
 
 function market() {

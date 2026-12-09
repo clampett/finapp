@@ -1,5 +1,7 @@
+import { MonthlyPlanMotion } from '../common/WorkspaceAnimations';
+import { useCurrency, CurrencyCode } from '../common/CurrencyContext';
 import { lazy, Suspense, useEffect, useMemo } from 'react';
-import { dollars, money, type View } from '../common/finance';
+import { type View } from '../common/finance';
 import { downloadCsv } from '../common/csv-export';
 import { overviewCsv, type overviewInsights } from '../common/overview-insights';
 import { BudgetCompass } from '../common/OverviewGraphics';
@@ -43,6 +45,7 @@ export function OverviewBudgetDisplay({
   onTogglePause,
   onNavigate,
 }: OverviewBudgetDisplayProps) {
+  const { dollars, money } = useCurrency();
   const { t } = model;
   const today = localBudgetDate();
   const budget = useOverviewBudgetSnapshot(userId, demo, model.graph, true);
@@ -61,24 +64,13 @@ export function OverviewBudgetDisplay({
   const strategyEval = useMemo(
     () =>
       evaluateBudgetStrategy({
-        transactions: budget.transactions,
-        recurring: budget.recurring,
-        totalPortfolioValue: portfolioValue,
-        graphNodes: model.graph.nodes,
+        graph: model.graph,
         config: strategyConfig,
       }),
-    [budget.transactions, budget.recurring, portfolioValue, model.graph.nodes, strategyConfig],
+    [model.graph, strategyConfig],
   );
 
   const plannedTransfers = t.plannedSavings + t.plannedInvestment;
-  const allocationDenominator = Math.max(
-    1,
-    t.takeHome,
-    model.commitments + plannedTransfers + t.unassigned,
-  );
-  const committedPct = (model.commitments / allocationDenominator) * 100;
-  const transfersPct = (plannedTransfers / allocationDenominator) * 100;
-  const unassignedPct = (Math.max(0, t.unassigned) / allocationDenominator) * 100;
 
   return (
     <>
@@ -126,7 +118,6 @@ export function OverviewBudgetDisplay({
           </div>
         </div>
         <div className="ov-balance-visual ov-budget-visual">
-          <div className="ov-orbit" aria-hidden="true" />
           <span>{t.surplus < 0 ? 'MONTHLY FUNDING GAP' : 'AVAILABLE AFTER BILLS'}</span>
           <strong className={t.surplus < 0 ? 'negative text-coral' : 'positive text-mint'}>
             {money(Math.abs(t.surplus), true)}
@@ -134,28 +125,11 @@ export function OverviewBudgetDisplay({
           <small>
             {dollars(t.takeHome)} take-home · {dollars(model.commitments)} required commitments
           </small>
-          <div
-            className="ov-segmented-track"
-            aria-label={`Monthly allocation: ${committedPct.toFixed(0)}% bills and loans, ${transfersPct.toFixed(0)}% planned transfers, ${unassignedPct.toFixed(0)}% unassigned`}
-          >
-            <i style={{ width: `${committedPct}%` }} title="Bills & loans" />
-            <em style={{ width: `${transfersPct}%` }} title="Savings & investing transfers" />
-            <b style={{ width: `${unassignedPct}%` }} title="Unassigned cash" />
-          </div>
-          <dl>
-            <div>
-              <dt>Bills &amp; loans</dt>
-              <dd>{dollars(model.commitments)}</dd>
-            </div>
-            <div>
-              <dt>Transfers</dt>
-              <dd>{dollars(plannedTransfers)}</dd>
-            </div>
-            <div>
-              <dt>Unassigned</dt>
-              <dd>{dollars(t.unassigned)}</dd>
-            </div>
-          </dl>
+          <MonthlyPlanMotion
+            income={t.takeHome}
+            bills={model.commitments}
+            saved={plannedTransfers}
+          />
         </div>
       </header>
 
@@ -216,7 +190,7 @@ export function OverviewBudgetDisplay({
           </strong>
           <p>
             {strategyEval.hasData
-              ? `Strategy (${budgetStrategyLabel(strategyConfig)}): ${strategyEval.statusLabel} · ${strategyEval.actualTransactionsPct.toFixed(1)}% transactions vs ${strategyEval.targetTransactionsPct}% target.`
+              ? `Strategy (${budgetStrategyLabel(strategyConfig)}): ${strategyEval.statusLabel} · ${strategyEval.actualTransactionsPct.toFixed(1)}% spending and debt vs ${strategyEval.targetTransactionsPct}% target.`
               : budget.transactionsError
                 ? 'Recorded ledger is currently unavailable.'
                 : `Recorded ledger: ${dollars(activity.income)} in, ${dollars(activity.expense)} out.`}
@@ -323,7 +297,7 @@ export function OverviewBudgetDisplay({
           <div className="ov-strategy-bar">
             <div className="ov-strategy-labels">
               <span>
-                Transactions &amp; recurring:{' '}
+                Spending &amp; debt:{' '}
                 <strong>
                   {strategyEval.hasData ? `${strategyEval.actualTransactionsPct.toFixed(1)}%` : '—'}
                 </strong>
@@ -406,8 +380,8 @@ export function OverviewBudgetDisplay({
       </div>
 
       <p className="ov-note">
-        Current scenario snapshot · USD. Recorded activity reflects saved ledger entries while
-        monthly plan figures reflect active scenario nodes.
+        Current scenario snapshot · <CurrencyCode />. Recorded activity reflects saved ledger
+        entries while monthly plan figures reflect active scenario nodes.
       </p>
     </>
   );

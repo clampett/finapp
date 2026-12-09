@@ -1,5 +1,6 @@
+import { useCurrency } from '../common/CurrencyContext';
 import { useId, useState } from 'react';
-import { colors, dollars } from '../common/finance';
+import { colors } from '../common/finance';
 import type { NodeType } from '../common/finance';
 import type { PulseChart, Tone } from './pulse-models';
 import { pulseDate } from './pulse-models';
@@ -18,6 +19,7 @@ export function PulseGraphic({
   tone: Tone;
   active: boolean;
 }) {
+  const { dollars } = useCurrency();
   const id = useId().replace(/:/g, ''),
     [hover, setHover] = useState<number | null>(null);
   if (!chart)

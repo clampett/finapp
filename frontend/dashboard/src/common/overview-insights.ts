@@ -100,8 +100,9 @@ export function summarizeHoldings(holdings: Holding[]): {
       if (!existing.companyName && h.companyName) existing.companyName = h.companyName;
       if (hasPurchase) {
         existing.costBasis += shares * purchase;
-        existing.hasCostBasis = true;
       }
+      // Required a known cost for every lot before reporting a gain for the combined holding.
+      existing.hasCostBasis = existing.hasCostBasis && hasPurchase && validPrice > 0;
     } else {
       grouped.set(symbol, {
         symbol,
@@ -110,7 +111,7 @@ export function summarizeHoldings(holdings: Holding[]): {
         lastPrice: validPrice,
         marketValue,
         costBasis: hasPurchase ? shares * purchase : 0,
-        hasCostBasis: hasPurchase,
+        hasCostBasis: hasPurchase && validPrice > 0,
       });
     }
   }

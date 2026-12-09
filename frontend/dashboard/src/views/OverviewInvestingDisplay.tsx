@@ -1,6 +1,8 @@
+import { MonthlyPlanMotion } from '../common/WorkspaceAnimations';
+import { useCurrency, CurrencyCode } from '../common/CurrencyContext';
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { API_BASE, dollars, money, type View } from '../common/finance';
+import { API_BASE, type View } from '../common/finance';
 import { downloadCsv } from '../common/csv-export';
 import { sessionHeaders } from '../common/session';
 import { revealSearchElement, useSearchTarget } from '../search/SearchNavigation';
@@ -73,6 +75,7 @@ export function OverviewInvestingDisplay({
   onTogglePause,
   onNavigate,
 }: OverviewInvestingDisplayProps) {
+  const { dollars, money } = useCurrency();
   const { t } = model;
   const searchTarget = useSearchTarget('overview');
   useEffect(() => {
@@ -282,11 +285,6 @@ export function OverviewInvestingDisplay({
   const highConcentration =
     holdingsSummary.positions.length > 0 && holdingsSummary.topConcentrationPct >= 50;
 
-  const investShare = t.assets > 0 ? Math.min(100, (totalInvestments / t.assets) * 100) : 0;
-  const stockShareWithinAssets =
-    t.assets > 0 ? Math.min(100, (portfolioValue / t.assets) * 100) : 0;
-  const nodeShareWithinAssets = Math.max(0, investShare - stockShareWithinAssets);
-
   return (
     <>
       <header className="ov-hero ov-hero-investing ov-reveal">
@@ -297,8 +295,8 @@ export function OverviewInvestingDisplay({
           </p>
           <h1>Investments &amp; wealth overview</h1>
           <p>
-            Monitor tracked stock positions, live price action, projected dividends, and total net
-            worth.
+            Monitor tracked stock positions, cached price history, projected dividends, and total
+            net worth.
           </p>
           <div className="ov-actions">
             {onNavigate && (
@@ -334,7 +332,6 @@ export function OverviewInvestingDisplay({
         </div>
 
         <div className="ov-balance-visual ov-investing-visual">
-          <div className="ov-orbit" aria-hidden="true" />
           <span>TOTAL INVESTED CAPITAL</span>
           <strong className="positive text-mint">{money(totalInvestments, true)}</strong>
           <small>
@@ -343,27 +340,11 @@ export function OverviewInvestingDisplay({
             {investmentNodes.length} scenario{' '}
             {investmentNodes.length === 1 ? 'account' : 'accounts'}
           </small>
-          <div
-            className="ov-segmented-track"
-            aria-label={`Invested capital makes up ${investShare.toFixed(0)}% of total assets`}
-          >
-            <i style={{ width: `${stockShareWithinAssets}%` }} title="Tracked stocks" />
-            <em style={{ width: `${nodeShareWithinAssets}%` }} title="Investment accounts" />
-          </div>
-          <dl>
-            <div>
-              <dt>Stock portfolio</dt>
-              <dd>{dollars(portfolioValue)}</dd>
-            </div>
-            <div>
-              <dt>Invest accounts</dt>
-              <dd>{dollars(nodeInvestmentsTotal)}</dd>
-            </div>
-            <div>
-              <dt>Net worth</dt>
-              <dd>{dollars(t.netWorth)}</dd>
-            </div>
-          </dl>
+          <MonthlyPlanMotion
+            income={t.takeHome}
+            bills={model.commitments}
+            saved={t.plannedInvestment + t.plannedSavings}
+          />
         </div>
       </header>
 
@@ -416,7 +397,7 @@ export function OverviewInvestingDisplay({
           </strong>
           <p>
             {!holdingsSummary.positions.length
-              ? 'Add stocks in Investments to track live prices, dividend income, and portfolio weights here.'
+              ? 'Add stocks in Investments to track cached prices, projected dividend income, and portfolio weights here.'
               : `${dollars(t.plannedInvestment)} per month scheduled for investment transfers · ${dollars(model.reserves)} in liquid reserves.`}
           </p>
         </div>
@@ -659,8 +640,8 @@ export function OverviewInvestingDisplay({
       </div>
 
       <p className="ov-note">
-        Current scenario snapshot · USD. Stock prices reflect the latest available quotes; long-term
-        forecasts remain in Node Graph.
+        Current scenario snapshot · <CurrencyCode />. Stock prices reflect the latest available
+        quotes; long-term forecasts remain in Node Graph.
       </p>
     </>
   );

@@ -37,6 +37,18 @@ public class MarketController {
         return forward(URI.create(pythonBaseUrl + "/api/stocks"));
     }
 
+    // Forwarded discovery queries as encoded data, without allowing caller-supplied provider URLs.
+    @GetMapping("/stocks/search")
+    public ResponseEntity<String> stockSearch(@RequestParam(defaultValue = "") String q) {
+        return forward(
+            URI.create(
+                pythonBaseUrl +
+                    "/api/stocks/search?q=" +
+                    UriUtils.encodeQueryParam(q, StandardCharsets.UTF_8)
+            )
+        );
+    }
+
     @GetMapping("/stocks/{symbol}")
     public ResponseEntity<String> stock(@PathVariable String symbol) {
         return forward(URI.create(pythonBaseUrl + "/api/stocks/" + encode(symbol)));
@@ -90,6 +102,23 @@ public class MarketController {
     @GetMapping("/crypto/{symbol}")
     public ResponseEntity<String> cryptoPrice(@PathVariable String symbol) {
         return forward(URI.create(pythonBaseUrl + "/api/crypto/" + encode(symbol)));
+    }
+
+    // Reused Python's bounded history and coin validation for all supported crypto timeframes.
+    @GetMapping("/crypto/{symbol}/chart")
+    public ResponseEntity<String> cryptoChart(
+        @PathVariable String symbol,
+        @RequestParam(defaultValue = "1mo") String period
+    ) {
+        return forward(
+            URI.create(
+                pythonBaseUrl +
+                    "/api/crypto/" +
+                    encode(symbol) +
+                    "/chart?period=" +
+                    UriUtils.encodeQueryParam(period, StandardCharsets.UTF_8)
+            )
+        );
     }
 
     @GetMapping("/currencies")

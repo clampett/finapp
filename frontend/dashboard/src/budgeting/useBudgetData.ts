@@ -10,7 +10,12 @@ import {
   saveStoredPortfolioValue,
 } from '../investing/portfolio';
 import { syncGraphNodesToRecurring, getAvailableBudgetAccounts } from './budgeting-bridge';
-import { decryptFromDemoStorage, encryptForDemoStorage } from './budget-crypto';
+import {
+  DemoBudgetStorageError,
+  decryptFromDemoStorage,
+  encryptForDemoStorage,
+  archiveKeylessDemoBudget,
+} from './budget-crypto';
 import type {
   Transaction,
   Stock,
@@ -57,6 +62,11 @@ export function useBudgetData({
   const [statusMessage, setStatusMessage] = useState<{
     type: 'info' | 'error' | 'success';
     text: string;
+  } | null>(null);
+  const [demoRecovery, setDemoRecovery] = useState<{
+    storageKey: string;
+    raw: string;
+    message: string;
   } | null>(null);
 
   // Transaction form state
@@ -283,8 +293,9 @@ export function useBudgetData({
 
           let demoTxns: Transaction[] = [];
           let demoRecur: RecurringTransaction[] = [];
+          let savedRaw: string | null = null;
           try {
-            const savedRaw = localStorage.getItem(budgetStorageKey);
+            savedRaw = localStorage.getItem(budgetStorageKey);
             const parsed = await decryptFromDemoStorage<Record<string, unknown>>(
               budgetStorageKey,
               savedRaw,
@@ -298,8 +309,36 @@ export function useBudgetData({
                 : [];
             }
           } catch (err) {
-            setStatusMessage({ type: 'error', text: (err as Error).message });
-            return false;
+            if (controller.signal.aborted) return false;
+            if (savedRaw && err instanceof DemoBudgetStorageError && err.reason === 'missing-key') {
+              try {
+                await archiveKeylessDemoBudget(budgetStorageKey, savedRaw);
+                setStatusMessage({
+                  type: 'info',
+                  text: 'This demo was reopened with sample budget records because its old recovery key was missing. The original encrypted copy was preserved in this browser. Your graph and investment holdings were kept.',
+                });
+              } catch (failure) {
+                setDemoRecovery({
+                  storageKey: budgetStorageKey,
+                  raw: savedRaw,
+                  message:
+                    failure instanceof Error
+                      ? failure.message
+                      : 'A recovery copy could not be preserved.',
+                });
+                return false;
+              }
+            } else {
+              if (savedRaw && err instanceof DemoBudgetStorageError) {
+                setDemoRecovery({
+                  storageKey: budgetStorageKey,
+                  raw: savedRaw,
+                  message: err.message,
+                });
+              }
+              setStatusMessage({ type: 'error', text: (err as Error).message });
+              return false;
+            }
           }
 
           // Reused the same initial demo records as workspace search without generating extra transactions.
@@ -328,6 +367,7 @@ export function useBudgetData({
             }
 
           if (controller.signal.aborted) return false;
+          setDemoRecovery(null);
           setTransactions(demoTxns);
           setRecurringList(syncedDemoRecur);
           isInitialLoaded.current = true;
@@ -478,6 +518,7 @@ export function useBudgetData({
   const lastSyncedGraph = useRef<GraphData | null>(null);
 
   useEffect(() => {
+    setDemoRecovery(null);
     isInitialLoaded.current = false;
     lastSyncedGraph.current = null;
     void loadData(false);
@@ -557,7 +598,8 @@ export function useBudgetData({
 
   useEffect(() => {
     const storageKey = `finapp-holdings-v1:${isDemo ? 'demo' : 'user'}:${userId || 1}`;
-    if (totalPortfolioValue >= 0) {
+    // Published valuations only after loading, so initial empty state could not erase a saved balance.
+    if (initialLoaded && !refreshing && !demoRecovery && totalPortfolioValue >= 0) {
       if (saveStoredPortfolioValue(storageKey, totalPortfolioValue)) {
         isSelfUpdate.current = true;
         notifyPortfolioUpdated();
@@ -566,7 +608,31 @@ export function useBudgetData({
         });
       }
     }
-  }, [totalPortfolioValue, isDemo, userId]);
+  }, [totalPortfolioValue, isDemo, userId, initialLoaded, refreshing, demoRecovery]);
+
+  async function resetDemoBudget() {
+    if (!isDemo || !demoRecovery || activeLoad.current) return;
+    try {
+      const { storageKey, raw } = demoRecovery;
+      // Retained the unreadable copy before an explicitly confirmed reset; refused to discard newer data.
+      if (localStorage.getItem(storageKey) !== raw) {
+        await loadData(false);
+        return;
+      }
+      localStorage.setItem(`${storageKey}:recovery:${crypto.randomUUID()}`, raw);
+      localStorage.removeItem(storageKey);
+      if (await loadData(false))
+        setStatusMessage({
+          type: 'success',
+          text: 'Demo budget restarted. The previous saved copy was retained in this browser.',
+        });
+    } catch {
+      setStatusMessage({
+        type: 'error',
+        text: 'The demo budget could not be restarted. Your saved copy was retained.',
+      });
+    }
+  }
 
   return {
     userId,
@@ -588,6 +654,8 @@ export function useBudgetData({
     setGenerating,
     statusMessage,
     setStatusMessage,
+    demoRecovery,
+    resetDemoBudget,
     activeLoad,
     activeGeneration,
     transDraft,

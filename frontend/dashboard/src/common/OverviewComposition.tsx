@@ -1,6 +1,7 @@
+import { useCurrency } from './CurrencyContext';
 import { useState } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
-import { dollars, money, overviewBreakdown, totals } from './finance';
+import { overviewBreakdown, totals } from './finance';
 import type { AssetHolding, AssetViewMode, GraphData, OverviewMode } from './finance';
 
 // Presented monthly flows and balance-sheet views with separate percentage denominators.
@@ -17,6 +18,7 @@ export default function OverviewComposition({
   initialMode?: OverviewMode;
   initialAssetView?: AssetViewMode;
 }) {
+  const { dollars, money } = useCurrency();
   const t = totals(graph, portfolioValue);
   const [mode, setMode] = useState<OverviewMode>(initialMode);
   // Retained the asset detail level separately from the budget/assets/debt selector.

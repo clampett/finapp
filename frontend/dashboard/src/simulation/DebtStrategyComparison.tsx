@@ -1,4 +1,5 @@
-import { money } from '../common/finance';
+import { useCurrency } from '../common/CurrencyContext';
+
 import { duration, type SimulationResult } from './simulation-types';
 import { debtComparison } from './debt-comparison';
 
@@ -11,6 +12,7 @@ export function DebtStrategyComparison({
   strategy: 'avalanche' | 'snowball';
   onChange: (strategy: 'avalanche' | 'snowball') => void;
 }) {
+  const { money } = useCurrency();
   const comparison = debtComparison(result);
   return (
     <section aria-label="Compare debt strategies" className="mb-5 space-y-3">

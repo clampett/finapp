@@ -1196,6 +1196,15 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
   const [saving, setSaving] = useState(false);
   // Serialized user mutations in event handlers without accessing lock state during render.
   async function exclusive(action: () => Promise<void>) {
+    // Blocked writes until the saved demo could be read or the recovery reset was confirmed.
+    if (data.demoRecovery) return;
+    if (!data.initialLoaded) {
+      setStatusMessage({
+        type: 'info',
+        text: 'Budget records are still loading. Please try again.',
+      });
+      return;
+    }
     if (mutation.current) return;
     mutation.current = true;
     setSaving(true);

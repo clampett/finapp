@@ -1,6 +1,7 @@
+import { useCurrency } from '../common/CurrencyContext';
 import { useMemo, useState } from 'react';
 import type { GraphData, GraphNode } from '../common/finance';
-import { dollars } from '../common/finance';
+
 import { NumberField } from '../common/NumberField';
 import { AiAssetModal } from '../budgeting/AiAssetModal';
 import { filterPersonalAssets, normalizeSearchQuery } from '../budgeting/budgeting-filters';
@@ -20,6 +21,7 @@ export function PersonalAssets({
   startDate?: string;
   endDate?: string;
 }) {
+  const { dollars } = useCurrency();
   const [editing, setEditing] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [estimate, setEstimate] = useState(false);

@@ -13,6 +13,20 @@ from app.stocks import (
 router = APIRouter()
 
 
+@router.get("/api/stocks/search")
+def stock_search(q: str = ""):
+    from app.market_search import search_symbols, InvalidSearch, SearchBusy, SearchUnavailable
+
+    try:
+        return search_symbols(q)
+    except InvalidSearch as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    except SearchBusy as error:
+        raise HTTPException(status_code=429, detail=str(error))
+    except SearchUnavailable as error:
+        raise HTTPException(status_code=503, detail=str(error))
+
+
 @router.get("/api/stocks")
 def popular_stocks():
     return [{"symbol": symbol, "name": name} for symbol, name in POPULAR_STOCKS.items()]

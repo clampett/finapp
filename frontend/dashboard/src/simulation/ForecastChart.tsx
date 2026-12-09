@@ -1,3 +1,4 @@
+import { useCurrency } from '../common/CurrencyContext';
 import { memo, useId, useMemo, useState } from 'react';
 import { scaleSymlog, ticks as valueTicks } from 'd3';
 import {
@@ -12,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { dollars, money } from '../common/finance';
+
 import type { ForecastPoint } from './simulation-types';
 
 export const ForecastChart = memo(function ForecastChart({
@@ -22,6 +23,7 @@ export const ForecastChart = memo(function ForecastChart({
   points: ForecastPoint[];
   realDollars: boolean;
 }) {
+  const { dollars, money } = useCurrency();
   const [samples, setSamples] = useState(false);
   const [reference, setReference] = useState(true);
   const [compressed, setCompressed] = useState(false);
@@ -171,7 +173,7 @@ export const ForecastChart = memo(function ForecastChart({
               stroke="var(--ui-paint-9caec5)"
               strokeWidth={1.3}
               label={{
-                value: '$0 · net worth breakeven',
+                value: `${money(0)} · net worth breakeven`,
                 position: 'insideTopRight',
                 fill: 'var(--ui-paint-a6b7ce)',
                 fontSize: 10,
@@ -209,7 +211,7 @@ export const ForecastChart = memo(function ForecastChart({
                     )}
                     {point.p50 < 0 && (
                       <p className="mt-2 text-(--ui-text-e6a6b2) text-[10px] m-0">
-                        Median liabilities still exceed assets.
+                        Median debt still exceeds assets.
                       </p>
                     )}
                   </div>

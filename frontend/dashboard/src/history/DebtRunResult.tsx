@@ -1,3 +1,4 @@
+import { useCurrency, CurrencyCode } from '../common/CurrencyContext';
 import { useState } from 'react';
 import {
   CartesianGrid,
@@ -8,12 +9,13 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { dollars } from '../common/finance';
+
 import { DebtStrategyComparison } from '../simulation/DebtStrategyComparison';
 import { debtComparison } from '../simulation/debt-comparison';
 import type { SimulationResult } from '../simulation/simulation-types';
 
 export function DebtRunResult({ result }: { result: SimulationResult }) {
+  const { dollars, currency } = useCurrency();
   const [strategy, setStrategy] = useState<'avalanche' | 'snowball'>(
     result.inputs?.debt_strategy === 'snowball' ? 'snowball' : 'avalanche',
   );
@@ -24,7 +26,7 @@ export function DebtRunResult({ result }: { result: SimulationResult }) {
   return (
     <>
       <p className="history-explainer">
-        Original saved debt payoff results · nominal USD. Saved strategy:{' '}
+        Original saved debt payoff results · nominal <CurrencyCode />. Saved strategy:{' '}
         {String(result.inputs?.debt_strategy)}. Switching the view below does not change the saved
         run.
       </p>
@@ -43,7 +45,7 @@ export function DebtRunResult({ result }: { result: SimulationResult }) {
             <Tooltip formatter={(v) => dollars(Number(v))} />
             <Line
               dataKey="balance"
-              name="Remaining debt (USD)"
+              name={`Remaining debt (${currency})`}
               stroke="var(--color-primary)"
               dot={false}
               isAnimationActive={false}

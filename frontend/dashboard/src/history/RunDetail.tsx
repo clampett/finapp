@@ -1,7 +1,8 @@
+import { useCurrency, CurrencyCode } from '../common/CurrencyContext';
 import { DebtRunResult } from './DebtRunResult';
 import { downloadCsv, simulationCsv } from '../common/csv-export';
 import { useState } from 'react';
-import { dollars } from '../common/finance';
+
 import { FeatureIcon } from '../common/FeatureIcon';
 import { ForecastChart } from '../simulation/ForecastChart';
 import { modelName } from './run-store';
@@ -16,6 +17,7 @@ export function RunDetail({
   onRename: (title: string) => void;
   busy: boolean;
 }) {
+  const { dollars } = useCurrency();
   const [title, setTitle] = useState(run.summary.title);
   const points = run.summary.kind === 'debt' ? [] : (run.result[run.summary.kind] ?? []);
   const real = run.summary.kind !== 'debt' && Number(run.inputs.inflation_rate) > 0;
@@ -30,7 +32,7 @@ export function RunDetail({
           <h2 id="run-detail-title">{run.summary.title}</h2>
           <p>
             {modelName(run.summary.kind)} · {run.summary.years} years ·{' '}
-            {real ? 'Inflation adjusted' : 'Nominal USD'} · Saved{' '}
+            {real ? 'Inflation adjusted' : 'Nominal'} <CurrencyCode /> · Saved{' '}
             {new Date(run.summary.createdAt).toLocaleString()}
           </p>
         </div>

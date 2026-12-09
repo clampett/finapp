@@ -36,11 +36,14 @@ class MarketSecurityTest {
             "/api/v1/market/stocks/{symbol}/chart",
             "/api/v1/market/stocks/{symbol}/chart/private",
             "/api/v1/market/stocks",
+            "/api/v1/market/stocks/search",
             "/api/v1/market/stocks/{symbol}",
             "/api/v1/market/private",
             "/api/v1/market/stocks/AAPL/private",
             "/api/v1/market/crypto",
             "/api/v1/market/crypto/{symbol}",
+            "/api/v1/market/crypto/{symbol}/chart",
+            "/api/v1/market/crypto/{symbol}/chart/private",
             "/api/v1/market/currencies",
             "/api/v1/market/currencies/{code}",
             "/api/v1/market/crypto/BTC/private",
@@ -103,6 +106,21 @@ class MarketSecurityTest {
     void nestedCryptoAndCurrencyRoutesStillRequireAuthentication() throws Exception {
         mvc.perform(get("/api/v1/market/crypto/BTC/private")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/market/currencies/EUR/private")).andExpect(
+            status().isUnauthorized()
+        );
+    }
+
+    @Test
+    void publicDiscoveryAndCryptoChartsRemainedReadOnly() throws Exception {
+        mvc.perform(get("/api/v1/market/stocks/search").param("q", "Berkshire Hathaway")).andExpect(
+            status().isOk()
+        );
+        mvc.perform(get("/api/v1/market/crypto/ETH/chart").param("period", "6mo")).andExpect(
+            status().isOk()
+        );
+        mvc.perform(post("/api/v1/market/crypto/ETH/chart")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/market/stocks/search")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/market/crypto/ETH/chart/private")).andExpect(
             status().isUnauthorized()
         );
     }

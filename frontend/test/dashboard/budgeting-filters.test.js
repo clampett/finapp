@@ -9,6 +9,7 @@ const { buildSync } = require('../../landing/node_modules/esbuild/lib/main');
 const sourceRoot = path.join(__dirname, '../../dashboard/src');
 const requireDashboard = createRequire(path.join(sourceRoot, '../package.json'));
 const { renderToStaticMarkup } = requireDashboard('react-dom/server');
+const React = requireDashboard('react');
 
 function loadModule(entryRelativePath, extraContext = {}) {
   const compiled = buildSync({
@@ -133,7 +134,7 @@ test('personal assets retain timestamps through savePersonalAsset and parseGraph
 
 test('SearchFilterBar and empty sections render appropriate states for filters and stock tab', () => {
   const stockBarHtml = renderToStaticMarkup(
-    SearchFilterBar({
+    React.createElement(SearchFilterBar, {
       searchQuery: 'AAPL',
       onSearchQueryChange: () => {},
       startDate: '',
@@ -150,7 +151,7 @@ test('SearchFilterBar and empty sections render appropriate states for filters a
   assert.match(stockBarHtml, /Clear filters/);
 
   const invalidRangeHtml = renderToStaticMarkup(
-    SearchFilterBar({
+    React.createElement(SearchFilterBar, {
       searchQuery: '',
       onSearchQueryChange: () => {},
       startDate: '2026-11-20',
@@ -164,7 +165,7 @@ test('SearchFilterBar and empty sections render appropriate states for filters a
   assert.match(invalidRangeHtml, /From date must be on or before To date/);
 
   const filteredTxHtml = renderToStaticMarkup(
-    TransactionSection({
+    React.createElement(TransactionSection, {
       transactions: [],
       userId: 1,
       isDemo: true,
@@ -186,7 +187,7 @@ test('SearchFilterBar and empty sections render appropriate states for filters a
   assert.match(filteredTxHtml, /No transactions match your search or date filter/);
 
   const filteredRecurHtml = renderToStaticMarkup(
-    RecurringSection({
+    React.createElement(RecurringSection, {
       recurringList: [],
       userId: 1,
       isDemo: true,

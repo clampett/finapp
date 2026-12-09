@@ -1,5 +1,6 @@
+import { useCurrency } from '../common/CurrencyContext';
 import type { GraphData, ScenarioAssumptions, SimulationType } from '../common/finance';
-import { dollars, debtPayment } from '../common/finance';
+import { debtPayment } from '../common/finance';
 import { NumberField } from '../common/NumberField';
 import { BudgetControls } from '../workspace/BudgetControls';
 
@@ -88,6 +89,7 @@ export function SimulationParameters({
   setLoading,
   setError,
 }: SimulationParametersProps) {
+  const { dollars } = useCurrency();
   return (
     <section>
       <div className="text-[8px] text-(--ui-text-889ab6) mb-1.5 font-semibold tracking-wider">
@@ -190,7 +192,7 @@ export function SimulationParameters({
                 type="number"
                 min={-50}
                 max={50}
-                step={0.5}
+                step={0.1}
                 value={annualReturn}
                 onChange={(e) => setAnnualReturn(Number(e.target.value))}
               />
@@ -201,7 +203,7 @@ export function SimulationParameters({
                 type="number"
                 min={0}
                 max={100}
-                step={0.5}
+                step={0.1}
                 value={annualVolatility}
                 onChange={(e) => setAnnualVolatility(Number(e.target.value))}
               />
@@ -255,7 +257,7 @@ export function SimulationParameters({
         className="w-full mt-3 accent-brand cursor-pointer"
         min={0}
         max={100}
-        step={1}
+        step={0.1}
         value={rate}
         onChange={(e) => {
           setLoading(true);
@@ -279,17 +281,18 @@ export function SimulationParameters({
       {simulationType !== 'debt' && (
         <>
           <label className="flex flex-col gap-2 text-[11px] text-(--ui-text-b9c5d9) mt-4.25">
-            {inflation ? 'Net-worth target (today’s $)' : 'Net-worth target (future $)'}
+            {inflation ? 'Net-worth target (today’s USD)' : 'Net-worth target (future USD)'}
             <NumberField
               type="number"
               min={0}
               max={1e12}
-              step={10000}
+              step={0.01}
               value={target}
               onChange={(e) => setTarget(Number(e.target.value))}
             />
             <small className="text-muted">
-              Compared with ending net worth in the same dollar units as the chart.
+              Entered in USD and compared with ending net worth after the same inflation adjustment.
+              Display currency affects labels only.
             </small>
           </label>
           <details className="my-5 border border-(--ui-border-2d3f55) rounded-lg">
@@ -303,7 +306,7 @@ export function SimulationParameters({
                   type="number"
                   min={-50}
                   max={25}
-                  step={0.5}
+                  step={0.1}
                   value={settings.incomeGrowth}
                   onChange={(e) =>
                     onAssumptionsChange({
@@ -319,7 +322,7 @@ export function SimulationParameters({
                   type="number"
                   min={-25}
                   max={25}
-                  step={0.5}
+                  step={0.1}
                   value={settings.expenseGrowth}
                   onChange={(e) =>
                     onAssumptionsChange({
@@ -346,7 +349,7 @@ export function SimulationParameters({
                   type="number"
                   min={0}
                   max={100}
-                  step={0.5}
+                  step={0.1}
                   value={borrowingApr}
                   onChange={(e) => setBorrowingApr(Number(e.target.value))}
                 />

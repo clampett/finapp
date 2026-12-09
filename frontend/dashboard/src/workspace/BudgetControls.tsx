@@ -1,5 +1,6 @@
+import { useCurrency } from '../common/CurrencyContext';
 import { NumberField } from '../common/NumberField';
-import { assumptionsFor, dollars, totals } from '../common/finance';
+import { assumptionsFor, totals } from '../common/finance';
 import type { GraphData, ScenarioAssumptions } from '../common/finance';
 
 export function BudgetControls({
@@ -11,6 +12,7 @@ export function BudgetControls({
   onChange: (settings: ScenarioAssumptions) => void;
   compact?: boolean;
 }) {
+  const { dollars } = useCurrency();
   const settings = assumptionsFor(graph),
     budget = totals(graph);
   const change = (patch: Partial<ScenarioAssumptions>) => onChange({ ...settings, ...patch });

@@ -1,5 +1,6 @@
+import { useCurrency } from '../common/CurrencyContext';
 import { useId, useState } from 'react';
-import { dollars, money } from '../common/finance';
+
 import type { budgetActivity } from './budget-activity';
 type Activity = ReturnType<typeof budgetActivity>;
 const shortDate = (date: string) =>
@@ -11,6 +12,7 @@ const shortDate = (date: string) =>
 
 // Drew cumulative recorded movement from the first filtered entry, without presenting it as a bank balance.
 export function BudgetMovementChart({ activity }: { activity: Activity }) {
+  const { dollars, money } = useCurrency();
   const id = useId().replace(/[^a-z0-9]/gi, '');
   const [focus, setFocus] = useState<number | null>(null);
   const points = activity.buckets;
@@ -27,7 +29,7 @@ export function BudgetMovementChart({ activity }: { activity: Activity }) {
         <div>
           <p className="bd-eyebrow">RECORDED ACTIVITY</p>
           <h3>Recorded income and expenses</h3>
-          <p>Cumulative income minus expenses, starting at $0 for this view.</p>
+          <p>Cumulative income minus expenses, starting at {money(0)} for this view.</p>
         </div>
         <span className="bd-chip">
           {points.length
@@ -54,7 +56,7 @@ export function BudgetMovementChart({ activity }: { activity: Activity }) {
                   <stop offset="100%" stopColor="var(--ui-paint-60a5fa)" stopOpacity=".015" />
                 </linearGradient>
               </defs>
-              {[max, 0, ...(min < 0 ? [min] : [])].map((v, i) => (
+              {[...new Set([max, 0, ...(min < 0 ? [min] : [])])].map((v, i) => (
                 <g key={i}>
                   <line x1="60" x2="740" y1={y(v)} y2={y(v)} className="bd-grid-line" />
                   <text x="50" y={y(v) + 4} textAnchor="end" className="bd-svg-hint">
@@ -177,6 +179,7 @@ export function BudgetMovementChart({ activity }: { activity: Activity }) {
 
 // Reconciled category arcs and ranked bars to recorded expenses, including uncategorized entries.
 export function BudgetSpendingChart({ activity }: { activity: Activity }) {
+  const { dollars, money } = useCurrency();
   const total = activity.expense,
     radius = 72,
     circumference = 2 * Math.PI * radius;

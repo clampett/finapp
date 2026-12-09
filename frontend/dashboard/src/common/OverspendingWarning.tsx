@@ -1,6 +1,6 @@
+import { useCurrency } from './CurrencyContext';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { dollars } from './finance';
 
 interface OverspendingWarningProps {
   income: number;
@@ -13,6 +13,7 @@ export function OverspendingWarning({
   expenses,
   onReviewBudget,
 }: OverspendingWarningProps) {
+  const { dollars } = useCurrency();
   const [dismissed, setDismissed] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const overBy = Math.round((expenses - income) * 100) / 100;

@@ -130,6 +130,31 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.startsWith('/api/')) {
     let body = '';
     for await (const chunk of req) body += chunk;
+    if (process.argv.includes('--investment-workspace') && url.pathname === '/api/v1/market/stocks/search') {
+      const q = (url.searchParams.get('q') ?? '').toLowerCase();
+      res.setHeader('Content-Type','application/json');
+      res.end(JSON.stringify(q.includes('bitcoin') ? [{symbol:'BTC',name:'Bitcoin',kind:'crypto',exchange:'CCC',currency:'USD'}] : q.includes('berk') ? [{symbol:'BRK-B',name:'Berkshire Hathaway',kind:'stock',exchange:'NYQ',currency:'USD'}] : q.includes('micro') ? [{symbol:'MSFT',name:'Microsoft',kind:'stock',exchange:'NMS',currency:'USD'}] : []));
+      return;
+    }
+    const marketChart = url.pathname.match(/^\/api\/v1\/market\/(stocks|crypto)\/([A-Z0-9.-]+)\/chart$/);
+    if (process.argv.includes('--investment-workspace') && marketChart) {
+      const symbol=marketChart[2], period=url.searchParams.get('period') ?? '1mo';
+      const days={ '1d':1,'5d':5,'1mo':32,'6mo':180,'1y':365,'5y':1500 }[period];
+      const count=period==='1d'?78:Math.min(days,1500), step=period==='1d'?300000:86400000;
+      const hash=[...symbol].reduce((a,c)=>a+c.charCodeAt(0),0);
+      const basePrice=marketChart[1]==='crypto'?(symbol==='BTC'?60000:symbol==='ETH'?3000:120):80+hash%200;
+      const end=Date.UTC(2026,11,8,20), points=Array.from({length:count},(_,i)=>({date:period==='1d'?new Date(end-(count-1-i)*step).toISOString():new Date(end-(count-1-i)*step).toISOString().slice(0,10),close:basePrice*(1+Math.sin(i*.35+hash)*.015+(hash%2?1:-1)*i/count*.08)}));
+      res.setHeader('Content-Type','application/json'); res.end(JSON.stringify({symbol,period,currency:'USD',interval:period==='1d'?'5m':'1d',timezone:'America/New_York',adjusted:period!=='1d',stale:false,fetched_at:new Date().toISOString(),points})); return;
+    }
+    if (process.argv.includes('--investment-workspace') && /^\/api\/v1\/market\/stocks\/[A-Z0-9.-]+$/.test(url.pathname)) {
+      const symbol=url.pathname.split('/').at(-1); res.setHeader('Content-Type','application/json'); res.end(JSON.stringify({symbol,name:symbol,currency:'USD',latest_price:200,latest_date:'2026-12-08',history:[{date:'2026-12-07',close:190},{date:'2026-12-08',close:200}],cagr:.05,expected_annual_return:.05,annual_volatility:.15,stats_start_date:'2025-12-08',stats_end_date:'2026-12-08'})); return;
+    }
+    if (url.pathname === '/api/v1/market/currencies') {
+      const rates = { EUR: .9, GBP: .8, JPY: 150, CAD: 1.3, AUD: 1.5, CHF: .85, MXN: 20, INR: 90, CNY: 7.2 };
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify(Object.entries(rates).map(([code, rate]) => ({ code, name: code, per_usd: rate, usd_per_unit: 1 / rate, change_percent: 0, as_of: new Date().toISOString() }))));
+      return;
+    }
     if (url.pathname === '/api/v1/coach/value-asset') {
       const value = JSON.parse(body);
       if (value.description.includes('slow')) await sleep(1500);
@@ -448,6 +473,34 @@ let edge, ws;
   await call('Browser.grantPermissions', { permissions: ['automaticFullscreen'], origin: base });
   await call('Page.navigate', { url: base + '/dashboard/?demo=true&profile=2&view=graph' });
   await wait('document.querySelector(".financial-canvas .canvas-node")');
+  if (process.argv.includes('--investment-workspace')) {
+    await require('./investment-workspace-audit.cjs')({ call, invoke, evaluate, wait, click, shot, base, errors, exportFolder });
+    await call('Browser.close').catch(() => {}); return;
+  }
+  if (process.argv.includes('--currency-exchange')) {
+    await require('./currency-exchange-audit.cjs')({ call, invoke, evaluate, wait, click, shot, base, errors });
+    await call('Browser.close').catch(() => {});
+    return;
+  }
+  if (process.argv.includes('--settings-application')) {
+    await require('./settings-application-audit.cjs')({ call, invoke, evaluate, wait, click, shot, base, errors, simulationInputs, simulationResults });
+    await call('Browser.close').catch(() => {});
+    return;
+  }
+  if (process.argv.includes('--investments-release')) {
+    await require('./investments-release-audit.cjs')({
+      call,
+      invoke,
+      evaluate,
+      wait,
+      click,
+      shot,
+      base,
+      errors,
+    });
+    await call('Browser.close').catch(() => {});
+    return;
+  }
   if (process.argv.includes('--public-layout')) {
     await require('./public-layout-audit.cjs')({ call, invoke, wait, shot, base, errors });
     await call('Browser.close').catch(() => {});
@@ -583,17 +636,17 @@ let edge, ws;
             .querySelector('strong').textContent,
         label,
       );
-    assert.equal(await kpi('Outstanding liabilities'), '$4,000.00');
+    assert.equal(await kpi('Loans & overdrafts'), '$4,000.00');
     assert.equal(await kpi('Monthly take-home'), '$3,000.00');
     assert.equal(await kpi('Available after bills'), '$1,700.00');
     assert(await evaluate(`document.querySelector('.ov-compass').textContent.includes('43.3%')`));
-    const angle = () => evaluate(`getComputedStyle(document.querySelector('.ov-orbit')).transform`);
+    const angle = () => evaluate(`document.querySelector('.equation-value').getAnimations()[0].currentTime`);
     const first = await angle();
     await sleep(160);
     assert.notEqual(await angle(), first);
     await click('Pause motion');
     await wait(
-      `getComputedStyle(document.querySelector('.ov-orbit')).animationPlayState==='paused'`,
+      `getComputedStyle(document.querySelector('.equation-value')).animationPlayState==='paused'`,
     );
     await sleep(50);
     const frozen = await angle();
@@ -677,7 +730,7 @@ let edge, ws;
       features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
     });
     assert.equal(
-      await evaluate(`getComputedStyle(document.querySelector('.ov-orbit')).animationName`),
+      await evaluate(`getComputedStyle(document.querySelector('.equation-value')).animationName`),
       'none',
     );
     await invoke(() => localStorage.setItem('user-theme', 'light'));
@@ -694,7 +747,7 @@ let edge, ws;
     await call('Page.reload');
     await wait(`document.querySelector('.ov-status-warning')`);
     assert.equal(await kpi('Monthly funding gap'), '$1,300.00');
-    assert.equal(await kpi('Outstanding liabilities'), '$30,500.00');
+    assert.equal(await kpi('Loans & overdrafts'), '$30,500.00');
     assert.equal(await evaluate(`document.querySelectorAll('[role="dialog"]').length`), 0);
     assert(
       await evaluate(

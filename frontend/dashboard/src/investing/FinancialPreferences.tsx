@@ -1,7 +1,15 @@
+import { useCurrency } from '../common/CurrencyContext';
+import {
+  displayCurrencies,
+  currencyFormatters,
+  type DisplayCurrencyCode,
+} from '../common/display-currency';
+import { useFxRates } from '../common/FxRatesContext';
+import { currencyNames, rateFor, formatRate, fetchedTime } from '../common/fx-rates';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { GraphData } from '../common/finance';
-import { assumptionsFor, dollars } from '../common/finance';
+import { assumptionsFor, parseGraph } from '../common/finance';
 import {
   normalizeSimulationDefaults,
   simulationFieldNames,
@@ -12,7 +20,8 @@ import { useSettingsDraft } from '../settings/settings-drafts';
 
 const card = 'space-y-4 rounded-xl border border-border bg-surface p-5 sm:p-6';
 const field = 'w-full rounded-lg border border-border bg-raised px-3 py-2 text-sm text-text';
-const action = 'cursor-pointer rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-fg';
+const action =
+  'cursor-pointer rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-fg disabled:opacity-40 disabled:cursor-not-allowed';
 
 export function SimulationPreferences({
   defaults,
@@ -39,11 +48,24 @@ export function SimulationPreferences({
       simulationFieldNames.map((name) => [name, Number(data.get(name))]),
     );
     try {
-      onSave(normalizeSimulationDefaults({ ...draft, ...values }));
+      for (const name of simulationFieldNames) {
+        const value = values[name],
+          field = simulationFields[name];
+        if (
+          !Number.isFinite(value) ||
+          value < field.min ||
+          value > field.max ||
+          (name === 'years' && !Number.isInteger(value))
+        )
+          throw new Error(`Enter a valid ${field.label.toLowerCase()}.`);
+      }
+      const next = normalizeSimulationDefaults({ ...draft, ...values });
+      onSave(next);
+      setDraft(next);
       defaultsDirty(false);
-      setNotice('Simulation defaults saved for this browser.');
-    } catch {
-      setNotice('Browser storage is unavailable. Simulation defaults could not be saved.');
+      setNotice('Saved. New simulations in this profile will use these settings.');
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Simulation defaults could not be saved.');
     }
   }
   return (
@@ -74,6 +96,46 @@ export function SimulationPreferences({
               </label>
             );
           })}
+          <label className="space-y-1 text-sm text-muted">
+            Default graph simulation
+            <select
+              className={field}
+              value={draft.model}
+              onChange={(event) =>
+                setDraft({ ...draft, model: event.target.value as SimulationDefaults['model'] })
+              }
+            >
+              <option value="monte_carlo">Monte Carlo</option>
+              <option value="markov">Markov regimes</option>
+              <option value="debt">Debt payoff</option>
+            </select>
+          </label>
+          <label className="space-y-1 text-sm text-muted">
+            Historical asset class
+            <select
+              className={field}
+              value={draft.assetClass}
+              onChange={(event) =>
+                setDraft({
+                  ...draft,
+                  assetClass: event.target.value as SimulationDefaults['assetClass'],
+                })
+              }
+            >
+              <option value="US_STOCKS">US stocks · SPY</option>
+              <option value="BONDS">US bonds · AGG</option>
+              <option value="INTL_STOCKS">International stocks · EFA</option>
+              <option value="REAL_ESTATE">Real estate · VNQ</option>
+            </select>
+          </label>
+          <label className="flex gap-2 items-center text-sm text-muted">
+            <input
+              type="checkbox"
+              checked={draft.scheduledInvesting}
+              onChange={(event) => setDraft({ ...draft, scheduledInvesting: event.target.checked })}
+            />
+            Include scheduled investment transfers
+          </label>
           <label className="space-y-1 text-sm text-muted">
             Market return source
             <select
@@ -141,17 +203,26 @@ export function SimulationPreferences({
           onSubmit={(event) => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
-            onUpdate({
-              ...graph,
-              assumptions: {
-                incomeBasis: data.get('incomeBasis') === 'net' ? 'net' : 'gross',
-                taxRate: Number(data.get('taxRate')),
-                incomeGrowth: Number(data.get('incomeGrowth')),
-                expenseGrowth: Number(data.get('expenseGrowth')),
-              },
-            });
-            setNotice('Scenario assumptions applied. Check the workspace for save status.');
-            assumptionsDirty(false);
+            try {
+              const next = parseGraph({
+                ...graph,
+                assumptions: {
+                  incomeBasis: data.get('incomeBasis') === 'net' ? 'net' : 'gross',
+                  taxRate: Number(data.get('taxRate')),
+                  incomeGrowth: Number(data.get('incomeGrowth')),
+                  expenseGrowth: Number(data.get('expenseGrowth')),
+                },
+              });
+              onUpdate(next);
+              setNotice('Scenario assumptions applied. Check the workspace for save status.');
+              assumptionsDirty(false);
+            } catch (error) {
+              setNotice(
+                error instanceof Error
+                  ? error.message
+                  : 'Scenario assumptions could not be applied.',
+              );
+            }
           }}
         >
           <h3 className="text-base font-semibold text-text">Scenario cash flow assumptions</h3>
@@ -196,45 +267,32 @@ export function SimulationPreferences({
   );
 }
 
-const currencies = ['USD', 'EUR', 'GBP', 'CAD', 'JPY'] as const;
-type Currency = (typeof currencies)[number];
-
+// Applied the same display preference throughout the workspace while retaining canonical USD inputs.
 export function BalancePreferences({
   graph,
   onUpdate,
-  userId,
+  storageStatus,
 }: {
   graph: GraphData;
   onUpdate: (graph: GraphData) => void;
   userId: number;
+  storageStatus?: string;
 }) {
-  const key = `finapp-balance-display:${userId}`;
-  const [display, setDisplay] = useState<{ currency: Currency; rate: number }>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
-      if (
-        currencies.includes(saved?.currency) &&
-        Number.isFinite(saved?.rate) &&
-        saved.rate > 0 &&
-        saved.rate <= 1e6
-      )
-        return saved;
-    } catch {
-      /* Used the standard USD view when preferences could not be read. */
-    }
-    return { currency: 'USD', rate: 1 };
-  });
+  const display = useCurrency();
+  const fx = useFxRates();
+  const [currency, setCurrency] = useState(display.requestedCurrency);
+  const selectedRate = rateFor(currency, fx.quotes, fx.now);
+  const quote = fx.quotes.find((q) => q.code === currency);
   const [notice, setNotice] = useState('');
-  const [currency, setCurrency] = useState(display.currency);
+  const [balanceNotice, setBalanceNotice] = useState('');
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const currencyDirty = useSettingsDraft('currency-display');
   const balancesDirty = useSettingsDraft('starting-balances');
-  const nodes = graph.nodes.filter(({ nodeType }) =>
-    ['CHECKING', 'SAVINGS', 'INVESTMENT', 'DEBT', 'ASSET'].includes(nodeType),
+  const nodes = graph.nodes.filter(
+    (node) =>
+      !node.archived &&
+      ['CHECKING', 'SAVINGS', 'INVESTMENT', 'DEBT', 'ASSET'].includes(node.nodeType),
   );
-  const converted = new Intl.NumberFormat(undefined, {
-    style: 'currency',
-    currency: display.currency,
-  });
   return (
     <>
       <form
@@ -242,22 +300,30 @@ export function BalancePreferences({
         onChange={() => currencyDirty(true)}
         onSubmit={(event) => {
           event.preventDefault();
-          const rate =
-            currency === 'USD' ? 1 : Number(new FormData(event.currentTarget).get('rate'));
           try {
-            localStorage.setItem(key, JSON.stringify({ currency, rate }));
-            setDisplay({ currency, rate });
+            display.saveDisplay(currency);
             currencyDirty(false);
-            setNotice('Currency display saved.');
-          } catch {
-            setNotice('Browser storage is unavailable. Currency display could not be saved.');
+            setNotice(
+              `Applied ${currency} across this profile. Entered amounts and CSV exports remain USD.`,
+            );
+          } catch (error) {
+            setNotice(
+              error instanceof Error ? error.message : 'Currency display could not be saved.',
+            );
           }
         }}
       >
-        <h3 className="text-base font-semibold text-text">Balance display currency</h3>
+        <h3 className="text-base font-semibold text-text">Workspace display currency</h3>
+        <p className="text-xs text-muted">
+          Applied: {display.currency}
+          {display.unavailable
+            ? ` · ${display.requestedCurrency} rate pending`
+            : ` · ${formatRate(display.rate)} per USD`}
+        </p>
         <p className="text-sm text-muted">
-          Use a manual exchange rate to preview these balances in another currency. Account values
-          and simulations use USD.
+          Applies to balances, cash flow, chart labels and simulation results throughout this
+          profile. Rates are fetched automatically from the same currency feed used in Investments.
+          Saved amounts and simulation calculations remain in USD.
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="space-y-1 text-sm text-muted">
@@ -265,32 +331,61 @@ export function BalancePreferences({
             <select
               className={field}
               value={currency}
-              onChange={(event) => setCurrency(event.target.value as Currency)}
+              onChange={(event) => {
+                setCurrency(event.target.value as DisplayCurrencyCode);
+              }}
             >
-              {currencies.map((code) => (
-                <option key={code}>{code}</option>
+              {displayCurrencies.map((code) => (
+                <option key={code} value={code}>
+                  {code} · {currencyNames[code]}
+                </option>
               ))}
             </select>
           </label>
-          {currency !== 'USD' && (
-            <label className="space-y-1 text-sm text-muted">
-              Units of {currency} per 1 USD
-              <input
-                key={currency}
-                name="rate"
-                className={field}
-                type="number"
-                min="0.000001"
-                max="1000000"
-                step="any"
-                defaultValue={currency === display.currency ? display.rate : undefined}
-                required
-              />
-            </label>
-          )}
+          <div
+            className="rounded-lg border border-border bg-raised px-4 py-3 text-sm"
+            aria-label="Fetched display exchange rate"
+          >
+            <span className="block text-muted">
+              {currency === 'USD' ? 'Base currency' : 'Last fetched exchange rate'}
+            </span>
+            <strong className="block mt-1 text-text">
+              {selectedRate === null
+                ? 'Rate unavailable'
+                : `1 USD = ${formatRate(selectedRate)} ${currency}`}
+            </strong>
+            <span className="block mt-1 text-xs text-muted">
+              {quote
+                ? `Fetched ${fetchedTime(quote.as_of)}`
+                : currency === 'USD'
+                  ? 'USD amounts need no conversion.'
+                  : 'Refresh rates to make this currency available.'}
+            </span>
+          </div>
         </div>
+        {selectedRate !== null && (
+          <p className="text-sm text-muted">
+            Preview: $1,000.00 ={' '}
+            {currencyFormatters({ currency, rate: selectedRate }).dollars(1000)}
+          </p>
+        )}
+        {fx.error && (
+          <p className="text-xs text-coral" role="status">
+            {fx.error} Last available rates are used when available.
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-3">
-          <button className={action}>Save currency display</button>
+          <button className={action} disabled={selectedRate === null}>
+            Apply display currency
+          </button>
+          <button
+            type="button"
+            className="rounded-lg border border-border px-4 py-2 text-sm text-text disabled:opacity-50"
+            disabled={fx.loading}
+            onClick={() => void fx.refresh()}
+          >
+            {fx.loading ? 'Refreshing rates…' : 'Refresh exchange rates'}
+          </button>
           <span role="status" className="text-sm text-muted">
             {notice}
           </span>
@@ -301,46 +396,64 @@ export function BalancePreferences({
         onChange={() => balancesDirty(true)}
         onSubmit={(event) => {
           event.preventDefault();
-          const data = new FormData(event.currentTarget);
-          onUpdate({
-            ...graph,
-            nodes: graph.nodes.map((node) =>
-              data.has(node.id) ? { ...node, amountOrBalance: Number(data.get(node.id)) } : node,
-            ),
-          });
-          balancesDirty(false);
+          try {
+            const next = parseGraph({
+              ...graph,
+              nodes: graph.nodes.map((node) => {
+                if (!(node.id in drafts)) return node;
+                const amount = Number(drafts[node.id]);
+                if (
+                  !drafts[node.id].trim() ||
+                  !Number.isFinite(amount) ||
+                  Math.abs(amount) > 1e12 ||
+                  (!['CHECKING', 'SAVINGS'].includes(node.nodeType) && amount < 0)
+                )
+                  throw new Error(`Enter a valid USD balance for ${node.name}.`);
+                return { ...node, amountOrBalance: amount };
+              }),
+            });
+            onUpdate(next);
+            setDrafts({});
+            balancesDirty(false);
+            setBalanceNotice(
+              'Starting balances applied to Overview, Node Graph, cash flow and new simulations. Check workspace save status for persistence.',
+            );
+          } catch (error) {
+            setBalanceNotice(
+              error instanceof Error ? error.message : 'Starting balances could not be applied.',
+            );
+          }
         }}
       >
         <h3 className="text-base font-semibold text-text">Scenario starting balances</h3>
         <p className="text-sm text-muted">
-          Edit the starting amounts used by the Node Graph and forecasts. These edits are saved with
-          the scenario on this device.
+          Enter USD amounts for the graph accounts used by your forecasts. Stock holdings are
+          managed separately in Investments. These changes update the current scenario, not
+          previously saved simulation results.
         </p>
         {nodes.length ? (
           <>
             <div className="grid gap-4 sm:grid-cols-2">
               {nodes.map((node) => (
-                <label
-                  key={node.id + ':' + node.amountOrBalance}
-                  className="space-y-1 text-sm text-muted"
-                >
+                <label key={node.id} className="space-y-1 text-sm text-muted">
                   <span className="block">
-                    {node.name} · {node.nodeType.toLowerCase()} (USD)
+                    {node.name} · {node.nodeType.toLowerCase()}{' '}
+                    {node.scenarioKind === 'what-if' ? '· What-if' : ''}{' '}
+                    {node.disabled ? '· Disabled' : ''} (USD)
                   </span>
                   <input
                     className={field}
                     type="number"
                     name={node.id}
-                    defaultValue={node.amountOrBalance}
+                    value={drafts[node.id] ?? String(node.amountOrBalance)}
+                    onChange={(event) => setDrafts({ ...drafts, [node.id]: event.target.value })}
                     min={['CHECKING', 'SAVINGS'].includes(node.nodeType) ? -1e12 : 0}
                     max={1e12}
                     step="any"
                     required
                   />
                   <span className="block text-xs">
-                    {display.currency === 'USD'
-                      ? dollars(node.amountOrBalance)
-                      : `≈ ${converted.format(node.amountOrBalance * display.rate)}`}
+                    Current saved balance: {display.dollars(node.amountOrBalance)}
                   </span>
                 </label>
               ))}
@@ -349,8 +462,16 @@ export function BalancePreferences({
           </>
         ) : (
           <p className="text-sm text-muted">
-            Add a checking, savings, investment, or debt node in Node Graph to edit its balance
-            here.
+            Add a checking, savings, investment, debt or asset node in Node Graph to edit its
+            balance here.
+          </p>
+        )}
+        <p role="status" className="text-sm text-muted">
+          {balanceNotice}
+        </p>
+        {storageStatus && (
+          <p role="status" className="text-xs text-muted">
+            {storageStatus}
           </p>
         )}
       </form>

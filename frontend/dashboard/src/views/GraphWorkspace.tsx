@@ -1,3 +1,4 @@
+import { useCurrency } from '../common/CurrencyContext';
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { parseScenarioCsv } from '../workspace/scenario-csv';
 import { OverspendingWarning } from '../common/OverspendingWarning';
@@ -8,7 +9,7 @@ import { DashboardTab } from './DashboardTab';
 import { loadSimulationDefaults, simulationSettingsKey } from '../simulation/simulationPreferences';
 import type { UserProfile } from './SettingsTab';
 import type { OverviewLayout } from '../common/overview-layout';
-import { money, parseGraph, totals } from '../common/finance';
+import { parseGraph, totals } from '../common/finance';
 import type { SimulationType, View } from '../common/finance';
 import { useScenarioGraph } from '../workspace/useScenarioGraph';
 import { useGraphEditing } from '../workspace/useGraphEditing';
@@ -75,6 +76,7 @@ export function GraphWorkspace({
   onCloseSettings: () => void;
   registerSettingsGuard: (guard: SettingsLeaveGuard | null) => void;
 }) {
+  const { money } = useCurrency();
   // Composed the graph state, portfolio snapshot, and editor while keeping the active view here.
   const { portfolioValue, dividendFlows, holdings } = useWorkspacePortfolio(userId, demo);
   const scenario = useScenarioGraph(userId, demo);
@@ -94,7 +96,9 @@ export function GraphWorkspace({
   const [simType, setSimType] = useState<SimulationType | null>(null);
   const editor = useGraphEditing(scenario, view, simType);
   const { importRef, setSelected, selectionIds, selectEdge } = editor;
-  const [model, setModel] = useState<SimulationType>('monte_carlo');
+  const [model, setModel] = useState<SimulationType>(
+    () => loadSimulationDefaults(userId, demo).model,
+  );
   // Used the canvas selection as the only forecast scope, without expanding connected families or adding account-wide data.
   const simulationGraph = useMemo(
     () => scopeGraph(graph, 'selected', selectionIds),
@@ -102,12 +106,14 @@ export function GraphWorkspace({
   );
   function runSimulation(type: SimulationType) {
     if (!canSimulateSelection(simulationGraph, type)) return;
+    // Refreshed persisted defaults at launch, including changes saved in another tab.
+    setSimulationDefaults(loadSimulationDefaults(userId, demo));
     setModel(type);
     setSimType(type);
   }
-  // Loaded saved forecast defaults only for signed-in accounts.
+  // Loaded profile-scoped defaults for both demo and signed-in simulations.
   const [simulationDefaults, setSimulationDefaults] = useState(() =>
-    demo ? undefined : loadSimulationDefaults(userId),
+    loadSimulationDefaults(userId, demo),
   );
   // Excluded what-if alternatives from the real plan while leaving them available in Node Graph.
   const plan = useMemo(() => planGraph(graph), [graph]);
@@ -129,9 +135,13 @@ export function GraphWorkspace({
       {view === 'settings' && (
         <SettingsReturnBar label={settingsReturnLabel} onClose={onCloseSettings} />
       )}
-      {view !== 'ai' && view !== 'cashflow' && view !== 'budgeting' && view !== 'overview' && (
-        <WorkspaceIntro view={view} live={live} t={t} demo={demo} storageStatus={storageStatus} />
-      )}
+      {view !== 'ai' &&
+        view !== 'cashflow' &&
+        view !== 'budgeting' &&
+        view !== 'overview' &&
+        view !== 'investing' && (
+          <WorkspaceIntro view={view} live={live} t={t} demo={demo} storageStatus={storageStatus} />
+        )}
       {/* Mount only for a real shortfall. Recovery ends the dismissed episode,
           allowing a later shortfall to warn again without reopening on every edit. */}
       {view !== 'cashflow' &&
@@ -215,6 +225,7 @@ export function GraphWorkspace({
           }
         >
           <ScenarioCoach
+            defaults={simulationDefaults}
             graph={loaded && !error ? plan : undefined}
             onOpenGraph={() => onNavigate('graph')}
           />
@@ -287,32 +298,34 @@ export function GraphWorkspace({
                     onSelectOverviewLayout={onSelectOverviewLayout}
                     registerLeaveGuard={registerSettingsGuard}
                     simulationSettings={
-                      !demo &&
-                      simulationDefaults && (
-                        <SimulationPreferences
-                          defaults={simulationDefaults}
-                          onSave={(value) => {
-                            localStorage.setItem(
-                              simulationSettingsKey(userId),
-                              JSON.stringify(value),
-                            );
-                            setSimulationDefaults(value);
-                          }}
-                          graph={graph}
-                          onUpdate={update}
-                          ready={loaded && !error}
-                        />
-                      )
+                      <SimulationPreferences
+                        defaults={simulationDefaults}
+                        onSave={(value) => {
+                          localStorage.setItem(
+                            simulationSettingsKey(userId, demo),
+                            JSON.stringify(value),
+                          );
+                          setSimulationDefaults(value);
+                          setModel(value.model);
+                        }}
+                        graph={graph}
+                        onUpdate={update}
+                        ready={loaded && !error}
+                      />
                     }
                     financialSettings={
-                      !demo &&
-                      (loaded && !error ? (
-                        <BalancePreferences graph={graph} onUpdate={update} userId={userId} />
+                      loaded && !error ? (
+                        <BalancePreferences
+                          graph={graph}
+                          onUpdate={update}
+                          userId={userId}
+                          storageStatus={storageStatus}
+                        />
                       ) : (
                         <p role="status" className="text-sm text-muted">
                           Scenario balances are currently unavailable.
                         </p>
-                      ))
+                      )
                     }
                   />
                 ) : view === 'graph' ? (
@@ -364,7 +377,7 @@ export function GraphWorkspace({
           <span className="inline-block w-1.5 h-1.5 rounded-full bg-(--ui-surface-73d9af) mr-1 align-middle" />{' '}
           Scenario workspace
         </span>
-        <span>Educational modeling · All amounts in USD</span>
+        <span>Educational modeling · Base amounts and form inputs: USD</span>
       </footer>
       {view === 'graph' && simType && (
         <WorkspaceForecastModal

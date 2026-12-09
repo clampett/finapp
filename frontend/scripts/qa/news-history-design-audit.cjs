@@ -212,7 +212,7 @@ module.exports = async ({
   await wait(`document.querySelector('.history-motion-paused')`);
   assert.equal(
     await evaluate(
-      `getComputedStyle(document.querySelector('.history-archive-orbit')).animationPlayState`,
+      `getComputedStyle(document.querySelector('.saved-run-preview')).animationPlayState`,
     ),
     'paused',
   );
@@ -241,7 +241,7 @@ module.exports = async ({
   await shot('history-design-light');
   assert.equal(
     await evaluate(
-      `getComputedStyle(document.querySelector('.history-archive-orbit')).animationName`,
+      `getComputedStyle(document.querySelector('.saved-run-preview')).animationName`,
     ),
     'none',
   );

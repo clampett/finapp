@@ -1,9 +1,11 @@
-import { dollars, money } from './finance';
+import { useCurrency, CurrencyCode } from './CurrencyContext';
+
 import type { overviewInsights } from './overview-insights';
 type Model = ReturnType<typeof overviewInsights>;
 
 // Drew the signed assets-minus-liabilities bridge, retaining negative net worth below zero.
 export function BalanceBridge({ model }: { model: Model }) {
+  const { dollars, money } = useCurrency();
   const { t } = model,
     max = Math.max(1, t.assets, t.netWorth),
     min = Math.min(0, t.netWorth);
@@ -11,7 +13,7 @@ export function BalanceBridge({ model }: { model: Model }) {
   const steps = [
     { name: 'Assets', start: 0, end: t.assets, value: t.assets, color: 'var(--color-mint)' },
     {
-      name: 'Liabilities',
+      name: 'What you owe',
       start: t.assets,
       end: t.netWorth,
       value: -t.debt,
@@ -30,21 +32,23 @@ export function BalanceBridge({ model }: { model: Model }) {
       <div className="ov-panel-heading">
         <div>
           <p className="ov-eyebrow">BALANCE SHEET</p>
-          <h3>Assets and liabilities</h3>
-          <p>Assets minus liabilities equals net worth.</p>
+          <h3>What you own and owe</h3>
+          <p>What you own minus what you owe equals net worth.</p>
         </div>
-        <span className="ov-chip">Balance sheet · USD</span>
+        <span className="ov-chip">
+          Balance sheet · <CurrencyCode />
+        </span>
       </div>
       <div className="ov-chart-scroll" tabIndex={0} aria-label="Scrollable balance sheet chart">
         <svg
           viewBox="0 0 560 260"
           className="ov-bridge"
           role="img"
-          aria-label={`Assets ${dollars(t.assets)} minus liabilities ${dollars(t.debt)} equals net worth ${dollars(t.netWorth)}`}
+          aria-label={`Assets ${dollars(t.assets)} minus debt ${dollars(t.debt)} equals net worth ${dollars(t.netWorth)}`}
         >
           <line x1="32" x2="540" y1={y(0)} y2={y(0)} className="ov-grid-line" />
           <text x="32" y={y(0) - 7} className="ov-svg-hint">
-            $0
+            {money(0)}
           </text>
           {steps.map((s, i) => (
             <g key={s.name}>
@@ -86,7 +90,7 @@ export function BalanceBridge({ model }: { model: Model }) {
         </svg>
       </div>
       <p className="ov-note">
-        Liabilities include loans and overdrawn cash accounts. Balances are separate from monthly
+        What you owe includes loans and overdrawn cash accounts. Balances are separate from monthly
         income and payments.
       </p>
     </article>
@@ -95,6 +99,7 @@ export function BalanceBridge({ model }: { model: Model }) {
 
 // Compared required monthly costs with take-home pay without turning the ratio into a financial health score.
 export function BudgetCompass({ model }: { model: Model }) {
+  const { dollars } = useCurrency();
   const ratio = model.coverage,
     length = Math.PI * 83;
   return (

@@ -1,4 +1,5 @@
-import { dollars } from '../common/finance';
+import { useCurrency } from '../common/CurrencyContext';
+
 import { FeatureIcon } from '../common/FeatureIcon';
 import { modelName } from './run-store';
 import type { RunSummary } from './run-store';
@@ -28,6 +29,7 @@ export function RunCard({
   onCancel: () => void;
   onDelete: () => void;
 }) {
+  const { dollars } = useCurrency();
   return (
     <article className={`history-run ${selected ? 'history-selected' : ''}`}>
       <div className="history-run-top">

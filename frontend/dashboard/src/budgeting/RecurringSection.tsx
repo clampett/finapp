@@ -1,6 +1,7 @@
+import { useCurrency } from '../common/CurrencyContext';
 import type { FormEvent, Dispatch, SetStateAction } from 'react';
 import type { GraphData, GraphNode } from '../common/finance';
-import { dollars } from '../common/finance';
+
 import type { RecurringTransaction } from './types';
 import { RecurringModal } from './RecurringModal';
 import type { getScenarioSalary, getScenarioDebts } from './budgeting-bridge';
@@ -53,6 +54,7 @@ export function RecurringSection({
   onCancelRecur,
   hasActiveFilters = false,
 }: RecurringSectionProps) {
+  const { dollars } = useCurrency();
   return (
     <section aria-labelledby="recurring-section-heading">
       <div

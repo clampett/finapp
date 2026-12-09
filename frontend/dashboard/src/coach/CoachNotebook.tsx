@@ -1,4 +1,5 @@
-import { money } from '../common/finance';
+import { useCurrency } from '../common/CurrencyContext';
+
 import type { CoachComparison, CoachSettings } from './coach-engine';
 import { Comparison } from './CoachComparison';
 
@@ -22,6 +23,7 @@ export function CoachNotebook({
   onSelect: (id: number) => void;
   onRemove: (id: number) => void;
 }) {
+  const { money, currency } = useCurrency();
   const selected = saved.find((entry) => entry.id === selectedId) ?? saved[0];
   // Read the saved assumptions rather than controls that may have changed since the run.
   const assumptions = selected?.assumptions;
@@ -33,7 +35,7 @@ export function CoachNotebook({
         ['Annual volatility', `${(assumptions.volatility * 100).toFixed(1)}%`],
         ['Unallocated surplus invested', `${assumptions.investmentRate}%`],
         ['Stress intensity', `${assumptions.intensity}×`],
-        ['Target in today’s USD', money(assumptions.target)],
+        [`Target in today’s ${currency}`, money(assumptions.target)],
       ]
     : [];
   return (

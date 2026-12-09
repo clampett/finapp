@@ -8,7 +8,7 @@ const { transformSync } = require('../../landing/node_modules/esbuild');
 function load(file, modules = {}, globals = {}) {
   const context = {
     module: { exports: {} },
-    require: (name) => modules[name] || {},
+    require: (name) => modules[name] || (name.endsWith('/CurrencyContext') ? { useCurrency: () => ({ dollars: (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n), money: (n) => '$' + Math.round(n).toLocaleString('en-US'), currency: 'USD' }), CurrencyCode: () => 'USD' } : {}),
     ...globals,
   };
   vm.runInNewContext(
@@ -143,6 +143,7 @@ function workspace() {
     },
     'react/jsx-runtime': jsxRuntime,
     '../common/finance': finance,
+    '../simulation/simulationPreferences': { loadSimulationDefaults: () => ({ model: 'monte_carlo' }) },
     '../common/OverspendingWarning': { OverspendingWarning: Marker },
     '../workspace/graph-workspace': { scopeGraph: (graph) => graph },
     '../workspace/cash-flow-groups': groups,

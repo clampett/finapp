@@ -1,5 +1,7 @@
+import { useCurrency, CurrencyCode } from '../common/CurrencyContext';
+import type { SimulationDefaults } from '../simulation/simulationPreferences';
 import { useEffect, useRef, useState } from 'react';
-import { money } from '../common/finance';
+
 import type { GraphData } from '../common/finance';
 import {
   coachChecks,
@@ -28,15 +30,32 @@ const button =
 export function ScenarioCoach({
   graph,
   onOpenGraph,
+  defaults,
 }: {
   graph?: GraphData;
   onOpenGraph: () => void;
+  defaults?: SimulationDefaults;
 }) {
+  const { money } = useCurrency();
   const [copy, setCopy] = useState<GraphData | null>(null);
   const [preset, setPreset] = useState<CoachPreset>('expenses');
-  const [model, setModel] = useState<CoachModel>('monte_carlo');
-  const [years, setYears] = useState(20);
-  const [settings, setSettings] = useState<CoachSettings>({ ...defaultCoachSettings });
+  const [model, setModel] = useState<CoachModel>(
+    defaults?.model === 'markov' ? 'markov' : 'monte_carlo',
+  );
+  const [years, setYears] = useState(defaults?.years ?? 20);
+  // Initialized paired comparisons from saved numerical defaults while retaining their manual-return model.
+  const [settings, setSettings] = useState<CoachSettings>(() => ({
+    ...defaultCoachSettings,
+    ...(defaults
+      ? {
+          annualReturn: defaults.annualReturn / 100,
+          inflation: defaults.inflation / 100,
+          fee: defaults.fee / 100,
+          target: defaults.target,
+          investmentRate: defaults.contribution,
+        }
+      : {}),
+  }));
   const [market, setMarket] = useState<MarketAssumption | null>(null);
   const [result, setResult] = useState<CoachComparison | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,7 +75,14 @@ export function ScenarioCoach({
   );
   const scenario = copy ?? sampleScenario;
   // Kept both runs on the same snapshot, seed, horizon and baseline assumptions.
-  const inputs = coachInputs(scenario, model, years, preset, market?.volatility, settings);
+  const inputs = coachInputs(
+    scenario,
+    model,
+    years,
+    preset,
+    market?.volatility ?? (defaults?.volatility ?? 15) / 100,
+    settings,
+  );
   const checks = coachChecks(scenario);
   useEffect(
     () => () => {
@@ -319,7 +345,8 @@ export function ScenarioCoach({
               {result && (
                 <section className="ac-results-panel">
                   <p className="m-0 text-xs text-muted">
-                    {coachModels[model]} · Target {money(settings.target)} in today’s USD
+                    {coachModels[model]} · Target {money(settings.target)} in today’s{' '}
+                    <CurrencyCode />
                   </p>
                   <Comparison
                     key={result.label + result.years}

@@ -118,7 +118,9 @@ export function buildPulseCards(
   holdings: Holding[],
   markets: PulseMarket[],
   run: SavedRun | null,
+  formatters = { dollars, money },
 ): PulseCard[] {
+  const { dollars, money } = formatters;
   const cards: PulseCard[] = [];
   const positions = pulsePositions(holdings),
     total = positions.reduce((s, p) => s + p.value, 0);

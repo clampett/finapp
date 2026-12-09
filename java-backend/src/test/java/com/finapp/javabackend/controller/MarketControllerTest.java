@@ -76,6 +76,35 @@ class MarketControllerTest {
     }
 
     @Test
+    void forwardsEncodedCompanySearchWithoutChangingTheQuery() {
+        server
+            .expect(
+                requestTo("http://localhost:5000/api/stocks/search?q=Berkshire%20%26%20Class%20B")
+            )
+            .andRespond(
+                withSuccess(
+                    "[{\"symbol\":\"BRK-B\",\"kind\":\"stock\"}]",
+                    MediaType.APPLICATION_JSON
+                )
+            );
+        var response = controller.stockSearch("Berkshire & Class B");
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertTrue(response.getBody().contains("BRK-B"));
+        server.verify();
+    }
+
+    @Test
+    void forwardsCryptoHistoryAndEncodesTimeframes() {
+        server
+            .expect(requestTo("http://localhost:5000/api/crypto/BTC/chart?period=6mo"))
+            .andRespond(
+                withSuccess("{\"symbol\":\"BTC\",\"points\":[]}", MediaType.APPLICATION_JSON)
+            );
+        assertEquals(HttpStatus.OK, controller.cryptoChart("BTC", "6mo").getStatusCode());
+        server.verify();
+    }
+
+    @Test
     void forwardsThePopularList() {
         server
             .expect(requestTo("http://localhost:5000/api/stocks"))

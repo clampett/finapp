@@ -1,5 +1,6 @@
+import { useCurrency } from '../common/CurrencyContext';
 import { useEffect, useState } from 'react';
-import { API_BASE, dollars } from '../common/finance';
+import { API_BASE } from '../common/finance';
 const panel = 'min-w-0 rounded-xl border border-border bg-surface p-5 sm:p-6';
 const field = 'w-full rounded-lg border border-border bg-raised px-3 py-2 text-sm text-text';
 const secondary =
@@ -22,6 +23,7 @@ export function CoachMarket({
   selected: MarketAssumption | null;
   onSelect: (value: MarketAssumption | null) => void;
 }) {
+  const { dollars } = useCurrency();
   const [benchmark, setBenchmark] = useState<keyof typeof benchmarks>('VOO');
   const [market, setMarket] = useState<{
     symbol: string;

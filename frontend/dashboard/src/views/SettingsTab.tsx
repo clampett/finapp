@@ -115,7 +115,7 @@ export default function SettingsTab({
   const markFormDirty = useCallback((key: string, dirty: boolean) => {
     setDrafts((current) => (current[key] === dirty ? current : { ...current, [key]: dirty }));
   }, []);
-  const showProfile = demo || section === 'Profile';
+  const showProfile = section === 'Profile';
   const [readingPhoto, setReadingPhoto] = useState(false);
   const profileEditable = profileStatus === 'ready' && !saving && !readingPhoto;
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -139,7 +139,8 @@ export default function SettingsTab({
   useEffect(() => {
     setDisplayName(profile.displayName || profile.username || '');
     setProfilePicture(profile.profilePicture);
-  }, [profile]);
+    // Preserved unsaved identity fields when only the overview layout preference changed.
+  }, [profile.displayName, profile.username, profile.profilePicture]);
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -328,33 +329,30 @@ export default function SettingsTab({
             {exit.notice}
           </p>
         )}
-        {demo ? (
+        {demo && (
           <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">
-            Customize this demo profile’s name and switch themes. The name is saved in this browser.
+            Settings apply to this demo profile and are saved in this browser.
           </p>
-        ) : (
-          <nav
-            aria-label="Settings sections"
-            className="flex flex-wrap gap-1 rounded-xl border border-border bg-surface p-1.5"
-          >
-            {['Profile', 'Appearance', 'Simulation defaults', 'Balances and currency'].map(
-              (item) => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-current={section === item ? 'page' : undefined}
-                  onClick={() => setSection(item)}
-                  className={`rounded-lg px-3 py-2 text-sm font-medium cursor-pointer ${section === item ? 'bg-active-bg text-active-text' : 'text-muted hover:bg-hover-bg hover:text-text'}`}
-                >
-                  {item}
-                </button>
-              ),
-            )}
-          </nav>
         )}
+        <nav
+          aria-label="Settings sections"
+          className="flex flex-wrap gap-1 rounded-xl border border-border bg-surface p-1.5"
+        >
+          {['Profile', 'Appearance', 'Simulation defaults', 'Balances and currency'].map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-current={section === item ? 'page' : undefined}
+              onClick={() => setSection(item)}
+              className={`rounded-lg px-3 py-2 text-sm font-medium cursor-pointer ${section === item ? 'bg-active-bg text-active-text' : 'text-muted hover:bg-hover-bg hover:text-text'}`}
+            >
+              {item}
+            </button>
+          ))}
+        </nav>
         {/* Retained independent form drafts while switching between settings sections. */}
-        {!demo && <div hidden={section !== 'Simulation defaults'}>{simulationSettings}</div>}
-        {!demo && <div hidden={section !== 'Balances and currency'}>{financialSettings}</div>}
+        <div hidden={section !== 'Simulation defaults'}>{simulationSettings}</div>
+        <div hidden={section !== 'Balances and currency'}>{financialSettings}</div>
         {showProfile && statusMessage && (
           <div
             role="alert"
@@ -540,7 +538,7 @@ export default function SettingsTab({
             </div>
           </>
         )}
-        {(demo || section === 'Appearance') && (
+        {section === 'Appearance' && (
           <>
             {/* Card 3: Website Theme (User Story 19) */}
             <section className="border border-border rounded-xl bg-surface p-6 shadow-sm">

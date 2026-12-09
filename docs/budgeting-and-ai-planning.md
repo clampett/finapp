@@ -22,6 +22,18 @@ Real ledger changes and generated plan schedules exclude what-if alternatives. W
 
 ## Recurring generation
 
+### Demo budget recovery
+
+Preserved the existing AES-GCM storage format and plaintext migration support. Recovery now tries the persistent and tab keys independently, authenticates the saved payload, and promotes a surviving valid tab key back to persistent storage. A wrong persistent key no longer overwrites a working tab key before decryption. New encrypted saves require a persistable recovery key, with first-key creation serialized through Web Locks when available.
+
+Rejected missing keys, invalid authentication, malformed JSON and invalid root collection types explicitly. These failures no longer become an empty ledger or allow normal budget writes. The recovery panel offers retry, an encrypted recovery CSV and a confirmed restart. Restart retains the original saved value under a profile-scoped recovery key before starting new demo records; it leaves the graph and holdings unchanged. Cancel changes nothing. A genuinely lost encryption key cannot be reconstructed from ciphertext.
+
+### Monthly allocation targets
+
+Corrected the strategy added in PR #88 to compare amounts with the same time basis. Both the Budgeting card and Budgeting Focus overview now use `totals(planGraph(graph))`: monthly living expenses plus required loan payments versus funded monthly investment and cash-savings transfers. The denominator is the sum of those allocations. Unassigned cash is excluded and disclosed. Asset balances, stock valuations, transaction history and what-if alternatives do not enter that comparison.
+
+Retained saved percentage preferences and preset identifiers for compatibility. The displayed target match is `100 − abs(actual spending share − target spending share)`, in percentage points. It measures agreement with a user's chosen split, not forecast accuracy or financial health. Transfers retain the canonical proportional funding caps; a larger asset balance alone cannot improve a budget score. This separation follows the monthly income/spending basis described by the [CFPB monthly budget tool](https://files.consumerfinance.gov/f/documents/cfpb_well-being_monthly-budget.pdf).
+
 Demo generation uses encrypted local storage, with schedule advances and new records committed as one budget snapshot. Each occurrence carries a recurring-rule/date identity, making repeated generation idempotent. Monthly schedules keep their original day across shorter months (January 31 → February 28/29 → March 31). End dates and inactive rules are honored. Catch-up batches are bounded at 500 new occurrences and 5,000 inspected dates; an excessive batch is rejected before persistence. Signed-in generation continues through the existing API.
 
 Generated rules contain the amounts entered or imported from the scenario. They are planning templates, not bank-confirmed deposits or automatic tax withholding. Review payroll schedules against the actual take-home deposit and record taxes/fees separately when appropriate. The effective tax estimate used by forecasts is not a payroll tax engine.
@@ -72,8 +84,18 @@ Key paths: `BudgetSummaryCards.tsx`, `BudgetActivityCharts.tsx`, `budget-activit
 
 ## Deployment boundaries
 
+Replaced the decorative budgeting wheel with an animated ledger flow: selected recorded income enters a receipt, recorded expenses leave it, and the net amount reconciles below. Used the same filtered totals and count as the activity cards and charts. Stopped the corresponding flow when its amount is zero; respected Pause motion and reduced motion. Removed overlapping duplicate zero-axis labels from the recorded cash movement chart. Monetary displays follow the profile's saved display currency; input fields and CSV records remain USD.
+
 Signed-in ledger data is persisted by the Java API; scenario edits remain browser-local. They are not one distributed database transaction, and an interrupted save or an account removed during a pending request requires refresh/reconciliation before resubmission. Cross-tab/browser synchronization and production concurrency/load require separate deployment validation. The local app was reloaded through its normal launcher to load the version-2 asset service. Existing database/model volumes were retained. No production database or cloud deployment was modified. The wider application security review remains separate.
 
 ## Removing an asset
 
 In Budgeting → Assets, each active card has a **Remove** action. Confirmation removes its value from active net worth and simulations and removes it from the active Assets count. The saved node is archived, preserving its value, growth, position and ID. Expand **Removed assets** in the same tab to restore it; Node Graph Undo and recently removed-node recovery also use the same graph history. Cancelling removal changes nothing. Removal persists through page reload. It does not record sale proceeds, delete a related debt, or permanently erase transaction history.
+
+## Keyless demo budgets
+
+Preserved an encrypted demo budget whose local and session keys were both missing under a unique `:recovery:` entry before reopening sample transactions and graph-derived schedules. Verified the backup before removing the active orphaned entry. Applied this only to demo profiles, never account records; retained graphs, holdings and other profiles. Displayed a notice explaining that old records were archived rather than decrypted. Kept the existing explicit recovery screen for wrong keys, corrupt records, surviving-key races or failed backups. New demo keys remain persistent across browser sessions.
+
+## Demo key storage hardening
+
+Replaced raw localStorage/sessionStorage secrets with non-extractable AES-GCM CryptoKey handles persisted by IndexedDB structured clone. Generated new keys using Web Crypto and committed them before returning ciphertext. Read old string keys solely to authenticate/decrypt legacy budgets, then persisted the proven non-extractable derived key before removing old string copies. Failed storage/migration leaves original ciphertext and legacy material intact for retry. Keyless archival now also checks IndexedDB before treating a budget as orphaned. Browser tests store only non-extractable fixture handles; no raw fixture secrets are written to Web Storage. Same-origin script can still invoke a stored key, so this does not replace XSS protections or provide protection against a compromised browser profile.

@@ -1,3 +1,4 @@
+import { useCurrency } from '../common/CurrencyContext';
 import * as d3 from 'd3';
 import { useEffect, useRef, useId, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -8,7 +9,7 @@ import { selectionEdgePan, selectionRectangle } from './box-selection';
 import { middlePan } from './canvas-gestures';
 import type { CanvasTool } from './graph-workspace';
 import { additiveSelection, canvasWheelAction, shortcuts } from '../common/ui-platform';
-import { colors, nodeDisplayAmount, money, typeLabel, types } from '../common/finance';
+import { colors, nodeDisplayAmount, typeLabel, types } from '../common/finance';
 import type { GraphData, GraphNode } from '../common/finance';
 
 export function Canvas({
@@ -52,6 +53,7 @@ export function Canvas({
   edgeSelectionIds: string[];
   onGroupSelect: (ids: string[]) => void;
 }) {
+  const { money } = useCurrency();
   // Kept D3 rendering inside one SVG subtree; React retained responsibility for
   // workspace state, controls, forms, and the selected account.
   const ref = useRef<SVGSVGElement>(null);
@@ -892,6 +894,7 @@ export function Canvas({
     edgeSelectionIds,
     onGroupSelect,
     tool,
+    money,
   ]);
   useEffect(() => {
     // Reframed explicit group selections after D3 refreshed its positions and selection bounds.

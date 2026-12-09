@@ -1,6 +1,5 @@
-import type { GraphNode } from '../common/finance';
-import { recurringToMonthlyAmount } from '../common/finance';
-import type { RecurringTransaction, Transaction } from './types';
+import { totals, type GraphData } from '../common/finance';
+import { planGraph } from '../workspace/cash-flow-groups';
 
 export type BudgetStrategyId =
   | 'balanced_60_40'
@@ -27,7 +26,7 @@ export const BUDGET_STRATEGY_PRESETS: readonly BudgetStrategyPreset[] = [
   {
     id: 'balanced_60_40',
     label: 'Balanced 60 / 40 (Default)',
-    description: '60% transactions & recurring expenses, 40% stocks & personal assets.',
+    description: '60% monthly spending and debt payments, 40% saving and investment transfers.',
     transactionsPct: 60,
     stocksAssetsPct: 40,
   },
@@ -35,21 +34,23 @@ export const BUDGET_STRATEGY_PRESETS: readonly BudgetStrategyPreset[] = [
     id: 'pay_yourself_first_80_20',
     label: '80 / 20 Pay Yourself First',
     description:
-      'Allows up to 80% for transactions & recurring costs while dedicating 20% to wealth building.',
+      'Allows up to 80% for monthly spending and debt payments while dedicating 20% to saving and investing.',
     transactionsPct: 80,
     stocksAssetsPct: 20,
   },
   {
     id: 'wealth_builder_70_30',
     label: '70 / 30 Wealth Builder',
-    description: '70% transactions & recurring obligations paired with 30% stocks & assets.',
+    description:
+      '70% monthly spending and debt payments paired with 30% saving and investment transfers.',
     transactionsPct: 70,
     stocksAssetsPct: 30,
   },
   {
     id: 'aggressive_investing_50_50',
     label: '50 / 50 Aggressive Investing',
-    description: 'Equal 50% split between transactions & recurring costs and stocks & assets.',
+    description:
+      'Equal 50% split between monthly spending and debt payments and saving and investment transfers.',
     transactionsPct: 50,
     stocksAssetsPct: 50,
   },
@@ -189,13 +190,13 @@ export type BudgetStrategyStatus = 'empty' | 'on_target' | 'close' | 'off_target
 
 export interface BudgetStrategyEvaluation {
   hasData: boolean;
-  recordedTransactionsDollars: number;
-  recurringMonthlyDollars: number;
-  transactionsTotalDollars: number;
-  stocksDollars: number;
-  assetsDollars: number;
-  stocksAssetsTotalDollars: number;
-  combinedTotalDollars: number;
+  spendingMonthlyDollars: number;
+  debtMonthlyDollars: number;
+  commitmentsMonthlyDollars: number;
+  investmentMonthlyDollars: number;
+  savingsMonthlyDollars: number;
+  savingMonthlyDollars: number;
+  allocatedMonthlyDollars: number;
   actualTransactionsPct: number;
   actualStocksAssetsPct: number;
   targetTransactionsPct: number;
@@ -216,81 +217,44 @@ function toCents(amount: unknown): number {
   return Math.round(num * 100);
 }
 
-// Measured how closely recorded/recurring expenses vs. stocks/assets match the chosen split.
+// Compared monthly commitments with funded monthly transfers; excluded balances and ledger history.
 export function evaluateBudgetStrategy({
-  transactions,
-  recurring,
-  totalPortfolioValue,
-  graphNodes,
+  graph,
   config,
 }: {
-  transactions: Transaction[];
-  recurring: RecurringTransaction[];
-  totalPortfolioValue: number;
-  graphNodes: GraphNode[];
+  graph: GraphData;
   config: BudgetStrategyConfig;
 }): BudgetStrategyEvaluation {
   const { transactionsPct: targetTransactionsPct, stocksAssetsPct: targetStocksAssetsPct } =
     normalizeStrategyPercentages(config.transactionsPct);
-
-  const activeExpenseRules = recurring.filter((r) => r.isActive && r.kind === 'expense');
-  const activeRuleIds = new Set(
-    activeExpenseRules.map((r) => r.id).filter((id): id is number => typeof id === 'number'),
-  );
-
-  let recordedCents = 0;
-  for (const tx of transactions) {
-    if (tx.kind !== 'expense') continue;
-    const cents = toCents(tx.amount);
-    if (cents <= 0) continue;
-    // Excluded generated occurrences belonging to an active recurring rule already counted below.
-    const recurringId =
-      typeof tx.recurringTransactionId === 'number' && Number.isFinite(tx.recurringTransactionId)
-        ? tx.recurringTransactionId
-        : (() => {
-            const match = tx.notes?.match(/\[recurring-id:(\d+)\]/);
-            return match ? Number(match[1]) : null;
-          })();
-    if (recurringId !== null && activeRuleIds.has(recurringId)) continue;
-    recordedCents += cents;
-  }
-
-  let recurringCents = 0;
-  for (const rule of activeExpenseRules) {
-    const monthly = recurringToMonthlyAmount(rule.amount, rule.frequency, rule.intervalCount);
-    recurringCents += toCents(monthly);
-  }
-
+  const monthly = totals(planGraph(graph));
+  const recordedCents = toCents(monthly.expenses);
+  const recurringCents = toCents(monthly.payments);
   const transactionsCents = recordedCents + recurringCents;
-  const stocksCents = toCents(totalPortfolioValue);
-
-  let assetsCents = 0;
-  for (const node of graphNodes) {
-    if (node.nodeType !== 'ASSET' || node.archived || node.disabled) continue;
-    assetsCents += toCents(node.amountOrBalance);
-  }
+  const stocksCents = toCents(monthly.plannedInvestment);
+  const assetsCents = toCents(monthly.plannedSavings);
 
   const stocksAssetsCents = stocksCents + assetsCents;
   const totalCents = transactionsCents + stocksAssetsCents;
 
-  const recordedTransactionsDollars = recordedCents / 100;
-  const recurringMonthlyDollars = recurringCents / 100;
-  const transactionsTotalDollars = transactionsCents / 100;
-  const stocksDollars = stocksCents / 100;
-  const assetsDollars = assetsCents / 100;
-  const stocksAssetsTotalDollars = stocksAssetsCents / 100;
-  const combinedTotalDollars = totalCents / 100;
+  const spendingMonthlyDollars = recordedCents / 100;
+  const debtMonthlyDollars = recurringCents / 100;
+  const commitmentsMonthlyDollars = transactionsCents / 100;
+  const investmentMonthlyDollars = stocksCents / 100;
+  const savingsMonthlyDollars = assetsCents / 100;
+  const savingMonthlyDollars = stocksAssetsCents / 100;
+  const allocatedMonthlyDollars = totalCents / 100;
 
   if (totalCents <= 0) {
     return {
       hasData: false,
-      recordedTransactionsDollars,
-      recurringMonthlyDollars,
-      transactionsTotalDollars,
-      stocksDollars,
-      assetsDollars,
-      stocksAssetsTotalDollars,
-      combinedTotalDollars: 0,
+      spendingMonthlyDollars,
+      debtMonthlyDollars,
+      commitmentsMonthlyDollars,
+      investmentMonthlyDollars,
+      savingsMonthlyDollars,
+      savingMonthlyDollars,
+      allocatedMonthlyDollars: 0,
       actualTransactionsPct: 0,
       actualStocksAssetsPct: 0,
       targetTransactionsPct,
@@ -319,7 +283,7 @@ export function evaluateBudgetStrategy({
   const targetStocksAssetsCents = totalCents - targetTransactionsCents;
 
   let status: BudgetStrategyStatus = 'off_target';
-  let statusLabel = 'Needs rebalancing';
+  let statusLabel = 'Outside target range';
   if (accuracyPct >= 90) {
     status = 'on_target';
     statusLabel = 'On target';
@@ -330,13 +294,13 @@ export function evaluateBudgetStrategy({
 
   return {
     hasData: true,
-    recordedTransactionsDollars,
-    recurringMonthlyDollars,
-    transactionsTotalDollars,
-    stocksDollars,
-    assetsDollars,
-    stocksAssetsTotalDollars,
-    combinedTotalDollars,
+    spendingMonthlyDollars,
+    debtMonthlyDollars,
+    commitmentsMonthlyDollars,
+    investmentMonthlyDollars,
+    savingsMonthlyDollars,
+    savingMonthlyDollars,
+    allocatedMonthlyDollars,
     actualTransactionsPct,
     actualStocksAssetsPct,
     targetTransactionsPct,

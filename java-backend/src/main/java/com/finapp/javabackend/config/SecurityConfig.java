@@ -79,8 +79,7 @@ public class SecurityConfig {
                         "/api/v1/market/crypto/{symbol}",
                         "/api/v1/market/crypto/{symbol}/chart",
                         "/api/v1/market/currencies",
-                        "/api/v1/market/currencies/{code}",
-                        "/api/v1/market/diversification"
+                        "/api/v1/market/currencies/{code}"
                     )
                     .permitAll()
                     // Kept the bulk-write route disabled while the UI edits browser drafts.

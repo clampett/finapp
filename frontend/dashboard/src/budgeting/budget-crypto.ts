@@ -1,3 +1,4 @@
+import { readDemoKey, persistDemoKey } from './demo-key-store';
 export const DEMO_BUDGET_ENC_PREFIX = 'enc:v1:';
 
 export const toB64 = (bytes: Uint8Array): string => {
@@ -50,23 +51,35 @@ function readSecret(storageKey: string, session: boolean): string | null {
   }
 }
 
-function keepSecret(storageKey: string, secret: string): boolean {
-  let persisted = false;
+function removeLegacySecrets(storageKey: string) {
   try {
-    localStorage.setItem(storageKey + ':k', secret);
-    persisted = localStorage.getItem(storageKey + ':k') === secret;
+    localStorage.removeItem(storageKey + ':k');
   } catch {}
   try {
-    sessionStorage.setItem(storageKey + ':k', secret);
+    sessionStorage.removeItem(storageKey + ':k');
   } catch {}
-  return persisted;
+}
+async function storedKey(storageKey: string) {
+  try {
+    return await readDemoKey(storageKey);
+  } catch {
+    throw new DemoBudgetStorageError('unavailable');
+  }
+}
+async function keepKey(storageKey: string, key: CryptoKey, replace = false) {
+  try {
+    return (await persistDemoKey(storageKey, key, replace))!;
+  } catch {
+    throw new DemoBudgetStorageError('unavailable');
+  }
 }
 
 // Preserved an orphaned demo copy before reopening sample data; refused account data, newer writes and surviving keys.
-export function archiveKeylessDemoBudget(storageKey: string, raw: string): string {
+export async function archiveKeylessDemoBudget(storageKey: string, raw: string): Promise<string> {
   if (
     !/^finapp-budget-v1:demo:[1-9]\d*$/.test(storageKey) ||
     !raw.startsWith(DEMO_BUDGET_ENC_PREFIX) ||
+    (await storedKey(storageKey)) ||
     readSecret(storageKey, false) ||
     readSecret(storageKey, true) ||
     localStorage.getItem(storageKey) !== raw
@@ -80,23 +93,9 @@ export function archiveKeylessDemoBudget(storageKey: string, raw: string): strin
   return archive;
 }
 
-export const getDemoStorageSecret = (storageKey: string): string => {
-  const existing = readSecret(storageKey, false) || readSecret(storageKey, true);
-  if (existing) {
-    if (!keepSecret(storageKey, existing)) throw new DemoBudgetStorageError('unavailable');
-    return existing;
-  }
-  // Refused to generate a replacement key for records whose original key had been lost.
-  const raw = localStorage.getItem(storageKey);
-  if (raw?.startsWith('enc:')) throw new DemoBudgetStorageError('missing-key');
-  const generated = `${storageKey}:${crypto.randomUUID()}`;
-  if (!keepSecret(storageKey, generated)) throw new DemoBudgetStorageError('unavailable');
-  return generated;
-};
-
 export const deriveDemoCryptoKey = async (
   storageKey: string,
-  secret = getDemoStorageSecret(storageKey),
+  secret: string,
 ): Promise<CryptoKey> => {
   const enc = new TextEncoder();
   const baseKey = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, [
@@ -121,10 +120,28 @@ export const encryptForDemoStorage = async (
   payload: unknown,
 ): Promise<string> => {
   const encrypt = async () => {
-    const key = await deriveDemoCryptoKey(storageKey);
+    let key = await storedKey(storageKey);
+    if (!key) {
+      const raw = localStorage.getItem(storageKey);
+      // Migrated authenticated legacy records before any new write; never substituted a key for existing ciphertext.
+      if (raw?.startsWith(DEMO_BUDGET_ENC_PREFIX)) {
+        await decryptFromDemoStorage(storageKey, raw);
+        key = await storedKey(storageKey);
+      } else {
+        key = await keepKey(
+          storageKey,
+          await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
+            'encrypt',
+            'decrypt',
+          ]),
+        );
+      }
+    }
+    if (!key) throw new DemoBudgetStorageError('missing-key');
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const data = new TextEncoder().encode(JSON.stringify(payload));
     const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data);
+    removeLegacySecrets(storageKey);
     return `${DEMO_BUDGET_ENC_PREFIX}${toB64(iv)}:${toB64(new Uint8Array(cipher))}`;
   };
   // Serialized first-key creation across tabs where Web Locks were supported.
@@ -145,25 +162,29 @@ export const decryptFromDemoStorage = async <T>(
       throw new DemoBudgetStorageError('unreadable');
     }
   }
-  // Tried independent stores before changing either: a stale local key must not erase a valid tab key.
-  const candidates = [
-    ...new Set([readSecret(storageKey, false), readSecret(storageKey, true)]),
-  ].filter((secret): secret is string => Boolean(secret));
+  const resident = await storedKey(storageKey);
+  const candidates: CryptoKey[] = resident ? [resident] : [];
+  // Read legacy strings only for migration; never wrote them back to either Web Storage store.
+  for (const value of new Set([readSecret(storageKey, false), readSecret(storageKey, true)])) {
+    if (value) candidates.push(await deriveDemoCryptoKey(storageKey, value));
+  }
   if (!candidates.length) throw new DemoBudgetStorageError('missing-key');
-  const body = raw.slice(DEMO_BUDGET_ENC_PREFIX.length);
-  const [ivB64, dataB64, extra] = body.split(':');
+  const [ivB64, dataB64, extra] = raw.slice(DEMO_BUDGET_ENC_PREFIX.length).split(':');
   if (!ivB64 || !dataB64 || extra !== undefined) throw new DemoBudgetStorageError('unreadable');
-  for (const secret of candidates) {
+  for (const key of candidates) {
+    let parsed: T;
     try {
-      const key = await deriveDemoCryptoKey(storageKey, secret);
       const iv = fromB64(ivB64);
       if (iv.length !== 12) throw new Error();
       const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, fromB64(dataB64));
-      const parsed = parseBudget<T>(new TextDecoder().decode(plain));
-      // Restored the proven key for future tabs only after authenticated decryption succeeded.
-      keepSecret(storageKey, secret);
-      return parsed;
-    } catch {}
+      parsed = parseBudget<T>(new TextDecoder().decode(plain));
+    } catch {
+      continue;
+    }
+    // Removed legacy strings only after the proven non-extractable handle was committed successfully.
+    if (key !== resident) await keepKey(storageKey, key, true);
+    removeLegacySecrets(storageKey);
+    return parsed;
   }
   throw new DemoBudgetStorageError('unreadable');
 };

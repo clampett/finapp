@@ -21,7 +21,7 @@ module.exports = async ({ call, invoke, evaluate, wait, click, shot, base, error
       base,
       { name: 'AES-GCM', length: 256 },
       false,
-      ['encrypt'],
+      ['encrypt', 'decrypt'],
     );
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const cipher = await crypto.subtle.encrypt(
@@ -45,9 +45,28 @@ module.exports = async ({ call, invoke, evaluate, wait, click, shot, base, error
     const b64 = (bytes) => btoa(String.fromCharCode(...bytes));
     const raw = `enc:v1:${b64(iv)}:${b64(new Uint8Array(cipher))}`;
     localStorage.setItem(key, raw);
-    localStorage.setItem(key + ':k', 'stale-key-fixture');
+    await new Promise((resolve, reject) => {
+      const open = indexedDB.open('finapp-demo-crypto-v1', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('keys');
+      open.onerror = () => reject(open.error);
+      open.onsuccess = async () => {
+        const db = open.result;
+        const wrong = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
+          'encrypt',
+          'decrypt',
+        ]);
+        const tx = db.transaction('keys', 'readwrite');
+        tx.objectStore('keys').put(aes, 'fixture-original');
+        tx.objectStore('keys').put(wrong, key);
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error);
+      };
+    });
     sessionStorage.removeItem(key + ':k');
-    return { raw, secret, graph: localStorage.getItem('finapp-scenario-v2:demo:2') };
+    return { raw, graph: localStorage.getItem('finapp-scenario-v2:demo:2') };
   });
   await navigate('budgeting');
   await wait(`document.querySelector('[aria-label="Demo budget recovery"]')`);
@@ -56,21 +75,49 @@ module.exports = async ({ call, invoke, evaluate, wait, click, shot, base, error
   await click('Cancel');
   assert.equal(await evaluate('localStorage.getItem("finapp-budget-v1:demo:2")'), seed.raw);
   await shot('demo-budget-recovery');
-  await invoke(
-    (secret) => sessionStorage.setItem('finapp-budget-v1:demo:2:k', secret),
-    seed.secret,
-  );
+  await invoke(async () => {
+    await new Promise((resolve, reject) => {
+      const open = indexedDB.open('finapp-demo-crypto-v1', 1);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction('keys', 'readwrite');
+        const store = tx.objectStore('keys');
+        const original = store.get('fixture-original');
+        original.onsuccess = () => {
+          store.put(original.result, 'finapp-budget-v1:demo:2');
+          store.delete('fixture-original');
+        };
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error);
+      };
+    });
+  });
   await click('Retry saved budget');
   await wait(`!document.querySelector('[aria-label="Demo budget recovery"]')`);
   await wait('document.body.textContent.includes("Saved recovery groceries")');
-  assert.equal(await evaluate('localStorage.getItem("finapp-budget-v1:demo:2:k")'), seed.secret);
+  assert.equal(await evaluate('localStorage.getItem("finapp-budget-v1:demo:2:k")'), null);
   const raw = await evaluate('localStorage.getItem("finapp-budget-v1:demo:2")');
-  await invoke(() => {
-    localStorage.removeItem('finapp-budget-v1:demo:2:k');
-    sessionStorage.removeItem('finapp-budget-v1:demo:2:k');
+  await invoke(async () => {
+    await new Promise((resolve) => {
+      const open = indexedDB.open('finapp-demo-crypto-v1', 1);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction('keys', 'readwrite');
+        tx.objectStore('keys').delete('finapp-budget-v1:demo:2');
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+      };
+    });
   });
   await call('Page.reload');
-  await wait('document.body.textContent.includes("This demo was reopened with sample budget records")');
+  await wait(
+    'document.body.textContent.includes("This demo was reopened with sample budget records")',
+  );
   await wait(`!document.querySelector('[aria-label="Demo budget recovery"]')`);
   await wait('document.body.textContent.includes("Grocery Trip")');
   assert(
@@ -197,8 +244,8 @@ module.exports = async ({ call, invoke, evaluate, wait, click, shot, base, error
       mobile: false,
     });
     await navigate('settings');
-  await wait(`document.body.textContent.includes('Appearance')`);
-  await click('Appearance');
+    await wait(`document.body.textContent.includes('Appearance')`);
+    await click('Appearance');
     await wait(`document.querySelector('[aria-label="Overview display layout"]')`);
   }
 

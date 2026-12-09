@@ -1146,7 +1146,9 @@ test('portfolio: multiple stock lots per ticker can be added and managed indepen
 });
 
 test('demo-storage: encrypt and decrypt roundtrip preserves budget data and recovers across session resets', async () => {
+  const keys = new Map();
   const budgetRuntime = {
+    require: () => ({ readDemoKey: async id => keys.get(id) ?? null, persistDemoKey: async (id, key, replace) => { if (replace || !keys.has(id)) keys.set(id,key); return keys.get(id); } }),
     module: { exports: {} },
     process: { env: { NODE_ENV: 'test' } },
     crypto: globalThis.crypto,
@@ -1175,6 +1177,7 @@ test('demo-storage: encrypt and decrypt roundtrip preserves budget data and reco
       format: 'cjs',
       define: { 'import.meta.env.VITE_API_URL': '""' },
       loader: { '.tsx': 'tsx', '.ts': 'ts' },
+      external: ['./demo-key-store'],
     }).outputFiles[0].text,
     budgetRuntime,
   );

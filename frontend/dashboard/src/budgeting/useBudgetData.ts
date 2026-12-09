@@ -312,7 +312,7 @@ export function useBudgetData({
             if (controller.signal.aborted) return false;
             if (savedRaw && err instanceof DemoBudgetStorageError && err.reason === 'missing-key') {
               try {
-                archiveKeylessDemoBudget(budgetStorageKey, savedRaw);
+                await archiveKeylessDemoBudget(budgetStorageKey, savedRaw);
                 setStatusMessage({
                   type: 'info',
                   text: 'This demo was reopened with sample budget records because its old recovery key was missing. The original encrypted copy was preserved in this browser. Your graph and investment holdings were kept.',

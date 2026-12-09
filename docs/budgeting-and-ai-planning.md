@@ -95,3 +95,7 @@ In Budgeting → Assets, each active card has a **Remove** action. Confirmation 
 ## Keyless demo budgets
 
 Preserved an encrypted demo budget whose local and session keys were both missing under a unique `:recovery:` entry before reopening sample transactions and graph-derived schedules. Verified the backup before removing the active orphaned entry. Applied this only to demo profiles, never account records; retained graphs, holdings and other profiles. Displayed a notice explaining that old records were archived rather than decrypted. Kept the existing explicit recovery screen for wrong keys, corrupt records, surviving-key races or failed backups. New demo keys remain persistent across browser sessions.
+
+## Demo key storage hardening
+
+Replaced raw localStorage/sessionStorage secrets with non-extractable AES-GCM CryptoKey handles persisted by IndexedDB structured clone. Generated new keys using Web Crypto and committed them before returning ciphertext. Read old string keys solely to authenticate/decrypt legacy budgets, then persisted the proven non-extractable derived key before removing old string copies. Failed storage/migration leaves original ciphertext and legacy material intact for retry. Keyless archival now also checks IndexedDB before treating a budget as orphaned. Browser tests store only non-extractable fixture handles; no raw fixture secrets are written to Web Storage. Same-origin script can still invoke a stored key, so this does not replace XSS protections or provide protection against a compromised browser profile.

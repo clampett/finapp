@@ -1,5 +1,6 @@
+import { useCurrency } from '../common/CurrencyContext';
 import { useEffect, useRef } from 'react';
-import { money, recurringToMonthlyAmount, typeLabel, type GraphNode } from '../common/finance';
+import { recurringToMonthlyAmount, typeLabel, type GraphNode } from '../common/finance';
 import { CanvasIcon } from './CanvasIcon';
 
 export function RemovedNodesPanel({
@@ -11,6 +12,7 @@ export function RemovedNodesPanel({
   onRestore: (ids: string[]) => void;
   onClose: () => void;
 }) {
+  const { money } = useCurrency();
   const close = useRef<HTMLButtonElement>(null);
   const removed = nodes.filter((node) => node.archived);
   useEffect(() => {

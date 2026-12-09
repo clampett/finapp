@@ -147,9 +147,9 @@ export function AccountEditor({
         <label className="flex flex-col gap-1.75 text-[11px] text-(--ui-text-a9b6cc)">
           {['INCOME', 'EXPENSE'].includes(draft.nodeType)
             ? draft.frequency && draft.frequency !== 'monthly'
-              ? `${draft.frequency.charAt(0).toUpperCase() + draft.frequency.slice(1)} amount ($)`
-              : 'Monthly amount ($)'
-            : 'Current balance ($)'}
+              ? `${draft.frequency.charAt(0).toUpperCase() + draft.frequency.slice(1)} amount (USD)`
+              : 'Monthly amount (USD)'
+            : 'Current balance (USD)'}
           <NumberField
             type="number"
             min={draft.nodeType === 'CHECKING' || draft.nodeType === 'SAVINGS' ? -1e12 : 0}

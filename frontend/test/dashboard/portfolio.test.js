@@ -1204,9 +1204,11 @@ test('demo-storage: encrypt and decrypt roundtrip preserves budget data and reco
   const afterTabClose = await decryptFromDemoStorage(storageKey, encrypted);
   assert.deepEqual(JSON.parse(JSON.stringify(afterTabClose)), originalPayload, 'Must decrypt successfully even after sessionStorage is wiped');
 
-  // 5. Corrupted or invalid payload returns null safely
-  const corrupted = await decryptFromDemoStorage(storageKey, `${DEMO_BUDGET_ENC_PREFIX}bad:data`);
-  assert.equal(corrupted, null, 'Corrupted payload must return null without throwing');
+  // Rejected corrupted payloads explicitly so empty-ledger fallback could never replace saved data.
+  await assert.rejects(
+    decryptFromDemoStorage(storageKey, `${DEMO_BUDGET_ENC_PREFIX}bad:data`),
+    { reason: 'unreadable' },
+  );
 });
 
 test("dividend forecasts reflect current shares across independent lots", () => {

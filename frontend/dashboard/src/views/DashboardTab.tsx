@@ -1,5 +1,7 @@
+import { BalanceEquation } from '../common/WorkspaceAnimations';
+import { useCurrency, CurrencyCode } from '../common/CurrencyContext';
 import type { GraphData, View } from '../common/finance';
-import { dollars, money } from '../common/finance';
+
 import { FinancialGoals } from '../investing/FinancialGoals';
 import type { Holding } from '../investing/portfolio';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
@@ -40,6 +42,7 @@ export function DashboardTab({
   layout = 'default',
   onNavigate,
 }: DashboardTabProps) {
+  const { dollars, money } = useCurrency();
   const model = useMemo(() => overviewInsights(graph, portfolioValue), [graph, portfolioValue]);
   const { t } = model;
   const [paused, setPaused] = useState(false);
@@ -128,26 +131,20 @@ export function DashboardTab({
           </div>
         </div>
         <div className="ov-balance-visual">
-          <div className="ov-orbit" aria-hidden="true" />
           <span>YOUR NET WORTH</span>
           <strong className={t.netWorth < 0 ? 'negative text-coral' : 'positive text-mint'}>
             {money(t.netWorth, true)}
           </strong>
-          <small>{model.activeCount} active plan nodes · available portfolio valuation</small>
-          <div className="ov-balance-track" aria-hidden="true">
-            <i style={{ width: `${model.assetShare * 100}%` }} />
-            <b style={{ width: `${(t.assets + t.debt > 0 ? 1 - model.assetShare : 0) * 100}%` }} />
-          </div>
-          <dl>
-            <div>
-              <dt>Assets</dt>
-              <dd>{dollars(t.assets)}</dd>
-            </div>
-            <div>
-              <dt>Liabilities</dt>
-              <dd>{dollars(t.debt)}</dd>
-            </div>
-          </dl>
+          <small>
+            {model.activeCount} active plan {model.activeCount === 1 ? 'node' : 'nodes'} · available
+            portfolio valuation
+          </small>
+          <BalanceEquation
+            assets={t.assets}
+            liabilities={t.debt}
+            investments={t.totalInvestments}
+            property={t.personalAssets}
+          />
         </div>
       </header>
       <div className="ov-metrics grid gap-3.5">
@@ -159,7 +156,7 @@ export function DashboardTab({
             tone: 'mint',
           },
           {
-            label: 'Outstanding liabilities',
+            label: 'Loans & overdrafts',
             value: t.debt,
             hint: 'Loan balances and overdrafts',
             tone: 'coral',
@@ -293,8 +290,8 @@ export function DashboardTab({
         />
       </div>
       <p className="ov-note">
-        Current scenario snapshot · USD. Monthly figures are plan equivalents, not recorded
-        transaction history. What-if alternatives remain in Node Graph.
+        Current scenario snapshot · <CurrencyCode />. Monthly figures are plan equivalents, not
+        recorded transaction history. What-if alternatives remain in Node Graph.
       </p>
     </div>
   );

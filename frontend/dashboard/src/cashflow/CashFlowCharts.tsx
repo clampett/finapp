@@ -1,5 +1,6 @@
+import { useCurrency } from '../common/CurrencyContext';
 import { useId } from 'react';
-import { money, dollars } from '../common/finance';
+
 import { type cashFlowModel } from './cash-flow-model';
 
 type Model = ReturnType<typeof cashFlowModel>;
@@ -14,6 +15,7 @@ export function MoneyRiver({
   multiplier: number;
   selected: string | null;
 }) {
+  const { money } = useCurrency();
   const id = useId().replace(/[^a-z0-9]/gi, '');
   const amount = (value: number) => money(value * multiplier, Math.abs(value * multiplier) >= 1e6);
   const source = model.budget.income;
@@ -146,6 +148,7 @@ export function MoneyRiver({
 
 // Reconciled every donut segment against the allocation total, including unfunded commitments in a deficit.
 export function AllocationRing({ model, multiplier }: { model: Model; multiplier: number }) {
+  const { dollars, money } = useCurrency();
   const radius = 80,
     circumference = 2 * Math.PI * radius;
   const segments = model.allocations.filter((item) => item.value > 0);
@@ -207,6 +210,7 @@ export function AllocationRing({ model, multiplier }: { model: Model; multiplier
 
 // Showed an accounting bridge rather than inventing historical spending or a future market forecast.
 export function CashWaterfall({ model, multiplier }: { model: Model; multiplier: number }) {
+  const { dollars, money } = useCurrency();
   const items = [
     { label: 'Income', value: model.budget.income, color: 'var(--color-mint)' },
     { label: 'Tax', value: -model.budget.taxes, color: 'var(--ui-paint-a78bfa)' },

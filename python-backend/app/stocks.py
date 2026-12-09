@@ -197,7 +197,7 @@ def get_dividend_info(symbol: str, latest_price: float = 0.0) -> dict:
     }
 
 
-def lookup_stock(raw_symbol: str) -> dict:
+def verified_stock_prices(raw_symbol: str):
     symbol = normalize_symbol(raw_symbol)
     now = datetime.now(timezone.utc)
 
@@ -218,6 +218,13 @@ def lookup_stock(raw_symbol: str) -> dict:
         _unknown_until[symbol] = now + UNKNOWN_TTL
         raise SymbolNotFound(f"No price data found for '{symbol}'.")
 
+    return prices
+
+
+def lookup_stock(raw_symbol: str) -> dict:
+    symbol = normalize_symbol(raw_symbol)
+    prices = verified_stock_prices(symbol)
+    # Reused bounded USD verification without requiring dividend/news requests for chart-only browsing.
     # Required an elapsed calendar year as well as sufficient observations before annualizing.
     enough_history = (
         len(prices) >= MIN_STATS_POINTS and (prices.index[-1] - prices.index[0]).days >= 365

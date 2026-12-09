@@ -1,0 +1,430 @@
+/* Linked motion to financial equations, ledger flow and actual saved records rather than decorative orbits. */
+[data-workspace-animation] {
+  min-width: 0;
+}
+/* Explained asset composition with converging branches; highlighted the subtraction separately without inventing transfers. */
+.wealth-map {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.wealth-owned-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.wealth-owned-heading span {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.wealth-owned-heading strong {
+  color: var(--color-mint);
+  font-size: 15px;
+}
+.wealth-aggregation {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) 40px minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+}
+.wealth-sources {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.equation-value {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  animation: equation-read 6.4s ease-in-out infinite;
+}
+.equation-mint {
+  --equation-color: var(--color-mint);
+}
+.equation-coral {
+  --equation-color: var(--color-coral);
+}
+.equation-blue {
+  --equation-color: var(--color-blue);
+}
+.equation-violet {
+  --equation-color: var(--color-primary);
+}
+.wealth-source {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  padding: 10px;
+  gap: 7px;
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+}
+.wealth-source-icon {
+  color: var(--equation-color);
+  font-size: 18px;
+  align-self: center;
+}
+.wealth-source > div:not(.wealth-source-bar) {
+  display: grid;
+  gap: 5px;
+}
+.wealth-source span:not(.wealth-source-icon) {
+  font-size: 9px;
+  color: var(--color-muted);
+}
+.wealth-source strong {
+  color: var(--color-text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.wealth-source-bar {
+  position: absolute;
+  height: 2px;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+}
+.wealth-source-bar i {
+  display: block;
+  height: 100%;
+  background: var(--equation-color);
+}
+.wealth-branches {
+  width: 100%;
+  height: 210px;
+  overflow: visible;
+  fill: none;
+  stroke-width: 1.5px;
+}
+.wealth-branch-base {
+  stroke: var(--color-border);
+}
+.wealth-branch-active {
+  stroke-dasharray: 12 160;
+  animation: wealth-aggregate 4s linear infinite;
+}
+.wealth-mint {
+  stroke: var(--color-mint);
+}
+.wealth-blue {
+  stroke: var(--color-blue);
+}
+.wealth-violet {
+  stroke: var(--color-primary);
+}
+.wealth-net {
+  border-radius: 12px;
+  border-top: 2px solid var(--equation-color);
+  padding: 20px 12px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  animation-delay: 4.8s;
+}
+.wealth-net > span {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.wealth-net strong {
+  font-size: clamp(20px, 2.4vw, 32px);
+  font-variant-numeric: tabular-nums;
+  color: var(--equation-color);
+  overflow-wrap: anywhere;
+}
+.wealth-net small {
+  font-size: 9px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+.wealth-owed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--color-coral) 25%, var(--color-border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-coral) 4%, var(--color-raised));
+}
+.wealth-owed-icon {
+  color: var(--color-coral);
+  font-size: 22px;
+}
+.wealth-owed > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.wealth-owed > div > span {
+  font-size: 11px;
+  color: var(--color-text);
+}
+.wealth-owed small {
+  font-size: 9px;
+  color: var(--color-muted);
+}
+.wealth-owed strong {
+  margin-left: auto;
+  font-size: 15px;
+  color: var(--color-coral);
+  overflow-wrap: anywhere;
+}
+.wealth-explanation {
+  font-size: 10px;
+  color: var(--color-muted);
+  line-height: 1.7;
+  margin: 0;
+}
+@keyframes wealth-aggregate {
+  to {
+    stroke-dashoffset: -172;
+  }
+}
+.ledger-activity {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-raised);
+  padding: 20px;
+  width: 100%;
+}
+.ledger-heading,
+.ledger-net {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+}
+.ledger-heading > span,
+.ledger-net > span,
+.monthly-plan-motion > span,
+.saved-run-stack > span {
+  color: var(--color-muted);
+  font-size: 10px;
+}
+.ledger-heading > strong {
+  color: var(--color-text);
+  font-size: 12px;
+}
+.ledger-route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px 42px 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  padding: 30px 0;
+}
+.ledger-total {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.ledger-total span {
+  color: var(--color-muted);
+  font-size: 10px;
+}
+.ledger-total strong {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ledger-income strong {
+  color: var(--color-mint);
+}
+.ledger-expense strong {
+  color: var(--ui-paint-fbbf24);
+}
+.ledger-receipt {
+  border: 1px solid var(--color-muted);
+  border-radius: 5px;
+  display: grid;
+  gap: 6px;
+  padding: 10px 7px;
+}
+.ledger-receipt i {
+  display: block;
+  height: 2px;
+  background: var(--color-border);
+}
+.ledger-route svg {
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-width: 5;
+}
+.ledger-line,
+.ledger-arrow {
+  stroke: var(--color-border);
+}
+.ledger-packet {
+  stroke-dasharray: 18 76;
+  animation: ledger-post 3s linear infinite;
+}
+.ledger-in-packet {
+  stroke: var(--color-mint);
+}
+.ledger-out-packet {
+  stroke: var(--ui-paint-fbbf24);
+  animation-delay: 1.5s;
+}
+.ledger-net {
+  border-top: 1px solid var(--color-border);
+  padding-top: 14px;
+}
+.ledger-net strong {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.monthly-plan-motion {
+  display: grid;
+  gap: 14px;
+}
+.plan-motion-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--color-muted);
+}
+.plan-motion-row strong {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+.plan-motion-row > div {
+  grid-column: 1 / -1;
+  height: 5px;
+  background: var(--color-border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.plan-motion-row i {
+  display: block;
+  height: 100%;
+  background: var(--equation-color);
+}
+.plan-motion-fill {
+  animation: allocation-read 5s ease-in-out infinite;
+}
+.saved-run-stack {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.saved-run-stack > p {
+  color: var(--color-muted);
+  font-size: 12px;
+  margin: 10px 0;
+}
+.saved-run-preview {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-surface);
+  animation: archive-read 4.2s ease-in-out infinite;
+  min-width: 0;
+}
+.saved-run-preview > i {
+  color: var(--color-mint);
+  font-style: normal;
+}
+.saved-run-preview > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.saved-run-preview strong {
+  font-size: 10px;
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.saved-run-preview small {
+  font-size: 9px;
+  color: var(--color-muted);
+}
+@keyframes equation-read {
+  0%,
+  35%,
+  100% {
+    border-color: var(--color-border);
+  }
+  10%,
+  25% {
+    border-color: var(--equation-color);
+    background: var(--color-float);
+  }
+}
+@keyframes ledger-post {
+  to {
+    stroke-dashoffset: -94;
+  }
+}
+@keyframes allocation-read {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  30%,
+  55% {
+    opacity: 1;
+  }
+}
+@keyframes archive-read {
+  0%,
+  100% {
+    border-color: var(--color-border);
+  }
+  20%,
+  35% {
+    border-color: var(--color-blue);
+    background: var(--color-float);
+  }
+}
+.ov-paused [data-workspace-animation] *,
+.bd-paused [data-workspace-animation] *,
+.history-motion-paused [data-workspace-animation] * {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-workspace-animation] * {
+    animation: none !important;
+  }
+}
+@media (max-width: 460px) {
+  .balance-equation {
+    gap: 7px;
+  }
+  .equation-value {
+    padding: 9px 6px;
+  }
+  .ledger-activity {
+    padding: 15px;
+  }
+  .ledger-total strong {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 460px) {
+  .wealth-aggregation {
+    grid-template-columns: minmax(0, 1fr) 22px minmax(0, 0.85fr);
+  }
+  .wealth-source {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px;
+  }
+  .wealth-source-icon {
+    display: none;
+  }
+  .wealth-net {
+    padding: 16px 10px;
+  }
+}
+
+@media (max-width: 460px) {
+  .wealth-net strong {
+    font-size: 22px;
+  }
+}

@@ -58,6 +58,9 @@ test(
         [
           '-NoProfile',
           '-NonInteractive',
+          // Scoped script permission to the child test process, independent of machine policy.
+          '-ExecutionPolicy',
+          'Bypass',
           '-Command',
           `. '${helper}'; $results = @{ open = (Test-FinAppPortOpen ${port}); gateway = (Test-FinAppBackendReady 'http://127.0.0.1:${port}/gateway' 'frontend-gateway'); wrongService = (Test-FinAppBackendReady 'http://127.0.0.1:${port}/gateway'); ${fields.join('; ')} }; $results | ConvertTo-Json -Compress`,
         ],
@@ -78,6 +81,8 @@ test(
       [
         '-NoProfile',
         '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
         '-Command',
         `. '${helper}'; Test-FinAppPortOpen ${port}; Test-FinAppBackendReady 'http://127.0.0.1:${port}/healthy'`,
       ],
@@ -98,6 +103,8 @@ test(
       [
         '-NoProfile',
         '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
         '-Command',
         `. '${helper}'; $socket = [Net.Sockets.Socket]::new([Net.Sockets.AddressFamily]::InterNetworkV6, [Net.Sockets.SocketType]::Stream, [Net.Sockets.ProtocolType]::Tcp); try { $socket.DualMode = $true; $socket.Bind([Net.IPEndPoint]::new([Net.IPAddress]::IPv6Any, 0)); Test-FinAppPortOpen $socket.LocalEndPoint.Port } finally { $socket.Dispose() }`,
       ],

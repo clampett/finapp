@@ -46,35 +46,52 @@ const { BudgetStrategyCard, BudgetStrategyPanel } = loadModule('budgeting/Budget
   localStorage: mockStorage,
 });
 
-const tx = (kind, amount, notes = '') => ({
-  id: 1,
-  kind,
-  description: 'Entry',
-  amount,
-  transactionDate: '2026-12-01',
-  notes,
-});
-
-const recurring = (id, kind, amount, frequency = 'monthly', isActive = true) => ({
-  id,
-  kind,
-  description: 'Recurring',
-  amount,
-  frequency,
-  intervalCount: 1,
-  startDate: '2026-01-01',
-  nextDueDate: '2026-12-01',
-  isActive,
-});
-
-const assetNode = (id, amountOrBalance, extra = {}) => ({
-  id,
-  name: id,
-  nodeType: 'ASSET',
-  amountOrBalance,
-  interestRateApr: 0,
-  ...extra,
-});
+function plan(spending, investment, savings = 0, extra = []) {
+  return {
+    nodes: [
+      { id: 'pay', name: 'Pay', nodeType: 'INCOME', amountOrBalance: 10000, interestRateApr: 0 },
+      {
+        id: 'bills',
+        name: 'Bills',
+        nodeType: 'EXPENSE',
+        amountOrBalance: spending,
+        interestRateApr: 0,
+      },
+      {
+        id: 'invest',
+        name: 'Investments',
+        nodeType: 'INVESTMENT',
+        amountOrBalance: 100000,
+        interestRateApr: 0,
+      },
+      {
+        id: 'save',
+        name: 'Savings',
+        nodeType: 'SAVINGS',
+        amountOrBalance: 20000,
+        interestRateApr: 0,
+      },
+      ...extra,
+    ],
+    edges: [
+      {
+        id: 'i',
+        sourceNodeId: 'pay',
+        targetNodeId: 'invest',
+        monthlyFixedFlow: investment,
+        percentageFlow: null,
+      },
+      {
+        id: 's',
+        sourceNodeId: 'pay',
+        targetNodeId: 'save',
+        monthlyFixedFlow: savings,
+        percentageFlow: null,
+      },
+    ],
+    assumptions: { incomeBasis: 'net', taxRate: 0 },
+  };
+}
 
 test('default budgeting strategy is 60% transactions and 40% stocks/assets', () => {
   mockStorage.clear();
@@ -130,82 +147,109 @@ test('strategy selection, custom coupling, clamping, and persistence work across
   assert.deepEqual(strategy.loadSavedBudgetStrategy(1, false), custom);
 });
 
-test('strategy evaluation computes exact 60/40 match without double-counting generated recurring occurrences', () => {
+test('strategy compared monthly commitments with funded transfers, excluding balances and what-if alternatives', () => {
+  const graph = plan(500, 250, 150, [
+    {
+      id: 'loan',
+      name: 'Loan',
+      nodeType: 'DEBT',
+      amountOrBalance: 1000,
+      minPayment: 100,
+      interestRateApr: 5,
+    },
+    {
+      id: 'alt',
+      name: 'Alternative',
+      nodeType: 'EXPENSE',
+      amountOrBalance: 999999,
+      scenarioKind: 'what-if',
+      interestRateApr: 0,
+    },
+    {
+      id: 'old',
+      name: 'Old bill',
+      nodeType: 'EXPENSE',
+      amountOrBalance: 99999,
+      archived: true,
+      interestRateApr: 0,
+    },
+    {
+      id: 'off',
+      name: 'Disabled',
+      nodeType: 'EXPENSE',
+      amountOrBalance: 99999,
+      disabled: true,
+      interestRateApr: 0,
+    },
+  ]);
   const result = strategy.evaluateBudgetStrategy({
-    transactions: [
-      tx('expense', 100),
-      // Generated occurrence for active rule #10 (demo notes format) should not be double-counted.
-      tx('expense', 500, '[recurring-id:10][due:2026-12-01]'),
-      // Generated occurrence for active rule #12 (backend recurringTransactionId field) should not be double-counted.
-      { ...tx('expense', 250, 'Rent'), recurringTransactionId: 12 },
-      // Income is excluded from the expense bucket.
-      tx('income', 4000),
-    ],
-    recurring: [
-      recurring(10, 'expense', 250, 'monthly', true),
-      recurring(12, 'expense', 250, 'monthly', true),
-      // Inactive rule is ignored (any recorded txns from it are not in activeRuleIds).
-      recurring(11, 'expense', 999, 'monthly', false),
-    ],
-    totalPortfolioValue: 250,
-    graphNodes: [
-      assetNode('car', 150),
-      assetNode('archived-bike', 500, { archived: true }),
-      assetNode('disabled-boat', 500, { disabled: true }),
-      { id: 'cash', name: 'Checking', nodeType: 'CHECKING', amountOrBalance: 1000, interestRateApr: 0 },
-    ],
+    graph,
     config: strategy.DEFAULT_BUDGET_STRATEGY,
   });
-
-  assert.equal(result.hasData, true);
-  assert.equal(result.recordedTransactionsDollars, 100);
-  assert.equal(result.recurringMonthlyDollars, 500);
-  assert.equal(result.transactionsTotalDollars, 600);
-  assert.equal(result.stocksDollars, 250);
-  assert.equal(result.assetsDollars, 150);
-  assert.equal(result.stocksAssetsTotalDollars, 400);
-  assert.equal(result.combinedTotalDollars, 1000);
+  assert.equal(result.spendingMonthlyDollars, 500);
+  assert.equal(result.debtMonthlyDollars, 100);
+  assert.equal(result.commitmentsMonthlyDollars, 600);
+  assert.equal(result.investmentMonthlyDollars, 250);
+  assert.equal(result.savingsMonthlyDollars, 150);
+  assert.equal(result.savingMonthlyDollars, 400);
+  assert.equal(result.allocatedMonthlyDollars, 1000);
   assert.equal(result.actualTransactionsPct, 60);
   assert.equal(result.actualStocksAssetsPct, 40);
-  assert.equal(result.deviationPts, 0);
   assert.equal(result.accuracyPct, 100);
   assert.equal(result.status, 'on_target');
+  const original = JSON.stringify(graph);
+  strategy.evaluateBudgetStrategy({ graph, config: strategy.DEFAULT_BUDGET_STRATEGY });
+  assert.equal(JSON.stringify(graph), original);
 });
 
-test('strategy evaluation measures accuracy deviation and status tiers', () => {
-  const closeEval = strategy.evaluateBudgetStrategy({
-    transactions: [tx('expense', 750)],
-    recurring: [],
-    totalPortfolioValue: 250,
-    graphNodes: [],
+test('monthly strategy measured deviation without presenting it as forecast accuracy', () => {
+  const close = strategy.evaluateBudgetStrategy({
+    graph: plan(750, 250),
     config: strategy.DEFAULT_BUDGET_STRATEGY,
   });
-  assert.equal(closeEval.actualTransactionsPct, 75);
-  assert.equal(closeEval.actualStocksAssetsPct, 25);
-  assert.equal(closeEval.transactionsDeltaPts, 15);
-  assert.equal(closeEval.stocksAssetsDeltaPts, -15);
-  assert.equal(closeEval.deviationPts, 15);
-  assert.equal(closeEval.accuracyPct, 85);
-  assert.equal(closeEval.status, 'close');
-
-  const offEval = strategy.evaluateBudgetStrategy({
-    transactions: [tx('expense', 100)],
-    recurring: [],
-    totalPortfolioValue: 900,
-    graphNodes: [],
+  assert.equal(close.actualTransactionsPct, 75);
+  assert.equal(close.transactionsDeltaPts, 15);
+  assert.equal(close.stocksAssetsDeltaPts, -15);
+  assert.equal(close.accuracyPct, 85);
+  assert.equal(close.status, 'close');
+  const off = strategy.evaluateBudgetStrategy({
+    graph: plan(100, 900),
     config: strategy.DEFAULT_BUDGET_STRATEGY,
   });
-  assert.equal(offEval.actualTransactionsPct, 10);
-  assert.equal(offEval.accuracyPct, 50);
-  assert.equal(offEval.status, 'off_target');
+  assert.equal(off.actualTransactionsPct, 10);
+  assert.equal(off.accuracyPct, 50);
+  assert.equal(off.status, 'off_target');
 });
 
-test('strategy evaluation handles zero total cleanly without fabricating percentages', () => {
+test('strategy funded transfers at canonical affordability limits and normalized recurring expenses', () => {
+  const graph = plan(1000, 2000, 2000);
+  graph.nodes[0].amountOrBalance = 1500;
+  const capped = strategy.evaluateBudgetStrategy({
+    graph,
+    config: strategy.DEFAULT_BUDGET_STRATEGY,
+  });
+  assert.equal(capped.investmentMonthlyDollars, 250);
+  assert.equal(capped.savingsMonthlyDollars, 250);
+  assert.equal(capped.allocatedMonthlyDollars, 1500);
+  graph.nodes[1].amountOrBalance = 12000;
+  graph.nodes[1].frequency = 'yearly';
+  assert.equal(
+    strategy.evaluateBudgetStrategy({ graph, config: strategy.DEFAULT_BUDGET_STRATEGY })
+      .spendingMonthlyDollars,
+    1000,
+  );
+  graph.nodes[0].amountOrBalance = 0;
+  const deficit = strategy.evaluateBudgetStrategy({
+    graph,
+    config: strategy.DEFAULT_BUDGET_STRATEGY,
+  });
+  assert.equal(deficit.savingMonthlyDollars, 0);
+  assert.equal(deficit.actualTransactionsPct, 100);
+});
+
+test('balances alone did not create fictitious monthly allocations', () => {
   const empty = strategy.evaluateBudgetStrategy({
-    transactions: [tx('income', 2000)],
-    recurring: [],
-    totalPortfolioValue: 0,
-    graphNodes: [],
+    graph: plan(0, 0),
     config: strategy.DEFAULT_BUDGET_STRATEGY,
   });
   assert.equal(empty.hasData, false);
@@ -215,16 +259,13 @@ test('strategy evaluation handles zero total cleanly without fabricating percent
 
 test('BudgetStrategyCard renders selection screen when unselected and split view with Change strategy when saved', () => {
   const evaluation = strategy.evaluateBudgetStrategy({
-    transactions: [tx('expense', 600)],
-    recurring: [],
-    totalPortfolioValue: 300,
-    graphNodes: [assetNode('car', 100)],
+    graph: plan(600, 300, 100),
     config: strategy.DEFAULT_BUDGET_STRATEGY,
   });
 
   // 1. No saved strategy yet: shows dropdown, slider, and Save strategy without split/accuracy view.
   const selectHtml = renderToStaticMarkup(
-    BudgetStrategyCard({
+    React.createElement(BudgetStrategyCard, {
       savedConfig: null,
       draftConfig: strategy.DEFAULT_BUDGET_STRATEGY,
       evaluation,
@@ -246,12 +287,12 @@ test('BudgetStrategyCard renders selection screen when unselected and split view
     assert.ok(selectHtml.includes(text), `Selection screen should include "${text}"`);
   }
   assert.ok(!selectHtml.includes('Change strategy'));
-  assert.ok(!selectHtml.includes('Strategy accuracy'));
+  assert.ok(!selectHtml.includes('Target match'));
   assert.ok(!selectHtml.includes('Cancel'));
 
   // 2. Saved strategy active: shows split & accuracy view + Change strategy button in top right, no dropdown/slider.
   const savedHtml = renderToStaticMarkup(
-    BudgetStrategyCard({
+    React.createElement(BudgetStrategyCard, {
       savedConfig: strategy.DEFAULT_BUDGET_STRATEGY,
       draftConfig: strategy.DEFAULT_BUDGET_STRATEGY,
       evaluation,
@@ -267,13 +308,13 @@ test('BudgetStrategyCard renders selection screen when unselected and split view
     'BUDGETING STRATEGY',
     'Balanced 60 / 40 (Default)',
     'Change strategy',
-    '100.0% accurate',
+    '100.0% match',
     'On target',
-    'Strategy accuracy',
+    'Target match',
     '$600.00',
     '$400.00',
-    '60% Transactions &amp; recurring',
-    '40% Stocks &amp; assets',
+    '60% Spending &amp; debt',
+    '40% Saving &amp; investing',
   ]) {
     assert.ok(savedHtml.includes(text), `Saved view should include "${text}"`);
   }
@@ -283,7 +324,7 @@ test('BudgetStrategyCard renders selection screen when unselected and split view
 
   // 3. Re-entering selection mode while a strategy is already saved includes Cancel button.
   const reselectHtml = renderToStaticMarkup(
-    BudgetStrategyCard({
+    React.createElement(BudgetStrategyCard, {
       savedConfig: strategy.DEFAULT_BUDGET_STRATEGY,
       draftConfig: strategy.DEFAULT_BUDGET_STRATEGY,
       evaluation,
@@ -300,7 +341,7 @@ test('BudgetStrategyCard renders selection screen when unselected and split view
 
   // 4. Error banner renders in selector mode when saveError is present.
   const errorHtml = renderToStaticMarkup(
-    BudgetStrategyCard({
+    React.createElement(BudgetStrategyCard, {
       savedConfig: null,
       draftConfig: strategy.DEFAULT_BUDGET_STRATEGY,
       evaluation,
@@ -319,14 +360,11 @@ test('BudgetStrategyCard renders selection screen when unselected and split view
   // 5. 100%/0% bars omit zero-width fill spans so there is no trailing gap.
   const allTxConfig = strategy.strategyFromTransactionsPct(100);
   const allTxEval = strategy.evaluateBudgetStrategy({
-    transactions: [tx('expense', 500)],
-    recurring: [],
-    totalPortfolioValue: 0,
-    graphNodes: [],
+    graph: plan(500, 0),
     config: allTxConfig,
   });
   const allTxHtml = renderToStaticMarkup(
-    BudgetStrategyCard({
+    React.createElement(BudgetStrategyCard, {
       savedConfig: allTxConfig,
       draftConfig: allTxConfig,
       evaluation: allTxEval,
@@ -348,13 +386,10 @@ test('BudgetStrategyCard renders selection screen when unselected and split view
     React.createElement(BudgetStrategyPanel, {
       userId: 42,
       isDemo: false,
-      transactions: [tx('expense', 700)],
-      recurring: [],
-      totalPortfolioValue: 300,
-      graphNodes: [],
+      graph: plan(700, 300),
     }),
   );
   assert.ok(panelHtml.includes('70 / 30 Wealth Builder'));
-  assert.ok(panelHtml.includes('100.0% accurate'));
+  assert.ok(panelHtml.includes('100.0% match'));
   assert.ok(panelHtml.includes('Change strategy'));
 });

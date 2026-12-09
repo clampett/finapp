@@ -1,3 +1,4 @@
+import { useCurrency } from '../common/CurrencyContext';
 import { downloadCsv, simulationCsv } from '../common/csv-export';
 import type { SimulationDefaults } from './simulationPreferences';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -10,7 +11,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { API_BASE, allocations, assumptionsFor, dollars, money, totals } from '../common/finance';
+import { API_BASE, allocations, assumptionsFor, totals } from '../common/finance';
 import type { GraphData, ScenarioAssumptions, SimulationType } from '../common/finance';
 import { ForecastChart } from './ForecastChart';
 import { ForecastInsights } from './ForecastInsights';
@@ -63,12 +64,15 @@ export function SimulationModal({
   recurringTransactions?: RecurringTransactionItem[];
   defaults?: SimulationDefaults;
 }) {
+  const { dollars, money, currency } = useCurrency();
   const [forecast, setForecast] = useState<SimulationResult | null>(null);
   const [strategy, setStrategy] = useState<'avalanche' | 'snowball'>(
     defaults?.strategy ?? 'avalanche',
   );
   const [rate, setRate] = useState(defaults?.contribution ?? 100);
-  const [scheduledInvesting, setScheduledInvesting] = useState(true);
+  const [scheduledInvesting, setScheduledInvesting] = useState(
+    defaults?.scheduledInvesting ?? true,
+  );
   const inflationRate = defaults?.inflation ?? 2.5;
   const [inflation, setInflation] = useState(inflationRate > 0);
   const [years, setYears] = useState(defaults?.years ?? 30);
@@ -84,7 +88,7 @@ export function SimulationModal({
   const [returnMode, setReturnMode] = useState<'forward' | 'observed'>(
     defaults?.returnMode ?? 'forward',
   );
-  const [assetClass, setAssetClass] = useState('US_STOCKS');
+  const [assetClass, setAssetClass] = useState<string>(defaults?.assetClass ?? 'US_STOCKS');
   const [annualReturn, setAnnualReturn] = useState(defaults?.annualReturn ?? 7);
   const [annualVolatility, setAnnualVolatility] = useState(defaults?.volatility ?? 15);
   const [fee, setFee] = useState(defaults?.fee ?? 0);
@@ -530,7 +534,7 @@ export function SimulationModal({
                     ))}
               </div>
               <span className="text-[8px] tracking-[1px] text-(--ui-text-778ca8) whitespace-nowrap max-[760px]:hidden">
-                {inflation && simulationType !== 'debt' ? 'TODAY’S USD' : 'USD'}
+                {inflation && simulationType !== 'debt' ? `TODAY’S ${currency}` : currency}
               </span>
             </div>
             {simulationType === 'debt' && forecast && (

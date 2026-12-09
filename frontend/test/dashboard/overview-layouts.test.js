@@ -10,7 +10,7 @@ const dashboardSrc = path.resolve(__dirname, '../../dashboard/src');
 function loadTranspiled(relativePath, modules = {}, globals = {}) {
   const context = {
     module: { exports: {} },
-    require: (name) => modules[name] || {},
+    require: (name) => modules[name] || (name.endsWith('/CurrencyContext') ? { useCurrency: () => ({ dollars: (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n), money: (n) => '$' + Math.round(n).toLocaleString('en-US'), currency: 'USD' }), CurrencyCode: () => 'USD' } : {}),
     ...globals,
   };
   vm.runInNewContext(
@@ -585,4 +585,23 @@ test('OverviewInvestingDisplay ignores stale or zero-share recent buys and falls
   assert.equal(findChartProps(zeroShareTree)?.symbol, 'AAPL');
   assert.equal(findChartProps(zeroShareTree)?.kind, 'stock');
   assert.match(textContent(zeroShareTree), /AAPL · Apple Inc\./);
+});
+
+test('combined holding gains remained unavailable when a lot lacked a cost or quote', () => {
+  const { summarizeHoldings } = loadModule('common/overview-insights.ts');
+  const known = { symbol: 'VTI', shares: 2, lastPrice: 200, purchasePrice: 100 };
+  for (const unknown of [
+    { symbol: 'VTI', shares: 3, lastPrice: 200 },
+    { symbol: 'VTI', shares: 3, purchasePrice: 100 },
+  ]) {
+    for (const lots of [
+      [known, unknown],
+      [unknown, known],
+    ]) {
+      const result = summarizeHoldings(lots).positions[0];
+      assert.equal(result.gainLoss, null);
+      assert.equal(result.gainLossPct, null);
+      assert.equal(result.shares, 5);
+    }
+  }
 });

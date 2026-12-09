@@ -1,6 +1,7 @@
+import { useCurrency } from '../common/CurrencyContext';
 import { useMemo, useState } from 'react';
-import { dollars } from '../common/finance';
-import type { GraphNode } from '../common/finance';
+
+import type { GraphData } from '../common/finance';
 import {
   BUDGET_STRATEGY_PRESETS,
   DEFAULT_BUDGET_STRATEGY,
@@ -18,7 +19,6 @@ import type {
   BudgetStrategyEvaluation,
   BudgetStrategyId,
 } from './budget-strategy';
-import type { RecurringTransaction, Transaction } from './types';
 
 export interface BudgetStrategyCardProps {
   savedConfig: BudgetStrategyConfig | null;
@@ -81,6 +81,7 @@ export function BudgetStrategyCard({
   onCancelChangeStrategy,
   onResetDraftDefault,
 }: BudgetStrategyCardProps) {
+  const { dollars } = useCurrency();
   const showSelector = isSelecting || savedConfig === null;
   const activePreset = BUDGET_STRATEGY_PRESETS.find((p) => p.id === draftConfig.strategyId);
   const isDraftDefault =
@@ -96,8 +97,8 @@ export function BudgetStrategyCard({
             <p className="bd-eyebrow">BUDGETING STRATEGY</p>
             <h3 id="budget-strategy-heading">Select a budgeting strategy</h3>
             <p>
-              Choose how your target split divides between transactions &amp; recurring expenses and
-              stocks &amp; personal assets. The default is 60% / 40%.
+              Choose how your target split divides between monthly spending and debt payments and
+              saving and investment transfers. The default is 60% / 40%.
             </p>
           </div>
           {savedConfig !== null && (
@@ -139,8 +140,8 @@ export function BudgetStrategyCard({
               <div className="bd-strategy-slider-header">
                 <span>Target split slider</span>
                 <strong>
-                  {draftConfig.transactionsPct}% Transactions / {draftConfig.stocksAssetsPct}%
-                  Stocks &amp; Assets
+                  {draftConfig.transactionsPct}% Spending / {draftConfig.stocksAssetsPct}% Saving
+                  &amp; Investing
                 </strong>
               </div>
               <input
@@ -149,25 +150,25 @@ export function BudgetStrategyCard({
                 max={100}
                 step={1}
                 value={draftConfig.transactionsPct}
-                aria-label="Target percentage for transactions and recurring expenses"
+                aria-label="Target percentage for spending and debt payments and recurring expenses"
                 onChange={(e) => onChangeDraft(strategyFromTransactionsPct(Number(e.target.value)))}
               />
             </div>
 
             <div className="bd-strategy-pct-pair">
               <label className="bd-strategy-field">
-                <span>Transactions &amp; recurring (%)</span>
+                <span>Spending &amp; debt (%)</span>
                 <PctNumberInput
                   value={draftConfig.transactionsPct}
-                  ariaLabel="Transactions and recurring percentage"
+                  ariaLabel="Monthly spending and debt percentage"
                   onCommit={(val) => onChangeDraft(strategyFromTransactionsPct(val))}
                 />
               </label>
               <label className="bd-strategy-field">
-                <span>Stocks &amp; assets (%)</span>
+                <span>Saving &amp; investing (%)</span>
                 <PctNumberInput
                   value={draftConfig.stocksAssetsPct}
-                  ariaLabel="Stocks and assets percentage"
+                  ariaLabel="Monthly saving and investing percentage"
                   onCommit={(val) => onChangeDraft(strategyFromStocksAssetsPct(val))}
                 />
               </label>
@@ -184,7 +185,7 @@ export function BudgetStrategyCard({
             <p className="bd-strategy-desc">
               {activePreset
                 ? activePreset.description
-                : `Custom allocation targeting ${draftConfig.transactionsPct}% transactions & recurring expenses and ${draftConfig.stocksAssetsPct}% stocks & assets.`}
+                : `Custom allocation targeting ${draftConfig.transactionsPct}% spending and debt expenses and ${draftConfig.stocksAssetsPct}% saving and investing.`}
             </p>
             <div className="bd-strategy-setup-actions">
               <button
@@ -212,8 +213,8 @@ export function BudgetStrategyCard({
           <p className="bd-eyebrow">BUDGETING STRATEGY</p>
           <h3 id="budget-strategy-heading">{budgetStrategyLabel(savedConfig)}</h3>
           <p>
-            Tracking transactions &amp; recurring expenses ({savedConfig.transactionsPct}%) against
-            stocks &amp; personal assets ({savedConfig.stocksAssetsPct}%).
+            Tracking monthly spending and debt payments ({savedConfig.transactionsPct}%) against
+            saving and investment transfers ({savedConfig.stocksAssetsPct}%).
           </p>
         </div>
         <div className="bd-strategy-header-actions">
@@ -223,7 +224,7 @@ export function BudgetStrategyCard({
             aria-live="polite"
           >
             {evaluation.hasData && evaluation.accuracyPct !== null
-              ? `${evaluation.accuracyPct.toFixed(1)}% accurate · ${evaluation.statusLabel}`
+              ? `${evaluation.accuracyPct.toFixed(1)}% match · ${evaluation.statusLabel}`
               : evaluation.statusLabel}
           </span>
           <button type="button" className="bd-button" onClick={onStartChangeStrategy}>
@@ -237,14 +238,14 @@ export function BudgetStrategyCard({
           <div className="bd-strategy-bar-meta">
             <span>Target split</span>
             <span>
-              {savedConfig.transactionsPct}% Transactions &amp; recurring ·{' '}
-              {savedConfig.stocksAssetsPct}% Stocks &amp; assets
+              {savedConfig.transactionsPct}% Spending &amp; debt · {savedConfig.stocksAssetsPct}%
+              Saving &amp; investing
             </span>
           </div>
           <div
             className="bd-strategy-track"
             role="img"
-            aria-label={`Target ${savedConfig.transactionsPct}% transactions and ${savedConfig.stocksAssetsPct}% stocks and assets`}
+            aria-label={`Target ${savedConfig.transactionsPct}% spending and debt payments and ${savedConfig.stocksAssetsPct}% saving and investment transfers`}
           >
             {savedConfig.transactionsPct > 0 && (
               <span
@@ -266,8 +267,8 @@ export function BudgetStrategyCard({
             <span>Actual split</span>
             <span>
               {evaluation.hasData
-                ? `${evaluation.actualTransactionsPct.toFixed(1)}% Transactions & recurring · ${evaluation.actualStocksAssetsPct.toFixed(1)}% Stocks & assets`
-                : 'No recorded amounts yet'}
+                ? `${evaluation.actualTransactionsPct.toFixed(1)}% Spending & debt · ${evaluation.actualStocksAssetsPct.toFixed(1)}% Saving & investing`
+                : 'No monthly allocations yet'}
             </span>
           </div>
           <div
@@ -275,7 +276,7 @@ export function BudgetStrategyCard({
             role="img"
             aria-label={
               evaluation.hasData
-                ? `Actual ${evaluation.actualTransactionsPct.toFixed(1)}% transactions and ${evaluation.actualStocksAssetsPct.toFixed(1)}% stocks and assets`
+                ? `Actual ${evaluation.actualTransactionsPct.toFixed(1)}% spending and debt payments and ${evaluation.actualStocksAssetsPct.toFixed(1)}% saving and investment transfers`
                 : 'Actual allocation has no recorded data yet'
             }
           >
@@ -301,7 +302,7 @@ export function BudgetStrategyCard({
 
       <div className="bd-strategy-metrics">
         <article className="bd-strategy-metric bd-strategy-metric-accuracy">
-          <span>Strategy accuracy</span>
+          <span>Target match</span>
           <strong>
             {evaluation.hasData && evaluation.accuracyPct !== null
               ? `${evaluation.accuracyPct.toFixed(1)}%`
@@ -309,7 +310,7 @@ export function BudgetStrategyCard({
           </strong>
           <small>
             {!evaluation.hasData
-              ? 'Add expenses, recurring bills, stocks, or assets to score accuracy.'
+              ? 'Add expenses and saving or investment transfers in Node Graph to compare the monthly allocation.'
               : evaluation.deviationPts === 0
                 ? 'Exact match with your selected strategy.'
                 : `${evaluation.deviationPts.toFixed(1)} percentage points away from ${savedConfig.transactionsPct}/${savedConfig.stocksAssetsPct} target.`}
@@ -320,19 +321,19 @@ export function BudgetStrategyCard({
           <div className="bd-strategy-metric-head">
             <span>
               <i className="bd-strategy-dot bd-strategy-dot-tx" aria-hidden="true" />
-              Transactions &amp; recurring
+              Spending &amp; debt
             </span>
             <small>
               {evaluation.hasData ? formatDeltaPts(evaluation.transactionsDeltaPts) : '—'}
             </small>
           </div>
-          <strong>{dollars(evaluation.transactionsTotalDollars)}</strong>
+          <strong>{dollars(evaluation.commitmentsMonthlyDollars)}</strong>
           <small>
             {evaluation.hasData
               ? `Actual ${evaluation.actualTransactionsPct.toFixed(1)}% vs ${savedConfig.transactionsPct}% target · `
               : ''}
-            {dollars(evaluation.recordedTransactionsDollars)} one-off +{' '}
-            {dollars(evaluation.recurringMonthlyDollars)}/mo recurring
+            {dollars(evaluation.spendingMonthlyDollars)}/mo living costs +{' '}
+            {dollars(evaluation.debtMonthlyDollars)}/mo loan payments
           </small>
         </article>
 
@@ -340,27 +341,27 @@ export function BudgetStrategyCard({
           <div className="bd-strategy-metric-head">
             <span>
               <i className="bd-strategy-dot bd-strategy-dot-assets" aria-hidden="true" />
-              Stocks &amp; assets
+              Saving &amp; investing
             </span>
             <small>
               {evaluation.hasData ? formatDeltaPts(evaluation.stocksAssetsDeltaPts) : '—'}
             </small>
           </div>
-          <strong>{dollars(evaluation.stocksAssetsTotalDollars)}</strong>
+          <strong>{dollars(evaluation.savingMonthlyDollars)}</strong>
           <small>
             {evaluation.hasData
               ? `Actual ${evaluation.actualStocksAssetsPct.toFixed(1)}% vs ${savedConfig.stocksAssetsPct}% target · `
               : ''}
-            {dollars(evaluation.stocksDollars)} stocks + {dollars(evaluation.assetsDollars)}{' '}
-            personal assets
+            {dollars(evaluation.investmentMonthlyDollars)}/mo investments +{' '}
+            {dollars(evaluation.savingsMonthlyDollars)}/mo cash savings
           </small>
         </article>
       </div>
 
       <p className="bd-note">
         {evaluation.hasData
-          ? `At your current ${dollars(evaluation.combinedTotalDollars)} combined total, a ${savedConfig.transactionsPct}/${savedConfig.stocksAssetsPct} split equals ${dollars(evaluation.targetTransactionsDollars)} in transactions & recurring and ${dollars(evaluation.targetStocksAssetsDollars)} in stocks & assets. Active recurring templates are normalized to monthly amounts and not double-counted when occurrences are generated.`
-          : 'Record an expense transaction, add a recurring bill, track a stock position, or add a personal asset below to measure how closely you follow your selected strategy.'}
+          ? `At your current ${dollars(evaluation.allocatedMonthlyDollars)} allocated monthly total, a ${savedConfig.transactionsPct}/${savedConfig.stocksAssetsPct} split equals ${dollars(evaluation.targetTransactionsDollars)} in spending and debt and ${dollars(evaluation.targetStocksAssetsDollars)} in saving and investing. Based on the active real plan in Node Graph. Balances, past transactions, unassigned cash and what-if alternatives are excluded. Transfers use the same funding limits as the simulations. Targets are your preferences, not financial recommendations.`
+          : 'Add expenses, loan payments and saving or investment transfers in Node Graph to compare monthly allocations.'}
       </p>
     </section>
   );
@@ -369,21 +370,11 @@ export function BudgetStrategyCard({
 export interface BudgetStrategyPanelProps {
   userId: number;
   isDemo: boolean;
-  transactions: Transaction[];
-  recurring: RecurringTransaction[];
-  totalPortfolioValue: number;
-  graphNodes: GraphNode[];
+  graph: GraphData;
 }
 
 // Keyed by account scope in BudgetingTab so switching accounts resets draft/selection state cleanly.
-export function BudgetStrategyPanel({
-  userId,
-  isDemo,
-  transactions,
-  recurring,
-  totalPortfolioValue,
-  graphNodes,
-}: BudgetStrategyPanelProps) {
+export function BudgetStrategyPanel({ userId, isDemo, graph }: BudgetStrategyPanelProps) {
   const [savedConfig, setSavedConfig] = useState<BudgetStrategyConfig | null>(() =>
     loadSavedBudgetStrategy(userId, isDemo),
   );
@@ -397,13 +388,10 @@ export function BudgetStrategyPanel({
   const evaluation = useMemo(
     () =>
       evaluateBudgetStrategy({
-        transactions,
-        recurring,
-        totalPortfolioValue,
-        graphNodes,
+        graph,
         config: activeConfig,
       }),
-    [transactions, recurring, totalPortfolioValue, graphNodes, activeConfig],
+    [graph, activeConfig],
   );
 
   const handleChangeDraft = (next: BudgetStrategyConfig) => {

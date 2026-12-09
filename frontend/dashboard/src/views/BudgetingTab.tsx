@@ -29,6 +29,7 @@ import type {
 import { PersonalAssets } from '../assets/PersonalAssets';
 import { BudgetSummaryCards } from '../budgeting/BudgetSummaryCards';
 import { BudgetStrategyPanel } from '../budgeting/BudgetStrategyCard';
+import { DemoBudgetRecovery } from '../budgeting/DemoBudgetRecovery';
 import { TransactionSection } from '../budgeting/TransactionSection';
 import { StockSection } from '../budgeting/StockSection';
 import { RecurringSection } from '../budgeting/RecurringSection';
@@ -275,6 +276,20 @@ export function BudgetingTab(props: BudgetingTabProps) {
         (recurDraft.description || '').trim().toLowerCase().includes(n.name.trim().toLowerCase())),
   );
 
+  // Presented recovery instead of zero-valued charts when the recorded ledger was unreadable.
+  if (budgetData.demoRecovery) {
+    return (
+      <div className="bd-workspace">
+        <DemoBudgetRecovery
+          recovery={budgetData.demoRecovery}
+          busy={refreshing}
+          onRetry={() => loadData(false)}
+          onReset={budgetData.resetDemoBudget}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={`budget-workspace bd-workspace w-full mx-auto ${paused ? 'bd-paused' : ''}`}>
       {/* Serialized changes while keeping current records and save progress visible. */}
@@ -339,10 +354,7 @@ export function BudgetingTab(props: BudgetingTabProps) {
           key={strategyScope}
           userId={userId}
           isDemo={isDemo}
-          transactions={transactions}
-          recurring={recurringList}
-          totalPortfolioValue={totalPortfolioValue}
-          graphNodes={assetSourceGraph.nodes}
+          graph={assetSourceGraph}
         />
 
         {/* Framed the original ledger workflows beneath the recorded activity dashboard. */}

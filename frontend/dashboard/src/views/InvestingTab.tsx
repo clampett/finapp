@@ -1,7 +1,8 @@
+import { useCurrency, CurrencyCode } from '../common/CurrencyContext';
 import { memo, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { MarketPriceChart } from '../investing/MarketPriceChart';
-import { API_BASE, dollars } from '../common/finance';
+import { API_BASE } from '../common/finance';
 import {
   PORTFOLIO_UPDATED_EVENT,
   addStockUnified,
@@ -90,6 +91,7 @@ export function Investing(props: InvestingProps) {
 }
 
 function StockHoldings({ storageKey, userId, demo }: InvestingProps) {
+  const { dollars } = useCurrency();
   const [holdings, setHoldings] = useState<Holding[]>(() => parseLocalHoldings(storageKey));
   const [quotes, setQuotes] = useState<Record<string, QuoteState>>({});
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -472,7 +474,9 @@ function StockHoldings({ storageKey, userId, demo }: InvestingProps) {
       )}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,260px))] gap-3.5 mb-0">
         <div className="p-[18px_19px] bg-surface border border-(--ui-border-283145) rounded-[11px] flex flex-col gap-2.5 max-[760px]:p-3.5">
-          <span className="text-[11px] text-(--ui-text-9cacbf)">Total stock value (USD)</span>
+          <span className="text-[11px] text-(--ui-text-9cacbf)">
+            Total stock value (<CurrencyCode />)
+          </span>
           <strong className="text-[clamp(20px,2vw,28px)] tracking-[-0.7px] font-semibold text-text">
             {dollars(total)}
           </strong>
@@ -631,7 +635,9 @@ const StockPriceChart = memo(function StockPriceChart({ quote: chartQuote }: { q
     <div data-stock-price-history className="mt-5 rounded-xl border border-border bg-raised p-4">
       <h4 className="m-0 text-base font-semibold text-text">
         {chartQuote.symbol} price history{' '}
-        <span className="font-normal text-xs text-muted">· USD · adjusted prices</span>
+        <span className="font-normal text-xs text-muted">
+          · <CurrencyCode /> · adjusted prices
+        </span>
       </h4>
       <MarketPriceChart symbol={chartQuote.symbol} kind="stock" initialPeriod="1y" />
     </div>

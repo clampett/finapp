@@ -1,3 +1,4 @@
+import { useCurrency } from '../common/CurrencyContext';
 import { useEffect, useState } from 'react';
 import {
   Area,
@@ -9,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { API_BASE, dollars } from '../common/finance';
+import { API_BASE } from '../common/finance';
 
 type Period = '1d' | '1mo' | '1y' | '5y';
 interface ChartData {
@@ -34,6 +35,7 @@ export function MarketPriceChart({
   kind?: 'benchmark' | 'stock';
   initialPeriod?: Period;
 }) {
+  const { dollars } = useCurrency();
   const [period, setPeriod] = useState<Period>(initialPeriod);
   const [data, setData] = useState<ChartData | null>(null);
   const [error, setError] = useState('');

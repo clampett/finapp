@@ -1,3 +1,4 @@
+import { useCurrency } from '../common/CurrencyContext';
 import { DebtRunResult } from './DebtRunResult';
 import { RunDetail } from './RunDetail';
 import {
@@ -10,11 +11,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { dollars, money } from '../common/finance';
+
 import type { SavedRun } from './run-store';
 import { savedComparisonPoints } from './history-insights';
 
 export function RunComparison({ runs }: { runs: [SavedRun, SavedRun] }) {
+  const { dollars, money } = useCurrency();
   const [a, b] = runs;
   if (runs.some((run) => run.summary.kind === 'debt'))
     return (

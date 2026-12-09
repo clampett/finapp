@@ -1,4 +1,5 @@
 import { useMemo, useRef } from 'react';
+import { useCurrency } from '../common/CurrencyContext';
 import type { View } from '../common/finance';
 import { FeatureIcon } from '../common/FeatureIcon';
 import { buildPulseCards, pulseContext, pulsePositions } from './pulse-models';
@@ -20,6 +21,7 @@ export function PulseWidget({
   demo: boolean;
   onNavigate: (view: View) => void;
 }) {
+  const currency = useCurrency();
   const data = usePulseSources(userId, demo);
   const symbols = useMemo(
     () =>
@@ -35,8 +37,8 @@ export function PulseWidget({
   );
   const ai = usePulseInsight(context, `${demo ? 'demo' : 'user'}:${userId}`);
   const base = useMemo(
-    () => buildPulseCards(data.graph, data.holdings, markets, data.run),
-    [data.graph, data.holdings, markets, data.run],
+    () => buildPulseCards(data.graph, data.holdings, markets, data.run, currency),
+    [data.graph, data.holdings, markets, data.run, currency],
   );
   const actionViews: Record<string, View> = {
     cashflow: 'graph',

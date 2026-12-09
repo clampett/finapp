@@ -1,6 +1,7 @@
+import { useCurrency } from '../common/CurrencyContext';
 import { useEffect, useRef } from 'react';
 import type { FormEvent } from 'react';
-import { money } from '../common/finance';
+
 import type { GraphData } from '../common/finance';
 
 export function WorkspaceConnections({
@@ -18,6 +19,7 @@ export function WorkspaceConnections({
   connections: boolean;
   onToggle: () => void;
 }) {
+  const { money } = useCurrency();
   // Excluded illiquid property from cash allocation controls.
   const routableNodes = live.nodes.filter((node) => node.nodeType !== 'ASSET');
   const justOpened = useRef(false);

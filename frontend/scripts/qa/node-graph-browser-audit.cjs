@@ -130,6 +130,12 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.startsWith('/api/')) {
     let body = '';
     for await (const chunk of req) body += chunk;
+    if (url.pathname === '/api/v1/market/currencies') {
+      const rates = { EUR: .9, GBP: .8, JPY: 150, CAD: 1.3, AUD: 1.5, CHF: .85, MXN: 20, INR: 90, CNY: 7.2 };
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify(Object.entries(rates).map(([code, rate]) => ({ code, name: code, per_usd: rate, usd_per_unit: 1 / rate, change_percent: 0, as_of: new Date().toISOString() }))));
+      return;
+    }
     if (url.pathname === '/api/v1/coach/value-asset') {
       const value = JSON.parse(body);
       if (value.description.includes('slow')) await sleep(1500);
@@ -448,6 +454,30 @@ let edge, ws;
   await call('Browser.grantPermissions', { permissions: ['automaticFullscreen'], origin: base });
   await call('Page.navigate', { url: base + '/dashboard/?demo=true&profile=2&view=graph' });
   await wait('document.querySelector(".financial-canvas .canvas-node")');
+  if (process.argv.includes('--currency-exchange')) {
+    await require('./currency-exchange-audit.cjs')({ call, invoke, evaluate, wait, click, shot, base, errors });
+    await call('Browser.close').catch(() => {});
+    return;
+  }
+  if (process.argv.includes('--settings-application')) {
+    await require('./settings-application-audit.cjs')({ call, invoke, evaluate, wait, click, shot, base, errors, simulationInputs, simulationResults });
+    await call('Browser.close').catch(() => {});
+    return;
+  }
+  if (process.argv.includes('--investments-release')) {
+    await require('./investments-release-audit.cjs')({
+      call,
+      invoke,
+      evaluate,
+      wait,
+      click,
+      shot,
+      base,
+      errors,
+    });
+    await call('Browser.close').catch(() => {});
+    return;
+  }
   if (process.argv.includes('--public-layout')) {
     await require('./public-layout-audit.cjs')({ call, invoke, wait, shot, base, errors });
     await call('Browser.close').catch(() => {});
@@ -583,17 +613,17 @@ let edge, ws;
             .querySelector('strong').textContent,
         label,
       );
-    assert.equal(await kpi('Outstanding liabilities'), '$4,000.00');
+    assert.equal(await kpi('Loans & overdrafts'), '$4,000.00');
     assert.equal(await kpi('Monthly take-home'), '$3,000.00');
     assert.equal(await kpi('Available after bills'), '$1,700.00');
     assert(await evaluate(`document.querySelector('.ov-compass').textContent.includes('43.3%')`));
-    const angle = () => evaluate(`getComputedStyle(document.querySelector('.ov-orbit')).transform`);
+    const angle = () => evaluate(`document.querySelector('.equation-value').getAnimations()[0].currentTime`);
     const first = await angle();
     await sleep(160);
     assert.notEqual(await angle(), first);
     await click('Pause motion');
     await wait(
-      `getComputedStyle(document.querySelector('.ov-orbit')).animationPlayState==='paused'`,
+      `getComputedStyle(document.querySelector('.equation-value')).animationPlayState==='paused'`,
     );
     await sleep(50);
     const frozen = await angle();
@@ -677,7 +707,7 @@ let edge, ws;
       features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
     });
     assert.equal(
-      await evaluate(`getComputedStyle(document.querySelector('.ov-orbit')).animationName`),
+      await evaluate(`getComputedStyle(document.querySelector('.equation-value')).animationName`),
       'none',
     );
     await invoke(() => localStorage.setItem('user-theme', 'light'));
@@ -694,7 +724,7 @@ let edge, ws;
     await call('Page.reload');
     await wait(`document.querySelector('.ov-status-warning')`);
     assert.equal(await kpi('Monthly funding gap'), '$1,300.00');
-    assert.equal(await kpi('Outstanding liabilities'), '$30,500.00');
+    assert.equal(await kpi('Loans & overdrafts'), '$30,500.00');
     assert.equal(await evaluate(`document.querySelectorAll('[role="dialog"]').length`), 0);
     assert(
       await evaluate(

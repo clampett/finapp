@@ -1,4 +1,5 @@
-import { colors, debtPayment, nodeDisplayAmount, money, typeLabel } from '../common/finance';
+import { useCurrency } from '../common/CurrencyContext';
+import { colors, debtPayment, nodeDisplayAmount, typeLabel } from '../common/finance';
 import type { GraphData, GraphNode, View } from '../common/finance';
 
 export function WorkspaceAccountTable({
@@ -14,6 +15,7 @@ export function WorkspaceAccountTable({
   live: GraphData;
   update: (graph: GraphData) => void;
 }) {
+  const { money } = useCurrency();
   // Rendered scenario balances separately from the tracked stock portfolio.
   if (!filtered.length && view === 'investing') return null;
   return (

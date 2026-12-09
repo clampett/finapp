@@ -1,4 +1,5 @@
-import { dollars, money } from '../common/finance';
+import { useCurrency, CurrencyCode } from '../common/CurrencyContext';
+
 import type { CoachComparison, CoachSettings } from './coach-engine';
 import { memo, useMemo, useState } from 'react';
 import { comparisonCsv, comparisonPoints, comparisonSummary } from './comparison-graphics';
@@ -15,6 +16,7 @@ export const Comparison = memo(function Comparison({
   settings?: CoachSettings & { volatility?: number };
   description?: string;
 }) {
+  const { dollars, money } = useCurrency();
   const [metric, setMetric] = useState<'range' | 'p10' | 'p50' | 'p90'>('range');
   const [focus, setFocus] = useState<number | null>(null);
   const chart = useMemo(() => comparisonPoints(result), [result]);
@@ -55,7 +57,9 @@ export const Comparison = memo(function Comparison({
         <div>
           <p className="ac-eyebrow">RESULTS</p>
           <h3>{result.years}-year comparison</h3>
-          <p>{result.label} · Fixed simulated results in today’s USD</p>
+          <p>
+            {result.label} · Fixed simulated results in today’s <CurrencyCode />
+          </p>
         </div>
         <button
           type="button"

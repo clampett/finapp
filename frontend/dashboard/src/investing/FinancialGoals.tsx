@@ -1,5 +1,5 @@
+import { useCurrency } from '../common/CurrencyContext';
 import { useEffect, useState } from 'react';
-import { money } from '../common/finance';
 
 type GoalKind = 'netWorth' | 'income';
 
@@ -100,6 +100,7 @@ function GoalCard({
   onSave: (target: number, deadline: string) => void;
   onRemove: () => void;
 }) {
+  const { money } = useCurrency();
   const [target, setTarget] = useState('');
   const [deadline, setDeadline] = useState('');
 

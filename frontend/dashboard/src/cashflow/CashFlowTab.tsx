@@ -1,5 +1,6 @@
+import { useCurrency, CurrencyCode } from '../common/CurrencyContext';
 import { useMemo, useState } from 'react';
-import { dollars, typeLabel, type GraphData, type View } from '../common/finance';
+import { typeLabel, type GraphData, type View } from '../common/finance';
 import { downloadCsv } from '../common/csv-export';
 import { BudgetControls } from '../workspace/BudgetControls';
 import { cashFlowCsv, cashFlowModel } from './cash-flow-model';
@@ -31,6 +32,7 @@ export function CashFlowTab({
   onNavigate: (view: View) => void;
   search: string;
 }) {
+  const { dollars } = useCurrency();
   const model = useMemo(() => cashFlowModel(graph), [graph]);
   const [annual, setAnnual] = useState(false),
     [paused, setPaused] = useState(false);
@@ -161,7 +163,9 @@ export function CashFlowTab({
             <h3>Cash-flow allocation</h3>
             <p>Planned monthly amounts. Select a destination to highlight its allocation.</p>
           </div>
-          <span className="cf-chip">{annual ? 'Current month × 12' : 'Monthly plan'} · USD</span>
+          <span className="cf-chip">
+            {annual ? 'Current month × 12' : 'Monthly plan'} · <CurrencyCode />
+          </span>
         </div>
         <MoneyRiver model={model} multiplier={multiplier} selected={selected} />
         <div className="cf-flow-legend" role="group" aria-label="Highlight a cash flow destination">

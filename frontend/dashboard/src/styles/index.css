@@ -8,6 +8,8 @@
 @import '../budgeting/budgeting.css';
 @import './overview.css';
 @import './coach-workspace.css';
+@import './workspace-animations.css';
+@import '../investing/currency-exchange.css';
 
 @theme {
   --color-base: #0c1018;

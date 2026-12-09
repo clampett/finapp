@@ -1,3 +1,4 @@
+import { useCurrency } from '../common/CurrencyContext';
 import { downloadCsv, type CsvRows } from '../common/csv-export';
 import { memo } from 'react';
 import {
@@ -10,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { dollars, money } from '../common/finance';
+
 import type { SimulationResult } from './simulation-types';
 
 export const ForecastInsights = memo(function ForecastInsights({
@@ -22,6 +23,7 @@ export const ForecastInsights = memo(function ForecastInsights({
   mode: 'monte_carlo' | 'markov';
   realDollars: boolean;
 }) {
+  const { dollars, money } = useCurrency();
   const summary = forecast.summary,
     points = forecast[mode] ?? [];
   const final = points.at(-1),

@@ -1,6 +1,7 @@
+import { useCurrency } from '../common/CurrencyContext';
 import type { FormEvent, Dispatch, SetStateAction } from 'react';
 import type { GraphData, GraphNode } from '../common/finance';
-import { dollars } from '../common/finance';
+
 import type { AccountOption, Transaction } from './types';
 import { TransactionModal } from './TransactionModal';
 import { AiAssetModal } from './AiAssetModal';
@@ -52,6 +53,7 @@ export function TransactionSection({
   onCancelAiAsset,
   hasActiveFilters = false,
 }: TransactionSectionProps) {
+  const { dollars } = useCurrency();
   return (
     <section aria-labelledby="transactions-section-heading">
       <header className="flex flex-wrap items-center justify-between gap-3 mb-4">

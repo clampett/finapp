@@ -1,3 +1,4 @@
+import { SavedRunStack } from '../common/WorkspaceAnimations';
 import { useEffect, useRef, useState } from 'react';
 import { FeatureIcon } from '../common/FeatureIcon';
 import { deleteRun, getRun, listRuns, renameRun } from './run-store';
@@ -145,9 +146,9 @@ export default function HistoryTab({
           </div>
         </div>
         <div className="history-hero-summary">
-          <div className="history-archive-orbit" aria-hidden="true" />
           <strong>{data?.total ?? '—'}</strong>
           <span>saved simulations</span>
+          <SavedRunStack items={data?.items ?? []} />
           <button className="history-primary" onClick={onOpenGraph}>
             <FeatureIcon name="spark" />
             New simulation

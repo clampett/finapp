@@ -1,4 +1,6 @@
-import { dollars } from '../common/finance';
+import { LedgerActivity } from '../common/WorkspaceAnimations';
+import { useCurrency } from '../common/CurrencyContext';
+
 import { downloadCsv } from '../common/csv-export';
 import type {
   getScenarioSalary,
@@ -37,6 +39,7 @@ export interface BudgetSummaryCardsProps {
 
 // Presented recorded activity separately from monthly plan references and point-in-time wealth.
 export function BudgetSummaryCards(props: BudgetSummaryCardsProps) {
+  const { dollars } = useCurrency();
   const {
     transactions,
     recurring,
@@ -117,26 +120,11 @@ export function BudgetSummaryCards(props: BudgetSummaryCardsProps) {
             </button>
           </div>
         </div>
-        <div
-          className="bd-orbit"
-          aria-label={`${activity.count} recorded entries; income ${dollars(activity.income)}, expenses ${dollars(activity.expense)}`}
-        >
-          <div className="bd-orbit-ring" aria-hidden="true" />
-          <div className="bd-orbit-satellite" aria-hidden="true" />
-          <div className="bd-orbit-center">
-            <span>RECORDED ENTRIES</span>
-            <strong>{activity.count}</strong>
-            <small>In the selected period</small>
-          </div>
-          <div className="bd-orbit-label bd-orbit-in">
-            <span>↙ Money in</span>
-            <strong>{dollars(activity.income)}</strong>
-          </div>
-          <div className="bd-orbit-label bd-orbit-out">
-            <span>↗ Money out</span>
-            <strong>{dollars(activity.expense)}</strong>
-          </div>
-        </div>
+        <LedgerActivity
+          income={activity.income}
+          expense={activity.expense}
+          count={activity.count}
+        />
       </header>
       <div className="bd-report-bar">
         <div>

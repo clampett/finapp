@@ -43,9 +43,9 @@ export function CoachLab(props: Props) {
     {
       key: 'annualReturn',
       label: 'Annual return assumption',
-      min: -5,
-      max: 15,
-      step: 0.5,
+      min: -50,
+      max: 50,
+      step: 0.1,
       scale: 100,
       suffix: '%',
     },
@@ -53,8 +53,8 @@ export function CoachLab(props: Props) {
       key: 'inflation',
       label: 'Annual inflation',
       min: 0,
-      max: 10,
-      step: 0.5,
+      max: 25,
+      step: 0.1,
       scale: 100,
       suffix: '%',
     },
@@ -62,7 +62,7 @@ export function CoachLab(props: Props) {
       key: 'fee',
       label: 'Annual investment fees',
       min: 0,
-      max: 3,
+      max: 10,
       step: 0.1,
       scale: 100,
       suffix: '%',
@@ -72,16 +72,16 @@ export function CoachLab(props: Props) {
       label: 'Unallocated surplus invested',
       min: 0,
       max: 100,
-      step: 5,
+      step: 0.1,
       scale: 1,
       suffix: '%',
     },
     {
       key: 'target',
       label: 'Target in today’s USD',
-      min: 100000,
-      max: 2000000,
-      step: 50000,
+      min: 0,
+      max: Math.max(2000000, settings.target),
+      step: 0.01,
       scale: 1,
       suffix: '',
     },
@@ -97,7 +97,8 @@ export function CoachLab(props: Props) {
             Scenario comparison
           </h3>
           <p className="mb-0 mt-1 text-sm text-muted">
-            Compare a baseline scenario with one changed assumption.
+            Compare a baseline scenario with one changed assumption. Saved numerical defaults
+            initialize this comparison; its return assumption is entered manually.
           </p>
         </div>
         <span className="rounded-full border border-border px-3 py-1 text-xs text-muted">
@@ -154,11 +155,13 @@ export function CoachLab(props: Props) {
               value={props.years}
               onChange={(event) => props.change({ years: Number(event.target.value) })}
             >
-              {[5, 10, 20, 30, 40, 50].map((year) => (
-                <option key={year} value={year}>
-                  {year} years
-                </option>
-              ))}
+              {[...new Set([1, 5, 10, 20, 30, 40, 50, props.years])]
+                .sort((a, b) => a - b)
+                .map((year) => (
+                  <option key={year} value={year}>
+                    {year} years
+                  </option>
+                ))}
             </select>
           </label>
         </div>

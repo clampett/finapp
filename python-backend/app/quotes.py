@@ -245,11 +245,12 @@ def _currency_result(key, quote) -> dict:
     _, name, dollars_per_unit = CURRENCIES[key]
     last, previous, as_of = quote
     now_usd, before_usd = (last, previous) if dollars_per_unit else (1 / last, 1 / previous)
+    # Preserved reciprocal precision for background and cross-currency conversions.
     return {
         "code": key,
         "name": name,
-        "per_usd": round(1 / now_usd, 4),  # units of this currency for one dollar
-        "usd_per_unit": round(now_usd, 6),  # dollars for one unit of this currency
+        "per_usd": 1 / now_usd,  # units of this currency for one dollar
+        "usd_per_unit": now_usd,  # dollars for one unit of this currency
         # How much the currency's value in dollars moved since the previous close.
         "change_percent": round((now_usd / before_usd - 1) * 100, 2),
         "as_of": as_of.isoformat(timespec="seconds"),

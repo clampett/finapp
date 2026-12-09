@@ -84,6 +84,11 @@ def test_currency_quoted_in_units_per_dollar_is_converted(yahoo):
     assert abs(result["change_percent"] - (-0.50)) < 0.01  # the yen weakened
 
 
+def test_currency_conversion_preserved_unrounded_reciprocals(yahoo):
+    for item in quotes.all_currencies():
+        assert item["per_usd"] * item["usd_per_unit"] == pytest.approx(1, abs=1e-12)
+
+
 def test_quotes_are_reused_for_a_minute(yahoo):
     quotes.crypto_quote("BTC")
     quotes.crypto_quote("BTC")

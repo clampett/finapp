@@ -270,8 +270,8 @@ test('new nodes used the viewport center when clear and left existing positions 
   const graph = demo(1),
     original = JSON.stringify(graph.nodes);
   const position = workspace.placeNewNode(graph.nodes, { x: 2500, y: -800 });
-  close(position.x + 115, 2500);
-  close(position.y + 52, -800);
+  close(position.x + 126, 2500);
+  close(position.y + 58, -800);
   assert.equal(JSON.stringify(graph.nodes), original);
 });
 
@@ -283,10 +283,10 @@ test('new nodes avoided occupied cards across successive additions', () => {
     assert.ok(
       nodes.every(
         (node) =>
-          position.x + 258 <= node.position.x ||
-          node.position.x + 258 <= position.x ||
-          position.y + 132 <= node.position.y ||
-          node.position.y + 132 <= position.y,
+          position.x + 280 <= node.position.x ||
+          node.position.x + 280 <= position.x ||
+          position.y + 144 <= node.position.y ||
+          node.position.y + 144 <= position.y,
       ),
     );
     nodes.push({ ...nodes[0], id: `added-${index}`, position });
@@ -357,12 +357,37 @@ test('macOS hints used Command and keyboard history supported both Mac and Windo
   assert.equal(platform.historyShortcut({ ...event, altKey: true }), null);
 });
 
-test('trackpad policy distinguished two-finger hand panning from pinch zoom and active drawing', () => {
-  assert.equal(platform.canvasWheelAction('pan', false, false), 'pan');
-  assert.equal(platform.canvasWheelAction('pan', true, false), 'zoom');
-  assert.equal(platform.canvasWheelAction('select', true, false), 'zoom');
-  assert.equal(platform.canvasWheelAction('connect', true, false), 'block');
-  assert.equal(platform.canvasWheelAction('box', false, true), 'block');
+test('wheel zoom remained available in every idle tool and blocked active drawing', () => {
+  assert.equal(platform.canvasWheelAction(false), 'zoom');
+  assert.equal(platform.canvasWheelAction(true), 'block');
+});
+
+test('selection modifiers supported Shift everywhere, Command on Mac, and Control on Windows', () => {
+  const plain = { shiftKey: false, ctrlKey: false, metaKey: false };
+  assert.equal(platform.additiveSelection(plain), false);
+  for (const key of ['shiftKey', 'ctrlKey', 'metaKey'])
+    assert.equal(platform.additiveSelection({ ...plain, [key]: true }), true);
+  assert.equal(platform.platformShortcuts('MacIntel').select, 'Shift/⌘-click');
+  assert.equal(platform.platformShortcuts('Win32').select, 'Shift/Ctrl-click');
+});
+
+test('node labels normalized recurring income instead of labeling weekly or yearly amounts as monthly', () => {
+  const graph = { nodes: [], edges: [] };
+  const income = {
+    id: 'pay',
+    name: 'Pay',
+    nodeType: 'INCOME',
+    amountOrBalance: 1000,
+    interestRateApr: 0,
+    frequency: 'weekly',
+  };
+  close(finance.nodeDisplayAmount(income, graph), 4333.33);
+  close(
+    finance.nodeDisplayAmount({ ...income, frequency: 'yearly', amountOrBalance: 12000 }, graph),
+    1000,
+  );
+  close(finance.nodeDisplayAmount({ ...income, intervalCount: 2 }, graph), 2166.67);
+  close(finance.nodeDisplayAmount({ ...income, nodeType: 'CHECKING' }, graph), 1000);
 });
 
 test('turning on and off payments affects Net worth, Take-home income, monthly commitments, and available surplus', () => {
@@ -752,4 +777,37 @@ test('rejected unsupported property assumptions and illiquid cash routes', () =>
     percentageFlow: null,
   });
   assert.throws(() => finance.parseGraph(graph), /balance-only/);
+});
+
+test('restoring removed nodes preserved values, positions, disabled flags and endpoint-dependent routes', () => {
+  const same = (actual, expected) => assert.equal(JSON.stringify(actual), JSON.stringify(expected));
+  const graph = demo(1);
+  const [first, second] = graph.nodes;
+  first.position = { x: 125, y: 240 };
+  first.disabled = true;
+  first.layoutCenter = true;
+  first.groupLabel = 'Saved group';
+  const removed = workspace.removeSelection(graph, [first.id, second.id], []);
+  const restored = workspace.restoreNodes(removed, [first.id, 'missing']);
+  same(
+    restored.nodes.find((n) => n.id === first.id),
+    { ...first, archived: false },
+  );
+  assert.equal(restored.nodes.find((n) => n.id === second.id).archived, true);
+  same(restored.edges, graph.edges);
+  assert(
+    finance
+      .activeGraph(restored)
+      .edges.every((e) => e.sourceNodeId !== second.id && e.targetNodeId !== second.id),
+  );
+  const all = workspace.restoreNodes(
+    restored,
+    removed.nodes.map((n) => n.id),
+  );
+  assert.equal(all.nodes.filter((n) => n.archived).length, 0);
+  same(finance.activeGraph(all).edges, graph.edges);
+  const history = workspace.recordGraph(workspace.newHistory(removed), all);
+  same(workspace.travelGraph(history, 'undo').present, removed);
+  same(workspace.travelGraph(workspace.travelGraph(history, 'undo'), 'redo').present, all);
+  assert.equal(removed.nodes.find((n) => n.id === first.id).archived, true);
 });

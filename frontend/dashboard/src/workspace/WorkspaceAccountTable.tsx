@@ -1,4 +1,5 @@
-import { colors, debtPayment, expenseAmount, money, typeLabel } from '../common/finance';
+import { useCurrency } from '../common/CurrencyContext';
+import { colors, debtPayment, nodeDisplayAmount, typeLabel } from '../common/finance';
 import type { GraphData, GraphNode, View } from '../common/finance';
 
 export function WorkspaceAccountTable({
@@ -14,6 +15,7 @@ export function WorkspaceAccountTable({
   live: GraphData;
   update: (graph: GraphData) => void;
 }) {
+  const { money } = useCurrency();
   // Rendered scenario balances separately from the tracked stock portfolio.
   if (!filtered.length && view === 'investing') return null;
   return (
@@ -89,11 +91,7 @@ export function WorkspaceAccountTable({
                 </td>
                 <td className="p-[13px_20px] border-t border-(--ui-border-263147)">
                   {money(
-                    n.nodeType === 'EXPENSE'
-                      ? expenseAmount(n, live, true)
-                      : n.nodeType === 'DEBT'
-                        ? debtPayment(n, live, true)
-                        : n.amountOrBalance,
+                    n.nodeType === 'DEBT' ? debtPayment(n, live, true) : nodeDisplayAmount(n, live),
                   )}
                   {view === 'cashflow' ? '/mo' : ''}
                 </td>

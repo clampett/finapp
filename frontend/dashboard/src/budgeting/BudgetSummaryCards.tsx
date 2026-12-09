@@ -1,436 +1,346 @@
-import type { GraphData, GraphNode } from '../common/finance';
-import { dollars, debtPayment, expenseAmount, colors } from '../common/finance';
+import { LedgerActivity } from '../common/WorkspaceAnimations';
+import { useCurrency } from '../common/CurrencyContext';
+
+import { downloadCsv } from '../common/csv-export';
 import type {
   getScenarioSalary,
   getScenarioDebts,
   getScenarioBudgetComparison,
 } from './budgeting-bridge';
+import type { Transaction, RecurringTransaction } from './types';
+import { budgetActivity, budgetActivityCsv, nextBudgetItems } from './budget-activity';
+import { BudgetMovementChart, BudgetSpendingChart } from './BudgetActivityCharts';
+import { budgetMonth } from './budget-validation';
+import { useMemo } from 'react';
 
 export interface BudgetSummaryCardsProps {
   currentNetWorth: number;
   currentTotals: { assets: number; debt: number; netWorth: number };
-  totalIncome: number;
-  totalExpense: number;
-  netCashFlow: number;
   totalPortfolioValue: number;
-  totalPurchasedValue: number;
   scenarioSalary: ReturnType<typeof getScenarioSalary>;
   scenarioDebts: ReturnType<typeof getScenarioDebts>;
   budgetComparison: ReturnType<typeof getScenarioBudgetComparison>;
-  activeNodes: GraphNode[];
-  graph: GraphData;
+  transactions: Transaction[];
+  recurring: RecurringTransaction[];
+  today: string;
+  startDate: string;
+  endDate: string;
+  search: string;
+  paused: boolean;
+  onPause: () => void;
+  onDates: (start: string, end: string) => void;
+  onAddTransaction: () => void;
+  onNavigateRecords: () => void;
+  onNavigateAssets: () => void;
   onNavigateRecurring: () => void;
   onImportScenarioSalary: () => void;
   onImportScenarioDebts: () => void;
 }
 
-export function BudgetSummaryCards({
-  currentNetWorth,
-  currentTotals,
-  totalIncome,
-  totalExpense,
-  netCashFlow,
-  totalPortfolioValue,
-  totalPurchasedValue,
-  scenarioSalary,
-  scenarioDebts,
-  budgetComparison,
-  activeNodes,
-  graph,
-  onNavigateRecurring,
-  onImportScenarioSalary,
-  onImportScenarioDebts,
-}: BudgetSummaryCardsProps) {
+// Presented recorded activity separately from monthly plan references and point-in-time wealth.
+export function BudgetSummaryCards(props: BudgetSummaryCardsProps) {
+  const { dollars } = useCurrency();
+  const {
+    transactions,
+    recurring,
+    today,
+    startDate,
+    endDate,
+    search,
+    budgetComparison: plan,
+    scenarioSalary,
+    scenarioDebts,
+  } = props;
+  const activity = useMemo(() => budgetActivity(transactions), [transactions]);
+  const upcoming = useMemo(() => nextBudgetItems(recurring, today), [recurring, today]);
+  const month = budgetMonth(new Date(`${today}T12:00:00`));
+  const previous = budgetMonth(
+    new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 2, 1),
+  );
+  const period =
+    startDate || endDate
+      ? `${startDate || 'First record'} → ${endDate || 'Latest record'}`
+      : 'All recorded dates';
+  const fullMonth = Boolean(
+    startDate &&
+    endDate &&
+    startDate.slice(-2) === '01' &&
+    budgetMonth(new Date(`${startDate}T12:00:00`)).end === endDate,
+  );
+  const planRows = [
+    {
+      label: 'Entered income',
+      value: plan.plannedIncome,
+      actual: activity.income,
+      color: 'var(--color-mint)',
+    },
+    {
+      label: 'Living costs + loans',
+      value: plan.plannedTotalCommitments,
+      actual: activity.expense,
+      color: 'var(--ui-paint-fbbf24)',
+    },
+  ];
   return (
     <>
-      {/* Summary KPI Cards */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '1rem',
-          marginBottom: '1rem',
-        }}
-      >
-        <div
-          style={{
-            background: 'var(--ui-paint-161d2b)',
-            border: '1px solid var(--ui-paint-283347)',
-            borderRadius: '8px',
-            padding: '1rem',
-          }}
-        >
-          <span
-            style={{
-              fontSize: '12px',
-              color: 'var(--ui-paint-8f9db3)',
-              textTransform: 'uppercase',
-            }}
-          >
-            Overall Net Worth
-          </span>
-          <div
-            style={{
-              fontSize: '1.5rem',
-              fontWeight: 600,
-              color: currentNetWorth < 0 ? 'var(--ui-paint-f87171)' : 'var(--ui-paint-4ade80)',
-              marginTop: '4px',
-            }}
-          >
-            {dollars(currentNetWorth)}
-          </div>
-          <div style={{ fontSize: '11px', color: 'var(--color-muted)', marginTop: '4px' }}>
-            Assets:{' '}
-            <strong style={{ color: 'var(--color-text)' }}>{dollars(currentTotals.assets)}</strong>{' '}
-            • Debt:{' '}
-            <strong style={{ color: 'var(--color-text)' }}>{dollars(currentTotals.debt)}</strong>
-          </div>
-        </div>
-
-        <div
-          style={{
-            background: 'var(--ui-paint-161d2b)',
-            border: '1px solid var(--ui-paint-283347)',
-            borderRadius: '8px',
-            padding: '1rem',
-          }}
-        >
-          <span
-            style={{
-              fontSize: '12px',
-              color: 'var(--ui-paint-8f9db3)',
-              textTransform: 'uppercase',
-            }}
-          >
-            Total Income
-          </span>
-          <div
-            style={{
-              fontSize: '1.5rem',
-              fontWeight: 600,
-              color: 'var(--ui-paint-4ade80)',
-              marginTop: '4px',
-            }}
-          >
-            {dollars(totalIncome)}
-          </div>
-          <div style={{ fontSize: '11px', color: 'var(--color-muted)', marginTop: '4px' }}>
-            Scenario Salary:{' '}
-            <strong style={{ color: 'var(--color-text)' }}>
-              {dollars(scenarioSalary.totalMonthly)}/mo
-            </strong>
-            {scenarioSalary.totalMonthly > 0 && (
-              <span
-                style={{
-                  marginLeft: '6px',
-                  color:
-                    totalIncome >= scenarioSalary.totalMonthly
-                      ? 'var(--color-mint)'
-                      : 'var(--ui-paint-fbbf24)',
-                }}
-              >
-                {totalIncome >= scenarioSalary.totalMonthly
-                  ? '✓ Target Met'
-                  : `${dollars(scenarioSalary.totalMonthly - totalIncome)} remaining`}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div
-          style={{
-            background: 'var(--ui-paint-161d2b)',
-            border: '1px solid var(--ui-paint-283347)',
-            borderRadius: '8px',
-            padding: '1rem',
-          }}
-        >
-          <span
-            style={{
-              fontSize: '12px',
-              color: 'var(--ui-paint-8f9db3)',
-              textTransform: 'uppercase',
-            }}
-          >
-            Total Expenses
-          </span>
-          <div
-            style={{
-              fontSize: '1.5rem',
-              fontWeight: 600,
-              color: 'var(--ui-paint-f87171)',
-              marginTop: '4px',
-            }}
-          >
-            {dollars(totalExpense)}
-          </div>
-          <div style={{ fontSize: '11px', color: 'var(--color-muted)', marginTop: '4px' }}>
-            Commitments:{' '}
-            <strong style={{ color: 'var(--color-text)' }}>
-              {dollars(budgetComparison.plannedTotalCommitments)}/mo
-            </strong>
-            {scenarioDebts.totalMonthlyPayment > 0 && (
-              <span style={{ marginLeft: '4px', color: 'var(--color-coral)' }}>
-                ({dollars(scenarioDebts.totalMonthlyPayment)} debt)
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div
-          style={{
-            background: 'var(--ui-paint-161d2b)',
-            border: '1px solid var(--ui-paint-283347)',
-            borderRadius: '8px',
-            padding: '1rem',
-          }}
-        >
-          <span
-            style={{
-              fontSize: '12px',
-              color: 'var(--ui-paint-8f9db3)',
-              textTransform: 'uppercase',
-            }}
-          >
-            Net Cash Flow
-          </span>
-          <div
-            style={{
-              fontSize: '1.5rem',
-              fontWeight: 600,
-              color: netCashFlow >= 0 ? 'var(--ui-paint-4ade80)' : 'var(--ui-paint-f87171)',
-              marginTop: '4px',
-            }}
-          >
-            {netCashFlow >= 0 ? `+${dollars(netCashFlow)}` : `-${dollars(Math.abs(netCashFlow))}`}
-          </div>
-          <div style={{ fontSize: '11px', color: 'var(--color-muted)', marginTop: '4px' }}>
-            Scenario Surplus Target:{' '}
-            <strong style={{ color: 'var(--color-text)' }}>
-              {dollars(budgetComparison.plannedSurplus)}/mo
-            </strong>
-          </div>
-        </div>
-
-        <div
-          style={{
-            background: 'var(--ui-paint-161d2b)',
-            border: '1px solid var(--ui-paint-283347)',
-            borderRadius: '8px',
-            padding: '1rem',
-          }}
-        >
-          <span
-            style={{
-              fontSize: '12px',
-              color: 'var(--ui-paint-8f9db3)',
-              textTransform: 'uppercase',
-            }}
-          >
-            Tracked holdings
-          </span>
-          <div
-            style={{
-              fontSize: '1.5rem',
-              fontWeight: 600,
-              color: 'var(--ui-paint-38bdf8)',
-              marginTop: '4px',
-            }}
-          >
-            {dollars(totalPortfolioValue)}
-          </div>
-          {totalPurchasedValue > 0 && (
-            <div
-              style={{
-                fontSize: '12px',
-                marginTop: '4px',
-                color:
-                  totalPortfolioValue >= totalPurchasedValue
-                    ? 'var(--ui-paint-4ade80)'
-                    : 'var(--ui-paint-f87171)',
-              }}
+      <header className="bd-hero bd-reveal">
+        <div className="bd-hero-copy">
+          <p className="bd-eyebrow">
+            <span className="bd-live-dot" />
+            TRANSACTIONS AND BALANCES
+          </p>
+          <h2>Budgeting</h2>
+          <p>Record income and expenses, manage recurring payments, and review spending.</p>
+          <div className="bd-actions">
+            <button type="button" className="bd-button bd-primary" onClick={props.onAddTransaction}>
+              + Record a transaction
+            </button>
+            <button type="button" className="bd-button" onClick={props.onNavigateRecords}>
+              View records ↓
+            </button>
+            <button
+              type="button"
+              className="bd-button"
+              aria-pressed={props.paused}
+              onClick={props.onPause}
             >
-              {totalPortfolioValue >= totalPurchasedValue ? '+' : ''}
-              {dollars(totalPortfolioValue - totalPurchasedValue)} (
-              {(((totalPortfolioValue - totalPurchasedValue) / totalPurchasedValue) * 100).toFixed(
-                2,
-              )}
-              %)
-            </div>
-          )}
+              {props.paused ? 'Resume motion' : 'Pause motion'}
+            </button>
+            <button
+              type="button"
+              className="bd-button"
+              onClick={() =>
+                downloadCsv(
+                  budgetActivityCsv(transactions, startDate, endDate, search),
+                  'finapp-budget-activity.csv',
+                )
+              }
+            >
+              Export activity CSV ↓
+            </button>
+          </div>
+        </div>
+        <LedgerActivity
+          income={activity.income}
+          expense={activity.expense}
+          count={activity.count}
+        />
+      </header>
+      <div className="bd-report-bar">
+        <div>
+          <strong>Recorded activity</strong>
+          <span>
+            {period}
+            {search ? ' · Search applied' : ''}
+          </span>
+        </div>
+        <div className="bd-period" role="group" aria-label="Budget reporting period">
+          {[
+            { label: 'This month', ...month },
+            { label: 'Last month', ...previous },
+            { label: 'All dates', start: '', end: '' },
+          ].map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              aria-pressed={startDate === p.start && endDate === p.end}
+              onClick={() => props.onDates(p.start, p.end)}
+            >
+              {p.label}
+            </button>
+          ))}
         </div>
       </div>
-
-      {/* Scenario & Budget Alignment Card */}
-      <div
-        style={{
-          background: 'var(--color-surface)',
-          border: '1px solid var(--color-border)',
-          borderRadius: '8px',
-          padding: '1rem',
-          marginBottom: '1.5rem',
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '1rem',
-        }}
-      >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-text)' }}>
-              Scenario and budget
-            </span>
-            <span
-              style={{
-                fontSize: '11px',
-                padding: '2px 8px',
-                borderRadius: '12px',
-                background: 'var(--color-float)',
-                color: 'var(--color-blue)',
-                border: '1px solid var(--color-blue)',
-              }}
-            >
-              {scenarioSalary.nodes.length} Income • {scenarioDebts.nodes.length} Debt Accounts
-            </span>
+      <div className="bd-kpis bd-reveal" aria-label="Budget activity summary">
+        {[
+          {
+            label: 'Recorded income',
+            value: activity.income,
+            hint: 'Money in · selected records',
+            tone: 'mint',
+          },
+          {
+            label: 'Recorded expenses',
+            value: activity.expense,
+            hint: 'Money out · selected records',
+            tone: 'amber',
+          },
+          {
+            label: 'Net recorded movement',
+            value: activity.net,
+            hint: 'Income minus expenses',
+            tone: activity.net < 0 ? 'coral' : 'blue',
+          },
+          {
+            label: 'Overall net worth',
+            value: props.currentNetWorth,
+            hint: 'Current scenario · not date-filtered',
+            tone: props.currentNetWorth < 0 ? 'coral' : 'mint',
+          },
+        ].map((k) => (
+          <article key={k.label} className={`bd-kpi bd-tone-${k.tone}`}>
+            <span>{k.label}</span>
+            <strong>{dollars(k.value)}</strong>
+            <small>{k.hint}</small>
+          </article>
+        ))}
+      </div>
+      <div className="bd-chart-grid">
+        <BudgetMovementChart activity={activity} />
+        <BudgetSpendingChart activity={activity} />
+      </div>
+      <div className="bd-insight-grid">
+        <article className="bd-panel bd-plan">
+          <div className="bd-panel-heading">
+            <div>
+              <p className="bd-eyebrow">MONTHLY PLAN</p>
+              <h3>Planned and recorded amounts</h3>
+              <p>
+                {fullMonth
+                  ? 'Recorded activity versus the current monthly plan.'
+                  : 'Monthly references stay separate from this activity period.'}
+              </p>
+            </div>
+            <span className="bd-chip">Current plan</span>
           </div>
-          <div
-            style={{
-              fontSize: '12px',
-              color: 'var(--color-muted)',
-              marginTop: '6px',
-              lineHeight: 1.5,
-            }}
-          >
-            Scenario Monthly Salary:{' '}
-            <strong style={{ color: 'var(--color-mint)' }}>
-              {dollars(scenarioSalary.totalMonthly)}/mo
-            </strong>
-            {' • '}Debt Commitments:{' '}
-            <strong style={{ color: 'var(--color-coral)' }}>
-              {dollars(scenarioDebts.totalMonthlyPayment)}/mo
-            </strong>{' '}
-            across {scenarioDebts.nodes.length} loans ({dollars(scenarioDebts.totalBalance)} total
-            balance)
-            {scenarioDebts.nodes.length > 0 && (
-              <span style={{ color: 'var(--color-muted)', marginLeft: '6px' }}>
-                (
-                {scenarioDebts.nodes
-                  .map((n) => `${n.name}: ${dollars(n.monthlyPayment)}/mo`)
-                  .join(', ')}
-                )
-              </span>
-            )}
-          </div>
-
-          {/* Active Nodes Display Chips */}
-          {activeNodes.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '10px' }}>
-              <span
-                style={{
-                  fontSize: '11px',
-                  color: 'var(--color-subtle)',
-                  alignSelf: 'center',
-                  marginRight: '4px',
-                }}
-              >
-                Linked plan:
-              </span>
-              {activeNodes.map((n) => {
-                const isIncome = n.nodeType === 'INCOME';
-                const isExpense = n.nodeType === 'EXPENSE';
-                const isDebt = n.nodeType === 'DEBT';
-                const amount = isExpense
-                  ? expenseAmount(n, graph)
-                  : isDebt
-                    ? debtPayment(n, graph)
-                    : n.amountOrBalance;
-
-                return (
-                  <button
-                    type="button"
-                    key={n.id}
-                    onClick={onNavigateRecurring}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      padding: '3px 8px',
-                      borderRadius: '12px',
-                      fontSize: '11px',
-                      background: 'var(--color-raised)',
-                      border: '1px solid var(--color-border)',
-                      color: 'var(--color-text)',
-                      cursor: 'pointer',
-                    }}
-                    title="Open recurring transactions"
-                  >
+          {planRows.map((r) => (
+            <div className="bd-plan-row" key={r.label}>
+              <div>
+                <span>{r.label}</span>
+                <strong>
+                  {dollars(r.value)}
+                  <small> / month planned</small>
+                </strong>
+              </div>
+              {fullMonth && (
+                <>
+                  <div className="bd-plan-track">
                     <span
                       style={{
-                        width: '6px',
-                        height: '6px',
-                        borderRadius: '50%',
-                        backgroundColor: colors[n.nodeType] || 'var(--color-muted)',
+                        width: `${r.value > 0 ? Math.min(100, (r.actual / r.value) * 100) : r.actual > 0 ? 100 : 0}%`,
+                        background: r.color,
                       }}
                     />
-                    <span>{n.name}</span>
-                    <strong
-                      style={{
-                        color: isIncome
-                          ? 'var(--color-mint)'
-                          : isExpense || isDebt
-                            ? 'var(--color-coral)'
-                            : 'var(--color-blue)',
-                      }}
-                    >
-                      {dollars(amount)}
-                      /mo
-                    </strong>
-                  </button>
-                );
-              })}
+                  </div>
+                  <p>
+                    {dollars(r.actual)} recorded
+                    {r.value > 0
+                      ? ` · ${((r.actual / r.value) * 100).toFixed(1)}% of plan`
+                      : ' · No planned amount'}
+                  </p>
+                </>
+              )}
+            </div>
+          ))}
+          <p className="bd-note">
+            Income is compared as entered; tax is not automatically deducted from recorded entries.
+            Commitments include {dollars(scenarioDebts.totalMonthlyPayment)} in required loan
+            payments. This is a reference, not a completeness score.
+          </p>
+          {!fullMonth && (
+            <button
+              className="bd-text-button"
+              type="button"
+              onClick={() => props.onDates(month.start, month.end)}
+            >
+              View this month’s activity →
+            </button>
+          )}
+          <div className="bd-plan-actions">
+            {scenarioSalary.nodes.length > 0 && (
+              <button type="button" className="bd-button" onClick={props.onImportScenarioSalary}>
+                Import salary
+              </button>
+            )}
+            {scenarioDebts.nodes.length > 0 && (
+              <button type="button" className="bd-button" onClick={props.onImportScenarioDebts}>
+                Import loan payments
+              </button>
+            )}
+          </div>
+        </article>
+        <article className="bd-panel">
+          <div className="bd-panel-heading">
+            <div>
+              <p className="bd-eyebrow">RECURRING PAYMENTS</p>
+              <h3>Upcoming payments</h3>
+              <p>Across all active schedules · next saved due dates.</p>
+            </div>
+            <span className="bd-calendar-icon" aria-hidden="true">
+              ↻
+            </span>
+          </div>
+          <div className="bd-upcoming">
+            {upcoming.slice(0, 4).map((r, i) => (
+              <div key={r.id ?? i}>
+                <span className={`bd-due ${r.overdue ? 'bd-due-overdue' : ''}`}>
+                  {r.nextDueDate.slice(8)}
+                  <small>
+                    {new Date(`${r.nextDueDate}T12:00:00Z`).toLocaleDateString('en-US', {
+                      month: 'short',
+                      timeZone: 'UTC',
+                    })}
+                  </small>
+                </span>
+                <span>
+                  <strong>{r.description}</strong>
+                  <small>
+                    {r.overdue
+                      ? 'Overdue · not yet generated'
+                      : r.dueToday
+                        ? 'Due today'
+                        : r.nextDueDate}{' '}
+                    · {r.frequency}
+                  </small>
+                </span>
+                <b className={r.kind === 'income' ? 'bd-mint' : ''}>
+                  {r.kind === 'income' ? '+' : '−'}
+                  {dollars(r.amount)}
+                </b>
+              </div>
+            ))}
+          </div>
+          {!upcoming.length && (
+            <div className="bd-small-empty">
+              <strong>No active recurring schedules</strong>
+              <p>Save repeating bills and income to see their next dates here.</p>
             </div>
           )}
+          <p className="bd-note">
+            Each template appears once. Due dates do not mean money has moved; generate due
+            occurrences to record them.
+          </p>
+          <button type="button" className="bd-text-button" onClick={props.onNavigateRecurring}>
+            Manage recurring transactions →
+          </button>
+        </article>
+      </div>
+      <div className="bd-wealth-strip">
+        <div>
+          <span className="bd-wealth-icon" aria-hidden="true">
+            ◇
+          </span>
+          <span>
+            Balances and holdings<small>Current values · independent of activity filters</small>
+          </span>
         </div>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-          {scenarioSalary.nodes.length > 0 && (
-            <button
-              type="button"
-              onClick={onImportScenarioSalary}
-              style={{
-                padding: '6px 12px',
-                fontSize: '12px',
-                borderRadius: '6px',
-                border: '1px solid var(--color-mint)',
-                background: 'rgba(34, 197, 94, 0.12)',
-                color: 'var(--color-mint)',
-                cursor: 'pointer',
-                fontWeight: 500,
-              }}
-            >
-              Import salary
-            </button>
-          )}
-          {scenarioDebts.nodes.length > 0 && (
-            <button
-              type="button"
-              onClick={onImportScenarioDebts}
-              style={{
-                padding: '6px 12px',
-                fontSize: '12px',
-                borderRadius: '6px',
-                border: '1px solid var(--color-coral)',
-                background: 'rgba(244, 63, 94, 0.12)',
-                color: 'var(--color-coral)',
-                cursor: 'pointer',
-                fontWeight: 500,
-              }}
-            >
-              Import loan payments
-            </button>
-          )}
-        </div>
+        <dl>
+          <div>
+            <dt>Scenario assets</dt>
+            <dd>{dollars(props.currentTotals.assets)}</dd>
+          </div>
+          <div>
+            <dt>Outstanding debt</dt>
+            <dd>{dollars(props.currentTotals.debt)}</dd>
+          </div>
+          <div>
+            <dt>Tracked holdings</dt>
+            <dd>{dollars(props.totalPortfolioValue)}</dd>
+          </div>
+        </dl>
+        <button type="button" className="bd-button" onClick={props.onNavigateAssets}>
+          Manage assets →
+        </button>
       </div>
     </>
   );

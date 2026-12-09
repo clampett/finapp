@@ -1,6 +1,7 @@
+import { useCurrency } from './CurrencyContext';
 import { useState } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
-import { dollars, money, overviewBreakdown, totals } from './finance';
+import { overviewBreakdown, totals } from './finance';
 import type { AssetHolding, AssetViewMode, GraphData, OverviewMode } from './finance';
 
 // Presented monthly flows and balance-sheet views with separate percentage denominators.
@@ -8,15 +9,20 @@ export default function OverviewComposition({
   graph,
   portfolioValue = 0,
   holdings = [],
+  initialMode = 'budget',
+  initialAssetView = 'overview',
 }: {
   graph: GraphData;
   portfolioValue?: number;
   holdings?: AssetHolding[];
+  initialMode?: OverviewMode;
+  initialAssetView?: AssetViewMode;
 }) {
+  const { dollars, money } = useCurrency();
   const t = totals(graph, portfolioValue);
-  const [mode, setMode] = useState<OverviewMode>('budget');
+  const [mode, setMode] = useState<OverviewMode>(initialMode);
   // Retained the asset detail level separately from the budget/assets/debt selector.
-  const [assetView, setAssetView] = useState<AssetViewMode>('overview');
+  const [assetView, setAssetView] = useState<AssetViewMode>(initialAssetView);
   const [active, setActive] = useState<number | null>(null);
   // Derived chart slices and legend percentages from one reconciled breakdown.
   const breakdown = overviewBreakdown(graph, mode, portfolioValue, assetView, holdings);
@@ -36,16 +42,16 @@ export default function OverviewComposition({
       <header className="flex items-start justify-between gap-5 flex-wrap">
         <div>
           <div className="text-[9px] text-(--ui-text-a9b7ce) tracking-[1.7px] font-semibold mb-2.5">
-            YOUR MONEY AT A GLANCE
+            ALLOCATION DETAILS
           </div>
           <h3
             id="composition-title"
             className="mt-2 text-[23px] tracking-[-0.5px] font-semibold text-text m-0"
           >
-            Your financial picture
+            Financial breakdown
           </h3>
           <p className="mt-1.75 text-(--ui-text-91a6bf) text-xs m-0">
-            Explore your monthly plan, assets, and debts separately.
+            View monthly allocations, asset balances and debt.
           </p>
         </div>
         <div className="flex flex-col items-end gap-2 max-sm:items-start">

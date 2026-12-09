@@ -1,3 +1,4 @@
+import sourceCatalog from '../../../server/coach/data/news-sources.json';
 export const topics = [
   ['all', 'All stories'],
   ['markets', 'Markets'],
@@ -22,13 +23,10 @@ export interface NewsFeed {
   articles: Article[];
   sources: { id: string; name: string; status: string; updated_at: string | null }[];
 }
-const hosts: Record<string, string[]> = {
-  yahoo: ['finance.yahoo.com', 'www.finance.yahoo.com'],
-  cnbc: ['cnbc.com', 'www.cnbc.com'],
-  bbc: ['www.bbc.com', 'bbc.com', 'www.bbc.co.uk', 'bbc.co.uk'],
-  fed: ['federalreserve.gov', 'www.federalreserve.gov'],
-};
-
+const hosts: Record<string, string[]> = Object.fromEntries(
+  sourceCatalog.map((source) => [source.id, source.hosts]),
+);
+export const newsSources = sourceCatalog;
 export function validArticle(value: unknown): value is Article {
   if (!value || typeof value !== 'object') return false;
   const item = value as Article;

@@ -1146,7 +1146,9 @@ test('portfolio: multiple stock lots per ticker can be added and managed indepen
 });
 
 test('demo-storage: encrypt and decrypt roundtrip preserves budget data and recovers across session resets', async () => {
+  const keys = new Map();
   const budgetRuntime = {
+    require: () => ({ readDemoKey: async id => keys.get(id) ?? null, persistDemoKey: async (id, key, replace) => { if (replace || !keys.has(id)) keys.set(id,key); return keys.get(id); } }),
     module: { exports: {} },
     process: { env: { NODE_ENV: 'test' } },
     crypto: globalThis.crypto,
@@ -1175,6 +1177,7 @@ test('demo-storage: encrypt and decrypt roundtrip preserves budget data and reco
       format: 'cjs',
       define: { 'import.meta.env.VITE_API_URL': '""' },
       loader: { '.tsx': 'tsx', '.ts': 'ts' },
+      external: ['./demo-key-store'],
     }).outputFiles[0].text,
     budgetRuntime,
   );
@@ -1204,9 +1207,11 @@ test('demo-storage: encrypt and decrypt roundtrip preserves budget data and reco
   const afterTabClose = await decryptFromDemoStorage(storageKey, encrypted);
   assert.deepEqual(JSON.parse(JSON.stringify(afterTabClose)), originalPayload, 'Must decrypt successfully even after sessionStorage is wiped');
 
-  // 5. Corrupted or invalid payload returns null safely
-  const corrupted = await decryptFromDemoStorage(storageKey, `${DEMO_BUDGET_ENC_PREFIX}bad:data`);
-  assert.equal(corrupted, null, 'Corrupted payload must return null without throwing');
+  // Rejected corrupted payloads explicitly so empty-ledger fallback could never replace saved data.
+  await assert.rejects(
+    decryptFromDemoStorage(storageKey, `${DEMO_BUDGET_ENC_PREFIX}bad:data`),
+    { reason: 'unreadable' },
+  );
 });
 
 test("dividend forecasts reflect current shares across independent lots", () => {

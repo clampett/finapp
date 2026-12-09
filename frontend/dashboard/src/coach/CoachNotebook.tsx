@@ -1,4 +1,5 @@
-import { money } from '../common/finance';
+import { useCurrency } from '../common/CurrencyContext';
+
 import type { CoachComparison, CoachSettings } from './coach-engine';
 import { Comparison } from './CoachComparison';
 
@@ -22,6 +23,7 @@ export function CoachNotebook({
   onSelect: (id: number) => void;
   onRemove: (id: number) => void;
 }) {
+  const { money, currency } = useCurrency();
   const selected = saved.find((entry) => entry.id === selectedId) ?? saved[0];
   // Read the saved assumptions rather than controls that may have changed since the run.
   const assumptions = selected?.assumptions;
@@ -33,18 +35,18 @@ export function CoachNotebook({
         ['Annual volatility', `${(assumptions.volatility * 100).toFixed(1)}%`],
         ['Unallocated surplus invested', `${assumptions.investmentRate}%`],
         ['Stress intensity', `${assumptions.intensity}×`],
-        ['Target in today’s USD', money(assumptions.target)],
+        [`Target in today’s ${currency}`, money(assumptions.target)],
       ]
     : [];
   return (
-    <section className="rounded-2xl border border-border bg-surface p-5">
-      <h3 className="m-0 text-lg font-semibold text-text">Your experiment notebook</h3>
+    <section className="ac-notebook rounded-2xl border border-border bg-surface p-5">
+      <h3 className="m-0 text-lg font-semibold text-text">Session comparisons</h3>
       <p className="text-sm text-muted">
-        Keep up to four comparisons while this tab is open. Each keeps its original assumptions and
-        outcomes.
+        Store up to four comparisons while this tab is open, with their original assumptions and
+        results.
       </p>
       {!saved.length && (
-        <p className="text-sm text-muted">Run and save your first comparison in Scenario lab.</p>
+        <p className="text-sm text-muted">Run a scenario comparison to save it here.</p>
       )}
       <div className="space-y-2">
         {saved.map((entry) => (
@@ -83,7 +85,12 @@ export function CoachNotebook({
               ))}
             </dl>
           </details>
-          <Comparison key={selected.id} result={selected.result} />
+          <Comparison
+            key={selected.id}
+            result={selected.result}
+            settings={selected.assumptions}
+            description={selected.description}
+          />
         </>
       )}
     </section>

@@ -21,7 +21,7 @@ const modelResult = (overrides = {}) =>
     },
   });
 
-test('requested a bounded local estimate and discarded model-authored transaction instructions', async () => {
+test('organized natural-language assets without accepting model-authored money or instructions', async () => {
   let payload;
   const service = createAssetValuationService({
     request: async (url, options) => {
@@ -30,9 +30,12 @@ test('requested a bounded local estimate and discarded model-authored transactio
       return modelResult({ kind: 'income', notes: 'Verified live comparables', verified: true });
     },
   });
-  const result = await service.valueAsset('2020 Honda Civic with 30k miles in good condition');
+  const result = await service.valueAsset('2020 Honda Civic with 30k miles in good condition', {
+    referenceValue: 19500,
+  });
   assert.equal(result.amount, 19500);
-  assert.equal(result.source, 'local_ai');
+  assert.equal(result.source, 'provided');
+  assert.equal(result.aiReviewed, true);
   assert.equal(result.verified, false);
   assert.equal(Object.hasOwn(result, 'kind'), false);
   assert.doesNotMatch(result.notes, /Verified live/);
@@ -41,6 +44,7 @@ test('requested a bounded local estimate and discarded model-authored transactio
   assert.equal(payload.options.num_predict, 180);
   assert.equal(payload.stream, false);
   assert.equal(payload.messages.length, 2);
+  assert.equal(JSON.stringify(payload).includes('19500'), false);
 });
 
 test('offline fallback never invented market prices or confused mileage with currency', async () => {
@@ -64,9 +68,11 @@ test('offline fallback never invented market prices or confused mileage with cur
   }
 });
 
-test('explicit currency amounts remained clearly labeled references without inference', async () => {
+test('explicit currency amounts remained user references when AI was unavailable', async () => {
   const service = createAssetValuationService({
-    request: () => assert.fail('Reference amounts need no model request'),
+    request: () => {
+      throw Error('offline');
+    },
   });
   for (const [text, expected] of [
     ['Car reference $15,000', 15000],
@@ -104,9 +110,9 @@ test('invalid, incomplete, huge and nonfinite model outputs could not become fin
     const service = createAssetValuationService({
       request: async (url) => (url.endsWith('/api/tags') ? ready() : output),
     });
-    const result = await service.valueAsset('My 2020 Honda Civic');
-    assert.equal(result.amount, null);
-    assert.equal(result.source, 'unavailable');
+    const result = await service.valueAsset('My 2020 Honda Civic', { referenceValue: 9000 });
+    assert.equal(result.amount, 9000);
+    assert.equal(result.source, 'provided');
   }
 });
 
@@ -137,7 +143,10 @@ test('chat and valuation shared one slot, and cancellation released it', async (
     },
   });
   const controller = new AbortController();
-  const pending = valuer.valueAsset('2020 Honda Civic', { signal: controller.signal });
+  const pending = valuer.valueAsset('2020 Honda Civic', {
+    signal: controller.signal,
+    referenceValue: 9000,
+  });
   await processing;
   const coach = createCoachService({
     inferenceBudget: budget,
@@ -176,8 +185,8 @@ test('failed runtime probes were cached instead of retried on every click', asyn
       throw Error('offline');
     },
   });
-  await service.valueAsset('My car');
-  await service.valueAsset('My phone');
+  await service.valueAsset('My car', { referenceValue: 9000 });
+  await service.valueAsset('My phone', { referenceValue: 500 });
   assert.equal(requests, 1);
 });
 
@@ -191,5 +200,56 @@ test('removed nested and unmatched angle brackets from untrusted valuation descr
   ]) {
     assert.doesNotMatch(cleanText(input, 100), /[<>]/);
     assert.doesNotMatch(heuristicAssetValuation(input).description, /[<>]/);
+  }
+});
+
+test('required a reviewed value before invoking AI and ignored AI price suggestions', async () => {
+  let calls = 0;
+  const service = createAssetValuationService({
+    request: async (url) => {
+      if (url.endsWith('/api/tags')) return ready();
+      calls++;
+      return modelResult({
+        description: 'ThinkPad T14',
+        categoryName: 'Electronics',
+        amount: 1e12,
+      });
+    },
+  });
+  const first = await service.valueAsset('a laptop');
+  assert.equal(first.amount, null);
+  assert.equal(first.availability, 'reference_required');
+  assert.equal(calls, 0);
+  const next = await service.valueAsset('ThinkPad T14, 2021, good condition', {
+    referenceValue: 450,
+  });
+  assert.equal(next.amount, 450);
+  assert.equal(next.source, 'provided');
+  assert.equal(next.aiReviewed, true);
+  assert.equal(calls, 1);
+  for (const referenceValue of [-1, NaN, Infinity, '100', 0, 1e12])
+    assert.equal(await service.valueAsset('Desk', { referenceValue }), null);
+});
+
+test('all asset categories retained model provenance and bounded amounts', async () => {
+  for (const [categoryName, description] of [
+    ['Vehicles', '2020 Toyota'],
+    ['Real Estate', 'Two-bedroom condo'],
+    ['Electronics', 'Laptop'],
+    ['Valuables', 'Gold watch'],
+    ['Collectibles', 'Antique painting'],
+    ['Other', 'Workshop equipment'],
+  ]) {
+    const service = createAssetValuationService({
+      request: async (url) =>
+        url.endsWith('/api/tags')
+          ? ready()
+          : modelResult({ categoryName, description, amount: 500 }),
+    });
+    const value = await service.valueAsset(description, { referenceValue: 500 });
+    assert.equal(value.categoryName, categoryName);
+    assert.equal(value.source, 'provided');
+    assert.equal(value.aiReviewed, true);
+    assert.equal(value.verified, false);
   }
 });

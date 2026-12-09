@@ -3,6 +3,9 @@ from email.utils import format_datetime
 import threading
 import time
 import pytest
+import json
+from pathlib import Path
+from html import escape
 from app.news_sources import SOURCES, MAX_BYTES, article_url, parse_feed
 from app.news_service import NewsService
 
@@ -64,16 +67,16 @@ def test_partial_outage_preserved_successful_feeds_and_applied_shared_cooldown()
         calls.append(source["id"])
         if source["id"] == "cnbc":
             raise OSError("offline")
-        return feed(source, title=source["name"])
+        return feed(source, title=escape(source["name"]))
 
     service = NewsService(fetch, lambda: clock[0])
     service.refresh()
     first = service.get()
     assert first["status"] == "partial"
-    assert len(first["articles"]) == 3
-    assert len(calls) == 4
+    assert len(first["articles"]) == len(SOURCES) - 1
+    assert len(calls) == len(SOURCES)
     service.get()
-    assert len(calls) == 4
+    assert len(calls) == len(SOURCES)
     assert first["refresh_after_seconds"] == 300
     # Expired old cached data without calling a live publisher during the test.
     clock[0] += 86401
@@ -88,7 +91,7 @@ def test_concurrent_readers_shared_one_nonblocking_background_refresh():
     def fetch(source):
         calls.append(source["id"])
         release.wait(2)
-        return feed(source, title=source["name"])
+        return feed(source, title=escape(source["name"]))
 
     service = NewsService(fetch, lambda: NOW.timestamp())
     try:
@@ -125,12 +128,12 @@ def test_total_outage_retries_quickly_without_five_minute_lockout():
     result = service.get()
     assert result["status"] == "unavailable"
     assert result["articles"] == []
-    assert len(calls) == 4
+    assert len(calls) == len(SOURCES)
     # On total failure or empty cache, cooldown is 10s, never a 5-minute lockout.
     assert result["refresh_after_seconds"] <= 10
     # Next get within 10s does not refetch yet.
     service.get()
-    assert len(calls) == 4
+    assert len(calls) == len(SOURCES)
     # Advancing by 11 seconds triggers a new refresh attempt.
     clock[0] += 11
     retrying = service.get()
@@ -139,4 +142,24 @@ def test_total_outage_retries_quickly_without_five_minute_lockout():
     deadline = time.monotonic() + 2
     while service.pending and time.monotonic() < deadline:
         time.sleep(0.005)
-    assert len(calls) == 8
+    assert len(calls) == len(SOURCES) * 2
+
+
+def test_catalogs_matched_across_build_contexts_and_added_twenty_distinct_free_feed_sources():
+    frontend = Path(__file__).resolve().parents[2] / "frontend/server/coach/data/news-sources.json"
+    assert list(SOURCES) == json.loads(frontend.read_text(encoding="utf-8"))
+    assert len(SOURCES) == 24
+    assert len({s["id"] for s in SOURCES}) == 24
+    assert len({s["url"] for s in SOURCES}) == 24
+    assert all(s["url"].startswith("https://") for s in SOURCES)
+
+
+@pytest.mark.parametrize("format", ["atom", "rdf"])
+def test_real_public_feed_formats_preserved_dates_titles_and_safe_article_links(format):
+    if format == "atom":
+        content = f'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Economy update</title><link href="https://finance.yahoo.com/atom"/><published>{NOW.isoformat()}</published></entry></feed>'
+    else:
+        content = f'<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/" xmlns:dc="http://purl.org/dc/elements/1.1/"><item><title>Economy update</title><link>https://finance.yahoo.com/rdf</link><dc:date>{NOW.isoformat()}</dc:date></item></rdf:RDF>'
+    rows = parse_feed(content.encode(), SOURCES[0], NOW.timestamp())
+    assert len(rows) == 1
+    assert rows[0]["published_at"] == NOW.isoformat()

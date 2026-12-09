@@ -3,6 +3,7 @@ import type { GraphEdge, GraphNode, SimulationType, View } from '../common/finan
 import { placeNewNode, recordGraph, removeSelection, travelGraph } from './graph-workspace';
 import type { CanvasTool } from './graph-workspace';
 import { historyShortcut } from '../common/ui-platform';
+import { arrangeCashFlowGroups } from './cash-flow-groups';
 import type { useScenarioGraph } from './useScenarioGraph';
 
 export function useGraphEditing(
@@ -42,11 +43,30 @@ export function useGraphEditing(
     const keydown = (event: KeyboardEvent) => {
       if (
         simType ||
+        // Protected preview dialogs from workspace Delete/Undo shortcuts while reviewing a spreadsheet.
+        document.querySelector('dialog[open]') ||
+        // Suspended destructive history shortcuts until an in-progress selection or route gesture finished.
+        document.querySelector('.canvas-host.is-box-selecting, .canvas-host.is-linking') ||
         event.altKey ||
         (event.target instanceof Element &&
           event.target.closest('input,textarea,select,[contenteditable="true"]'))
       )
         return;
+      // Limited Select all to the focused canvas so page and text-field selection kept their native behavior.
+      if (
+        view === 'graph' &&
+        (event.ctrlKey || event.metaKey) &&
+        event.key.toLowerCase() === 'a' &&
+        event.target instanceof Element &&
+        event.target.closest('.canvas-host')
+      ) {
+        event.preventDefault();
+        setSelectionIds(live.nodes.filter((node) => !node.disabled).map((node) => node.id));
+        setEdgeSelectionIds([]);
+        setSelected(null);
+        setEditingEdge(null);
+        return;
+      }
       if ((event.key === 'Delete' || event.key === 'Backspace') && view === 'graph') {
         if (selectionIds.length || edgeSelectionIds.length) {
           event.preventDefault();
@@ -70,7 +90,16 @@ export function useGraphEditing(
     };
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
-  }, [travel, simType, view, selectionIds, edgeSelectionIds, setHistory, setStorageStatus]);
+  }, [
+    travel,
+    simType,
+    view,
+    selectionIds,
+    edgeSelectionIds,
+    setHistory,
+    setStorageStatus,
+    live.nodes,
+  ]);
   const selectAccount = useCallback((n: GraphNode) => {
     setSelectionIds([n.id]);
     setEdgeSelectionIds([]);
@@ -104,7 +133,6 @@ export function useGraphEditing(
     setEditingEdge(null);
     setPendingEdge(null);
     setShowArchive(false);
-    setTool('select');
   }, []);
   const add = () =>
     setSelected({
@@ -128,28 +156,8 @@ export function useGraphEditing(
       setPendingEdge(null);
     }
   };
-  const arrange = () => {
-    const columns = [
-      ['INCOME'],
-      ['CHECKING', 'SAVINGS'],
-      ['EXPENSE', 'DEBT', 'INVESTMENT', 'ASSET'],
-    ];
-    update({
-      ...graph,
-      nodes: graph.nodes.map((node) => {
-        if (node.archived) return node;
-        const col = columns.findIndex((types) => types.includes(node.nodeType));
-        const group = live.nodes.filter((item) => columns[col].includes(item.nodeType));
-        return {
-          ...node,
-          position: {
-            x: col * 345,
-            y: group.findIndex((item) => item.id === node.id) * 130 - (group.length - 1) * 65,
-          },
-        };
-      }),
-    });
-  };
+  // Centered each independent cash-flow group around its cash hub.
+  const arrange = () => update(arrangeCashFlowGroups(graph));
   // Prepared a draft route on drop; committed its amount only after Apply so
   // a cancelled gesture could not silently change the household budget.
   const connectNodes = useCallback((source: string, target: string) => {

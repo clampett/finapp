@@ -1,5 +1,6 @@
+import { useCurrency } from '../common/CurrencyContext';
 import type { FormEvent, Dispatch, SetStateAction } from 'react';
-import { dollars } from '../common/finance';
+
 import type { Stock, StockPosition } from './types';
 import { StockModal } from './StockModal';
 import type { TradeModalData } from './TradeModal';
@@ -68,6 +69,7 @@ export function StockSection({
   onCancelTrade,
   hasActiveFilters = false,
 }: StockSectionProps) {
+  const { dollars } = useCurrency();
   return (
     <section aria-labelledby="stocks-section-heading">
       <div

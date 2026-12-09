@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { initialDemoTransactions } from './demo-budget';
+import { useState, useEffect, useCallback, useRef, useMemo, useLayoutEffect } from 'react';
 import type { GraphData } from '../common/finance';
 import { API_BASE, totals } from '../common/finance';
 import { sessionHeaders } from '../common/session';
@@ -9,7 +10,12 @@ import {
   saveStoredPortfolioValue,
 } from '../investing/portfolio';
 import { syncGraphNodesToRecurring, getAvailableBudgetAccounts } from './budgeting-bridge';
-import { decryptFromDemoStorage, encryptForDemoStorage } from './budget-crypto';
+import {
+  DemoBudgetStorageError,
+  decryptFromDemoStorage,
+  encryptForDemoStorage,
+  archiveKeylessDemoBudget,
+} from './budget-crypto';
 import type {
   Transaction,
   Stock,
@@ -31,7 +37,8 @@ export function useBudgetData({
   const sessionUserId =
     Number(sessionStorage.getItem('finapp_user_id') || localStorage.getItem('finapp_user_id')) || 0;
   const userId = propUserId || sessionUserId;
-  const isDemo = Boolean(demo || !sessionUserId);
+  // Honored explicit account mode instead of treating an authenticated cookie session as a demo.
+  const isDemo = demo ?? !userId;
 
   // Active view section
   const [activeSubTab, setActiveSubTab] = useState<
@@ -45,13 +52,21 @@ export function useBudgetData({
   const [recurringList, setRecurringList] = useState<RecurringTransaction[]>([]);
   const [dbAccounts, setDbAccounts] = useState<AccountOption[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadedScope, setLoadedScope] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
+  const scope = `${isDemo ? 'demo' : 'user'}:${userId}`;
+  const initialLoaded = loadedScope === scope;
   // Tracked active requests so superseded loads and unmounted views could be cancelled.
   const activeLoad = useRef<AbortController | null>(null);
   const activeGeneration = useRef<AbortController | null>(null);
   const [statusMessage, setStatusMessage] = useState<{
     type: 'info' | 'error' | 'success';
     text: string;
+  } | null>(null);
+  const [demoRecovery, setDemoRecovery] = useState<{
+    storageKey: string;
+    raw: string;
+    message: string;
   } | null>(null);
 
   // Transaction form state
@@ -90,6 +105,9 @@ export function useBudgetData({
     }
 
     const controller = new AbortController();
+    // Cleared the prior ticker quote before debouncing so it could not price a different stock.
+    setQuotePrice(null);
+    setDetectedDividend(null);
     setFetchingQuote(true);
 
     // Debounced ticker edits before requesting a quote to avoid a request on every keystroke.
@@ -102,7 +120,12 @@ export function useBudgetData({
         });
         if (res.ok) {
           const data = await res.json();
-          if (data && typeof data.latest_price === 'number') {
+          if (
+            !controller.signal.aborted &&
+            data &&
+            Number.isFinite(data.latest_price) &&
+            data.latest_price >= 0
+          ) {
             setQuotePrice(data.latest_price);
             setCurrentPrices((prev) => ({ ...prev, [sym]: data.latest_price }));
             const hasDiv = Boolean(data.pays_dividend);
@@ -116,18 +139,22 @@ export function useBudgetData({
               yieldPct: data.dividend_yield ?? null,
               rate: data.dividend_rate ?? null,
             });
-            setStockDraft((prev) => ({
-              ...prev,
-              companyName: prev.companyName ? prev.companyName : data.name,
-              paysDividend: hasDiv,
-              dividendFrequency: hasDiv ? freq : prev.dividendFrequency,
-              dividendPerShare: hasDiv ? perShare : prev.dividendPerShare,
-            }));
-          } else {
+            setStockDraft((prev) =>
+              prev.ticker.trim().toUpperCase() !== sym
+                ? prev
+                : {
+                    ...prev,
+                    companyName: data.name || prev.companyName,
+                    paysDividend: hasDiv,
+                    dividendFrequency: hasDiv ? freq : prev.dividendFrequency,
+                    dividendPerShare: hasDiv ? perShare : prev.dividendPerShare,
+                  },
+            );
+          } else if (!controller.signal.aborted) {
             setQuotePrice(null);
             setDetectedDividend(null);
           }
-        } else {
+        } else if (!controller.signal.aborted) {
           setQuotePrice(null);
           setDetectedDividend(null);
         }
@@ -137,7 +164,7 @@ export function useBudgetData({
           setDetectedDividend(null);
         }
       } finally {
-        setFetchingQuote(false);
+        if (!controller.signal.aborted) setFetchingQuote(false);
       }
     }, 350);
 
@@ -149,10 +176,13 @@ export function useBudgetData({
 
   const lastQuoteRefresh = useRef<number>(0);
   const graphRef = useRef(graph);
-  graphRef.current = graph;
   // Retained the latest unfiltered graph for asynchronous budget synchronization.
   const rawGraphRef = useRef(rawGraph);
-  rawGraphRef.current = rawGraph;
+  // Published committed graph references before asynchronous handlers or refresh effects consumed them.
+  useLayoutEffect(() => {
+    graphRef.current = graph;
+    rawGraphRef.current = rawGraph;
+  }, [graph, rawGraph]);
 
   // Refresh current market prices for all tracked stocks
   const refreshCurrentPrices = useCallback(
@@ -177,7 +207,7 @@ export function useBudgetData({
           });
           if (!res.ok) throw new Error('Not found');
           const data = await res.json().catch(() => null);
-          if (data && typeof data.latest_price === 'number') {
+          if (data && Number.isFinite(data.latest_price) && data.latest_price >= 0) {
             return { ticker, price: data.latest_price };
           }
           throw new Error('Invalid price data');
@@ -263,8 +293,9 @@ export function useBudgetData({
 
           let demoTxns: Transaction[] = [];
           let demoRecur: RecurringTransaction[] = [];
+          let savedRaw: string | null = null;
           try {
-            const savedRaw = localStorage.getItem(budgetStorageKey);
+            savedRaw = localStorage.getItem(budgetStorageKey);
             const parsed = await decryptFromDemoStorage<Record<string, unknown>>(
               budgetStorageKey,
               savedRaw,
@@ -278,82 +309,65 @@ export function useBudgetData({
                 : [];
             }
           } catch (err) {
-            setStatusMessage({ type: 'error', text: (err as Error).message });
-            return false;
+            if (controller.signal.aborted) return false;
+            if (savedRaw && err instanceof DemoBudgetStorageError && err.reason === 'missing-key') {
+              try {
+                await archiveKeylessDemoBudget(budgetStorageKey, savedRaw);
+                setStatusMessage({
+                  type: 'info',
+                  text: 'This demo was reopened with sample budget records because its old recovery key was missing. The original encrypted copy was preserved in this browser. Your graph and investment holdings were kept.',
+                });
+              } catch (failure) {
+                setDemoRecovery({
+                  storageKey: budgetStorageKey,
+                  raw: savedRaw,
+                  message:
+                    failure instanceof Error
+                      ? failure.message
+                      : 'A recovery copy could not be preserved.',
+                });
+                return false;
+              }
+            } else {
+              if (savedRaw && err instanceof DemoBudgetStorageError) {
+                setDemoRecovery({
+                  storageKey: budgetStorageKey,
+                  raw: savedRaw,
+                  message: err.message,
+                });
+              }
+              setStatusMessage({ type: 'error', text: (err as Error).message });
+              return false;
+            }
           }
 
-          // Single, non-recurring sample transactions (e.g. grocery trip, coffee, dining out)
-          if (!localStorage.getItem(budgetStorageKey)) {
-            const now = new Date().toISOString().split('T')[0];
-            demoTxns = [
-              {
-                id: 1,
-                kind: 'expense',
-                accountName: 'Checking',
-                categoryName: 'Groceries',
-                description: 'Grocery Trip - Trader Joe’s',
-                amount: 112.5,
-                transactionDate: now,
-                notes: 'Weekly groceries',
-              },
-              {
-                id: 2,
-                kind: 'expense',
-                accountName: 'Checking',
-                categoryName: 'Food & Dining',
-                description: 'Coffee Shop',
-                amount: 6.75,
-                transactionDate: now,
-                notes: 'Morning coffee',
-              },
-              {
-                id: 3,
-                kind: 'expense',
-                accountName: 'Checking',
-                categoryName: 'Transportation',
-                description: 'Gas Station',
-                amount: 45.0,
-                transactionDate: now,
-                notes: 'Fuel',
-              },
-              {
-                id: 4,
-                kind: 'expense',
-                accountName: 'Checking',
-                categoryName: 'Food & Dining',
-                description: 'Dinner with Friends',
-                amount: 68.2,
-                transactionDate: now,
-                notes: 'Weekend dining out',
-              },
-              {
-                id: 5,
-                kind: 'expense',
-                accountName: 'Checking',
-                categoryName: 'Household',
-                description: 'Target Home Supplies',
-                amount: 38.45,
-                transactionDate: now,
-                notes: 'Cleaning supplies',
-              },
-            ];
-          }
+          // Reused the same initial demo records as workspace search without generating extra transactions.
+          if (!localStorage.getItem(budgetStorageKey)) demoTxns = initialDemoTransactions();
 
+          if (controller.signal.aborted) return false;
           const { updatedRecurring: syncedDemoRecur, hasChanges } = syncGraphNodesToRecurring(
             rawGraphRef.current ?? graphRef.current,
             demoRecur,
           );
           if (hasChanges || !localStorage.getItem(budgetStorageKey))
             try {
-              localStorage.setItem(
-                budgetStorageKey,
-                await encryptForDemoStorage(budgetStorageKey, {
-                  transactions: demoTxns,
-                  recurring: syncedDemoRecur,
-                }),
-              );
-            } catch {}
+              const encrypted = await encryptForDemoStorage(budgetStorageKey, {
+                transactions: demoTxns,
+                recurring: syncedDemoRecur,
+              });
+              // Cancelled superseded storage writes after asynchronous encryption completed.
+              if (controller.signal.aborted) return false;
+              localStorage.setItem(budgetStorageKey, encrypted);
+            } catch {
+              setStatusMessage({
+                type: 'error',
+                text: 'Browser storage is unavailable. Changes cannot be kept on this device.',
+              });
+              return false;
+            }
 
+          if (controller.signal.aborted) return false;
+          setDemoRecovery(null);
           setTransactions(demoTxns);
           setRecurringList(syncedDemoRecur);
           isInitialLoaded.current = true;
@@ -361,9 +375,17 @@ export function useBudgetData({
           if (includePrices)
             await refreshCurrentPrices(loadedStocks, controller.signal, forcePrices);
           return true;
+        } catch (error) {
+          if (!controller.signal.aborted)
+            setStatusMessage({
+              type: 'error',
+              text: error instanceof Error ? error.message : 'Could not load the demo budget.',
+            });
+          return false;
         } finally {
           if (activeLoad.current === controller) {
             activeLoad.current = null;
+            if (!controller.signal.aborted) setLoadedScope(`demo:${userId}`);
             setRefreshing(false);
           }
         }
@@ -483,6 +505,7 @@ export function useBudgetData({
       } finally {
         if (activeLoad.current === controller) {
           activeLoad.current = null;
+          if (!controller.signal.aborted) setLoadedScope(`user:${userId}`);
           setRefreshing(false);
         }
       }
@@ -495,6 +518,7 @@ export function useBudgetData({
   const lastSyncedGraph = useRef<GraphData | null>(null);
 
   useEffect(() => {
+    setDemoRecovery(null);
     isInitialLoaded.current = false;
     lastSyncedGraph.current = null;
     void loadData(false);
@@ -574,7 +598,8 @@ export function useBudgetData({
 
   useEffect(() => {
     const storageKey = `finapp-holdings-v1:${isDemo ? 'demo' : 'user'}:${userId || 1}`;
-    if (totalPortfolioValue >= 0) {
+    // Published valuations only after loading, so initial empty state could not erase a saved balance.
+    if (initialLoaded && !refreshing && !demoRecovery && totalPortfolioValue >= 0) {
       if (saveStoredPortfolioValue(storageKey, totalPortfolioValue)) {
         isSelfUpdate.current = true;
         notifyPortfolioUpdated();
@@ -583,7 +608,31 @@ export function useBudgetData({
         });
       }
     }
-  }, [totalPortfolioValue, isDemo, userId]);
+  }, [totalPortfolioValue, isDemo, userId, initialLoaded, refreshing, demoRecovery]);
+
+  async function resetDemoBudget() {
+    if (!isDemo || !demoRecovery || activeLoad.current) return;
+    try {
+      const { storageKey, raw } = demoRecovery;
+      // Retained the unreadable copy before an explicitly confirmed reset; refused to discard newer data.
+      if (localStorage.getItem(storageKey) !== raw) {
+        await loadData(false);
+        return;
+      }
+      localStorage.setItem(`${storageKey}:recovery:${crypto.randomUUID()}`, raw);
+      localStorage.removeItem(storageKey);
+      if (await loadData(false))
+        setStatusMessage({
+          type: 'success',
+          text: 'Demo budget restarted. The previous saved copy was retained in this browser.',
+        });
+    } catch {
+      setStatusMessage({
+        type: 'error',
+        text: 'The demo budget could not be restarted. Your saved copy was retained.',
+      });
+    }
+  }
 
   return {
     userId,
@@ -599,11 +648,14 @@ export function useBudgetData({
     recurringList,
     setRecurringList,
     dbAccounts,
+    initialLoaded,
     refreshing,
     generating,
     setGenerating,
     statusMessage,
     setStatusMessage,
+    demoRecovery,
+    resetDemoBudget,
     activeLoad,
     activeGeneration,
     transDraft,

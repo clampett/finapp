@@ -68,9 +68,7 @@ export function CoachBriefing({
       <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
         <div className="flex flex-wrap justify-between gap-3">
           <div>
-            <h3 className="m-0 text-xl font-semibold text-text">
-              A little context for your what-if
-            </h3>
+            <h3 className="m-0 text-xl font-semibold text-text">Market data and headlines</h3>
             <p className="mt-2 mb-0 text-sm text-muted">
               Public benchmarks and recent headlines from Yahoo Finance.
             </p>
@@ -198,7 +196,7 @@ export function CoachBriefing({
                     onAsk(`What scenario could I test after reading this headline: ${item.title}`)
                   }
                 >
-                  Explore a what-if →
+                  Compare scenarios →
                 </button>
               </div>
             </article>

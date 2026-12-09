@@ -1,7 +1,8 @@
+import { useCurrency, CurrencyCode } from '../common/CurrencyContext';
 import { memo, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { MarketPriceChart } from '../investing/MarketPriceChart';
-import { API_BASE, dollars } from '../common/finance';
+import { API_BASE } from '../common/finance';
 import {
   PORTFOLIO_UPDATED_EVENT,
   addStockUnified,
@@ -15,6 +16,9 @@ import {
 } from '../investing/portfolio';
 import type { Holding } from '../investing/portfolio';
 import { MarketPrices } from '../investing/MarketPrices';
+import { Diversification } from '../investing/Diversification';
+import { MarketDesk } from '../investing/MarketDesk';
+import { useSearchTarget, useSearchCommand, revealSearchElement } from '../search/SearchNavigation';
 
 interface Quote {
   symbol: string;
@@ -79,16 +83,36 @@ type InvestingProps = {
 };
 
 export function Investing(props: InvestingProps) {
-  // Mounted the market panels with Investing so both dashboard layouts used the same view.
+  const [holdings, setHoldings] = useState<Holding[]>(() => parseLocalHoldings(props.storageKey));
+  // Routed a research choice into the existing holding form without creating a position or recording a trade.
+  function prepareHolding(symbol: string) {
+    window.dispatchEvent(
+      new CustomEvent('finapp-prepare-investment-holding', {
+        detail: { storageKey: props.storageKey, symbol },
+      }),
+    );
+  }
   return (
-    <>
-      <StockHoldings {...props} />
+    <div className="investment-workspace">
+      <MarketDesk
+        key={props.storageKey}
+        storageKey={props.storageKey}
+        holdings={holdings}
+        onAddHolding={prepareHolding}
+      />
+      <StockHoldings {...props} onHoldingsChange={setHoldings} />
       <MarketPrices storageKey={props.storageKey} />
-    </>
+    </div>
   );
 }
 
-function StockHoldings({ storageKey, userId, demo }: InvestingProps) {
+function StockHoldings({
+  storageKey,
+  userId,
+  demo,
+  onHoldingsChange,
+}: InvestingProps & { onHoldingsChange?: (holdings: Holding[]) => void }) {
+  const { dollars } = useCurrency();
   const [holdings, setHoldings] = useState<Holding[]>(() => parseLocalHoldings(storageKey));
   const [quotes, setQuotes] = useState<Record<string, QuoteState>>({});
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -96,6 +120,50 @@ function StockHoldings({ storageKey, userId, demo }: InvestingProps) {
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState<string[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
+  const [holdingsReady, setHoldingsReady] = useState(false);
+  const searchTarget = useSearchTarget('investing');
+  useSearchCommand(
+    searchTarget,
+    holdingsReady ||
+      holdings.some((h) => h.symbol.toUpperCase() === searchTarget?.id?.toUpperCase()),
+    (searchTarget) => {
+      if (searchTarget.kind !== 'holding') return;
+      const holding = holdings.find(
+        (h) => h.symbol.toUpperCase() === searchTarget.id?.toUpperCase(),
+      );
+      if (!holding) {
+        setMessage('That holding is no longer available. Search again for your current portfolio.');
+        return;
+      }
+      setSelected(holding.symbol);
+      requestAnimationFrame(() =>
+        revealSearchElement(document.querySelector<HTMLElement>('[aria-label="Stock holdings"]')),
+      );
+    },
+  );
+  useEffect(() => {
+    onHoldingsChange?.(holdings);
+  }, [holdings, onHoldingsChange]);
+  useEffect(() => {
+    const prepare = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (
+        detail?.storageKey !== storageKey ||
+        typeof detail.symbol !== 'string' ||
+        !/^[A-Z0-9][A-Z0-9.-]{0,9}$/.test(detail.symbol)
+      )
+        return;
+      setSymbol(detail.symbol);
+      const input = document.querySelector<HTMLInputElement>('[aria-label="Ticker symbol"]');
+      input?.scrollIntoView({
+        block: 'center',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      });
+      input?.focus({ preventScroll: true });
+    };
+    window.addEventListener('finapp-prepare-investment-holding', prepare);
+    return () => window.removeEventListener('finapp-prepare-investment-holding', prepare);
+  }, [storageKey]);
   const reserved = useRef(new Set(holdings.map((holding) => holding.symbol)));
   const requests = useRef(new Map<string, AbortController>());
   const selectionIntent = useRef(0);
@@ -103,6 +171,7 @@ function StockHoldings({ storageKey, userId, demo }: InvestingProps) {
   // Initial unified portfolio load
   useEffect(() => {
     const controller = new AbortController();
+    const activeRequests = requests.current;
     loadUnifiedHoldings(storageKey, userId, demo, controller.signal)
       .then(({ holdings: unified }) => {
         if (controller.signal.aborted) return;
@@ -145,16 +214,26 @@ function StockHoldings({ storageKey, userId, demo }: InvestingProps) {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setHoldingsReady(true);
+      });
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      // Cancelled pending valuations before leaving a workspace to prevent late ledger writes.
+      activeRequests.forEach((request) => request.abort());
+      activeRequests.clear();
+    };
   }, [storageKey, userId, demo]);
 
   // Synchronize when another tab updates stocks (e.g. Budgeting)
   useEffect(() => {
+    const controller = new AbortController();
     const handlePortfolioUpdated = () => {
-      loadUnifiedHoldings(storageKey, userId, demo)
+      loadUnifiedHoldings(storageKey, userId, demo, controller.signal)
         .then(({ holdings: unified }) => {
+          if (controller.signal.aborted) return;
           setHoldings(unified);
           unified.forEach((h) => reserved.current.add(h.symbol));
           for (const { symbol: sym } of unified) {
@@ -192,7 +271,10 @@ function StockHoldings({ storageKey, userId, demo }: InvestingProps) {
     };
 
     window.addEventListener(PORTFOLIO_UPDATED_EVENT, handlePortfolioUpdated);
-    return () => window.removeEventListener(PORTFOLIO_UPDATED_EVENT, handlePortfolioUpdated);
+    return () => {
+      controller.abort();
+      window.removeEventListener(PORTFOLIO_UPDATED_EVENT, handlePortfolioUpdated);
+    };
   }, [storageKey, userId, demo, quotes]);
 
   useEffect(() => {
@@ -341,6 +423,12 @@ function StockHoldings({ storageKey, userId, demo }: InvestingProps) {
     return sum + price * shares;
   }, 0);
 
+  // Gave the diversification check each holding's current dollar value.
+  const positions = rows.map(({ symbol: sym, shares, state, lastPrice }) => ({
+    symbol: sym,
+    value: (isQuote(state) ? state.latest_price : Number(lastPrice || 0)) * shares,
+  }));
+
   useEffect(() => {
     if (total > 0 || holdings.length === 0) {
       if (saveStoredPortfolioValue(storageKey, total)) {
@@ -354,6 +442,14 @@ function StockHoldings({ storageKey, userId, demo }: InvestingProps) {
       : (holdings[0]?.symbol ?? null);
   const activeState = activeSymbol ? quotes[activeSymbol] : undefined;
   const chartQuote = isQuote(activeState) ? activeState : null;
+  useEffect(() => {
+    if (
+      searchTarget?.kind === 'holding' &&
+      typeof chartQuote?.symbol === 'string' &&
+      chartQuote.symbol.toUpperCase() === searchTarget.id?.toUpperCase()
+    )
+      revealSearchElement(document.querySelector<HTMLElement>('[data-stock-price-history]'));
+  }, [searchTarget, chartQuote?.symbol]);
   const available = suggestions.filter((s) => !holdings.some((h) => h.symbol === s.symbol));
 
   return (
@@ -439,7 +535,9 @@ function StockHoldings({ storageKey, userId, demo }: InvestingProps) {
       )}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,260px))] gap-3.5 mb-0">
         <div className="p-[18px_19px] bg-surface border border-(--ui-border-283145) rounded-[11px] flex flex-col gap-2.5 max-[760px]:p-3.5">
-          <span className="text-[11px] text-(--ui-text-9cacbf)">Total stock value (USD)</span>
+          <span className="text-[11px] text-(--ui-text-9cacbf)">
+            Total stock value (<CurrencyCode />)
+          </span>
           <strong className="text-[clamp(20px,2vw,28px)] tracking-[-0.7px] font-semibold text-text">
             {dollars(total)}
           </strong>
@@ -577,14 +675,16 @@ function StockHoldings({ storageKey, userId, demo }: InvestingProps) {
         </div>
       )}
       {chartQuote && <StockPriceChart quote={chartQuote} />}
+      <Diversification key={storageKey} positions={positions} />
       <p className="text-[11px] text-(--ui-text-73839a) leading-relaxed m-0 mt-3">
         Daily prices come from Yahoo Finance and refresh about once a day; the 1D chart uses cached
         five-minute bars from the latest available trading session. Past performance does not
-        predict future results. Only verified USD-priced securities are supported; no currency
-        conversion is performed. Annualized return is compounded yearly growth over the dates shown,
-        using up to ten years of history. Volatility measures annualized daily price variation over
-        that same period. Both require at least one year of history. Charts use adjusted closing
-        prices, which account for splits and dividends. Holdings are saved in this browser only.
+        predict future results. Only verified USD-priced securities are stored; your selected
+        display currency is applied to displayed values. Annualized return is compounded yearly
+        growth over the dates shown, using up to ten years of history. Volatility measures
+        annualized daily price variation over that same period. Both require at least one year of
+        history. Charts use adjusted closing prices, which account for splits and dividends.
+        Holdings are saved in this browser only.
       </p>
     </section>
   );
@@ -595,10 +695,12 @@ const StockPriceChart = memo(function StockPriceChart({ quote: chartQuote }: { q
   // Matched the line color to the net price change across the displayed history.
   // Reused the coach's grid, tracking cursor and timeframe controls for every supported USD holding.
   return (
-    <div className="mt-5 rounded-xl border border-border bg-raised p-4">
+    <div data-stock-price-history className="mt-5 rounded-xl border border-border bg-raised p-4">
       <h4 className="m-0 text-base font-semibold text-text">
         {chartQuote.symbol} price history{' '}
-        <span className="font-normal text-xs text-muted">· USD · adjusted prices</span>
+        <span className="font-normal text-xs text-muted">
+          · <CurrencyCode /> · adjusted prices
+        </span>
       </h4>
       <MarketPriceChart symbol={chartQuote.symbol} kind="stock" initialPeriod="1y" />
     </div>

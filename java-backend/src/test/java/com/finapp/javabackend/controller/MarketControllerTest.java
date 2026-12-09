@@ -76,6 +76,35 @@ class MarketControllerTest {
     }
 
     @Test
+    void forwardsEncodedCompanySearchWithoutChangingTheQuery() {
+        server
+            .expect(
+                requestTo("http://localhost:5000/api/stocks/search?q=Berkshire%20%26%20Class%20B")
+            )
+            .andRespond(
+                withSuccess(
+                    "[{\"symbol\":\"BRK-B\",\"kind\":\"stock\"}]",
+                    MediaType.APPLICATION_JSON
+                )
+            );
+        var response = controller.stockSearch("Berkshire & Class B");
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertTrue(response.getBody().contains("BRK-B"));
+        server.verify();
+    }
+
+    @Test
+    void forwardsCryptoHistoryAndEncodesTimeframes() {
+        server
+            .expect(requestTo("http://localhost:5000/api/crypto/BTC/chart?period=6mo"))
+            .andRespond(
+                withSuccess("{\"symbol\":\"BTC\",\"points\":[]}", MediaType.APPLICATION_JSON)
+            );
+        assertEquals(HttpStatus.OK, controller.cryptoChart("BTC", "6mo").getStatusCode());
+        server.verify();
+    }
+
+    @Test
     void forwardsThePopularList() {
         server
             .expect(requestTo("http://localhost:5000/api/stocks"))
@@ -173,5 +202,52 @@ class MarketControllerTest {
         var response = controller.cryptoPrice("NOTACOIN");
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
         assertTrue(response.getBody().contains("Unsupported coin"));
+    }
+
+    
+    @Test
+    void forwardsTheHoldingsForTheDiversificationCheck() {
+        server
+            .expect(
+                requestTo(
+                    "http://localhost:5000/api/portfolio/diversification?holdings=AAPL:100,VOO:50"
+                )
+            )
+            .andRespond(withSuccess("{\"score\":80}", MediaType.APPLICATION_JSON));
+        var response = controller.diversification("AAPL:100,VOO:50");
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("{\"score\":80}", response.getBody());
+        server.verify();
+    }
+
+    @Test
+    void keepsTheHoldingsInsideTheOneQueryValue() {
+        server
+            .expect(
+                requestTo(
+                    "http://localhost:5000/api/portfolio/diversification?holdings=AAPL:1%26x%3D2"
+                )
+            )
+            .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+        controller.diversification("AAPL:1&x=2");
+        server.verify();
+    }
+
+    @Test
+    void preservesBadHoldingsMessages() {
+        server
+            .expect(
+                requestTo(
+                    "http://localhost:5000/api/portfolio/diversification?holdings=AAPL:abc"
+                )
+            )
+            .andRespond(
+                withStatus(HttpStatus.BAD_REQUEST)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body("{\"detail\":\"'abc' is not a number.\"}")
+            );
+        var response = controller.diversification("AAPL:abc");
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertTrue(response.getBody().contains("not a number"));
     }
 }

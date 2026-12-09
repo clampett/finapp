@@ -7,6 +7,7 @@ the cache is capped.
 """
 
 import re
+import threading
 from datetime import datetime, timedelta, timezone
 
 from app.market_data import get_ticker_stats
@@ -28,6 +29,43 @@ POPULAR_STOCKS = {
     "JPM": "JPMorgan Chase",
     "KO": "Coca-Cola",
     "JNJ": "Johnson & Johnson",
+    "SPY": "SPDR S&P 500 ETF Trust",
+    "QQQ": "Invesco QQQ Trust",
+    "DIA": "SPDR Dow Jones Industrial Average ETF",
+    "IWM": "iShares Russell 2000 ETF",
+    "BRK-B": "Berkshire Hathaway Class B",
+    "META": "Meta Platforms",
+    "AVGO": "Broadcom",
+    "AMD": "Advanced Micro Devices",
+    "ORCL": "Oracle",
+    "CRM": "Salesforce",
+    "PLTR": "Palantir Technologies",
+    "V": "Visa",
+    "MA": "Mastercard",
+    "BAC": "Bank of America",
+    "GS": "Goldman Sachs",
+    "XOM": "Exxon Mobil",
+    "CVX": "Chevron",
+    "UNH": "UnitedHealth Group",
+    "LLY": "Eli Lilly",
+    "ABBV": "AbbVie",
+    "COST": "Costco Wholesale",
+    "WMT": "Walmart",
+    "HD": "Home Depot",
+    "PG": "Procter & Gamble",
+    "DIS": "Walt Disney",
+    "NFLX": "Netflix",
+    "CAT": "Caterpillar",
+    "GE": "GE Aerospace",
+    "TLT": "iShares 20+ Year Treasury Bond ETF",
+    "GLD": "SPDR Gold Shares",
+    "VTI": "Vanguard Total Stock Market ETF",
+    "BND": "Vanguard Total Bond Market ETF",
+    "SCHD": "Schwab US Dividend Equity ETF",
+    "XLK": "Technology Select Sector SPDR Fund",
+    "XLF": "Financial Select Sector SPDR Fund",
+    "XLE": "Energy Select Sector SPDR Fund",
+    "XLV": "Health Care Select Sector SPDR Fund",
 }
 
 SYMBOL_PATTERN = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,9}$")
@@ -37,6 +75,7 @@ HISTORY_POINTS = 252  # about one year of trading days, for the chart
 MIN_STATS_POINTS = 252  # under a year of prices is too short to annualize
 
 _unknown_until: dict[str, datetime] = {}
+_unknown_lock = threading.RLock()
 
 
 class InvalidSymbol(ValueError):
@@ -197,27 +236,35 @@ def get_dividend_info(symbol: str, latest_price: float = 0.0) -> dict:
     }
 
 
-def lookup_stock(raw_symbol: str) -> dict:
+def verified_stock_prices(raw_symbol: str):
     symbol = normalize_symbol(raw_symbol)
     now = datetime.now(timezone.utc)
 
-    # Removed expired negative entries and bounded retained failures as well as valid quotes.
-    for key, expiry in list(_unknown_until.items()):
-        if expiry <= now:
-            _unknown_until.pop(key, None)
-
-    expires = _unknown_until.get(symbol)
-    if expires and expires > now:
-        raise SymbolNotFound(f"No price data found for '{symbol}'.")
+    # Protected negative-cache edits from concurrent carousel and direct-lookup requests.
+    with _unknown_lock:
+        for key, expiry in list(_unknown_until.items()):
+            if expiry <= now:
+                _unknown_until.pop(key, None)
+        expires = _unknown_until.get(symbol)
+        if expires and expires > now:
+            raise SymbolNotFound(f"No price data found for '{symbol}'.")
 
     try:
         prices = get_prices(symbol, require_currency=True)
     except NoPriceData:
-        if len(_unknown_until) >= 200:
-            _unknown_until.pop(next(iter(_unknown_until)), None)
-        _unknown_until[symbol] = now + UNKNOWN_TTL
+        with _unknown_lock:
+            if len(_unknown_until) >= 200:
+                _unknown_until.pop(next(iter(_unknown_until)), None)
+            _unknown_until[symbol] = now + UNKNOWN_TTL
         raise SymbolNotFound(f"No price data found for '{symbol}'.")
 
+    return prices
+
+
+def lookup_stock(raw_symbol: str) -> dict:
+    symbol = normalize_symbol(raw_symbol)
+    prices = verified_stock_prices(symbol)
+    # Reused bounded USD verification without requiring dividend/news requests for chart-only browsing.
     # Required an elapsed calendar year as well as sufficient observations before annualizing.
     enough_history = (
         len(prices) >= MIN_STATS_POINTS and (prices.index[-1] - prices.index[0]).days >= 365

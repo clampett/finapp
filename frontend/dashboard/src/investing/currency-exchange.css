@@ -1,0 +1,266 @@
+/* Connected visible motion to the user's currency pair while preserving exact calculated amounts. */
+.fx-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+  min-width: 0;
+}
+.fx-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.fx-heading h3 {
+  font-size: 20px;
+  margin: 0;
+  color: var(--color-text);
+}
+.fx-heading p {
+  font-size: 11px;
+  color: var(--color-muted);
+  margin: 6px 0 0;
+  line-height: 1.7;
+}
+.fx-heading .fx-eyebrow {
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--color-blue);
+  margin: 0 0 9px;
+}
+.fx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fx-section button {
+  font: inherit;
+  font-size: 11px;
+  padding: 9px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.fx-section button:hover:not(:disabled) {
+  border-color: var(--color-blue);
+  background: var(--color-hover-bg);
+}
+.fx-section button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.fx-converter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: clamp(18px, 3vw, 32px);
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--color-blue) 7%, var(--color-surface)),
+    var(--color-raised)
+  );
+  gap: 16px;
+  align-items: center;
+}
+.fx-entry,
+.fx-result {
+  min-width: 0;
+}
+.fx-entry > label,
+.fx-pair label {
+  display: block;
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.fx-entry > input {
+  display: block;
+  width: 100%;
+  font-size: clamp(24px, 3vw, 36px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  padding: 12px 0;
+  border-radius: 0;
+  min-width: 0;
+}
+.fx-entry > p {
+  font-size: 10px;
+  color: var(--color-muted);
+  line-height: 1.7;
+  min-height: 18px;
+}
+.fx-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr);
+  gap: 8px;
+  align-items: end;
+  margin-top: 20px;
+}
+.fx-pair select {
+  width: 100%;
+  display: block;
+  background: var(--color-raised);
+  color: var(--color-text);
+  font-size: 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  padding: 10px 6px;
+  margin-top: 7px;
+  text-overflow: ellipsis;
+}
+.fx-section .fx-swap {
+  padding: 8px 0;
+  height: 37px;
+  font-size: 20px;
+  color: var(--color-blue);
+}
+.fx-route svg {
+  width: 100%;
+  fill: none;
+  stroke-width: 2;
+}
+.fx-route-line,
+.fx-route-arrow {
+  stroke: var(--color-border);
+}
+.fx-route-packet {
+  stroke: var(--color-blue);
+  stroke-dasharray: 20 80;
+  animation: fx-transfer 2.4s linear infinite;
+}
+.fx-result {
+  padding: 22px;
+  border: 1px solid color-mix(in srgb, var(--color-blue) 30%, var(--color-border));
+  border-radius: 12px;
+  background: var(--color-raised);
+}
+.fx-result > span:first-child {
+  font-size: 10px;
+  color: var(--color-muted);
+}
+.fx-result output {
+  display: block;
+  color: var(--color-mint);
+  font-size: clamp(24px, 3vw, 38px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.fx-rate-equation {
+  font-size: 12px;
+  color: var(--color-text);
+  margin: 0 0 12px;
+}
+.fx-source {
+  display: block;
+  font-size: 10px;
+  color: var(--color-muted);
+  line-height: 1.7;
+}
+.fx-result button {
+  margin-top: 18px;
+}
+.fx-disclosure,
+.fx-notice,
+.fx-warning {
+  margin: 0;
+  font-size: 11px;
+  color: var(--color-muted);
+  line-height: 1.7;
+}
+.fx-notice {
+  color: var(--color-mint);
+}
+.fx-warning {
+  color: var(--color-coral);
+}
+.fx-table-scroll {
+  width: 100%;
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+.fx-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  text-align: left;
+  white-space: nowrap;
+}
+.fx-table th {
+  font-weight: 500;
+  color: var(--color-muted);
+  background: var(--color-surface);
+  padding: 16px;
+}
+.fx-table td {
+  border-top: 1px solid var(--color-border);
+  padding: 14px 16px;
+}
+.fx-table td small {
+  display: block;
+  font-size: 10px;
+  color: var(--color-muted);
+  margin-top: 5px;
+}
+.fx-selected {
+  background: color-mix(in srgb, var(--color-blue) 5%, transparent);
+}
+.fx-section :is(button, input, select):focus-visible,
+.fx-table-scroll:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 3px;
+}
+.fx-paused * {
+  animation-play-state: paused !important;
+}
+@keyframes fx-transfer {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@media (max-width: 850px) {
+  .fx-converter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fx-route {
+    height: 22px;
+  }
+  .fx-route svg {
+    display: block;
+    width: 70px;
+    height: 22px;
+    margin: auto;
+  }
+}
+@media (max-width: 460px) {
+  .fx-converter {
+    padding: 16px;
+    gap: 12px;
+  }
+  .fx-result {
+    padding: 16px;
+  }
+  .fx-pair {
+    gap: 5px;
+    grid-template-columns: minmax(0, 1fr) 29px minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-section * {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

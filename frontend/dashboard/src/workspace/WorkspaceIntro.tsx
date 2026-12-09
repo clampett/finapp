@@ -1,4 +1,5 @@
-import { money, totals } from '../common/finance';
+import { useCurrency } from '../common/CurrencyContext';
+import { totals } from '../common/finance';
 import type { GraphData, View } from '../common/finance';
 
 export function WorkspaceIntro({
@@ -14,6 +15,7 @@ export function WorkspaceIntro({
   demo: boolean;
   storageStatus: string;
 }) {
+  const { money } = useCurrency();
   // Kept tab descriptions and cash-flow summary cards together.
   return (
     <>
@@ -23,7 +25,7 @@ export function WorkspaceIntro({
             {view === 'graph'
               ? 'Node Graph'
               : view === 'overview'
-                ? 'Your financial snapshot'
+                ? 'Financial overview'
                 : view === 'cashflow'
                   ? 'Monthly cash flow'
                   : view === 'budgeting'

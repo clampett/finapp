@@ -69,6 +69,7 @@ public class SecurityConfig {
                     .requestMatchers(
                         HttpMethod.GET,
                         "/api/v1/market/stocks",
+                        "/api/v1/market/stocks/search",
                         "/api/v1/market/context",
                         "/api/v1/market/news",
                         "/api/v1/market/context/{symbol}/chart",
@@ -76,8 +77,10 @@ public class SecurityConfig {
                         "/api/v1/market/stocks/{symbol}/chart",
                         "/api/v1/market/crypto",
                         "/api/v1/market/crypto/{symbol}",
+                        "/api/v1/market/crypto/{symbol}/chart",
                         "/api/v1/market/currencies",
-                        "/api/v1/market/currencies/{code}"
+                        "/api/v1/market/currencies/{code}",
+                        "/api/v1/market/diversification"
                     )
                     .permitAll()
                     // Kept the bulk-write route disabled while the UI edits browser drafts.

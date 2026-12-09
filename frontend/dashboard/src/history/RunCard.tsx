@@ -1,7 +1,9 @@
-import { dollars } from '../common/finance';
+import { useCurrency } from '../common/CurrencyContext';
+
 import { FeatureIcon } from '../common/FeatureIcon';
 import { modelName } from './run-store';
 import type { RunSummary } from './run-store';
+import { RunRangeGraphic } from './HistoryGraphics';
 
 // Kept selection and deletion controls with each summary while details were loaded separately.
 export function RunCard({
@@ -27,6 +29,7 @@ export function RunCard({
   onCancel: () => void;
   onDelete: () => void;
 }) {
+  const { dollars } = useCurrency();
   return (
     <article className={`history-run ${selected ? 'history-selected' : ''}`}>
       <div className="history-run-top">
@@ -36,7 +39,7 @@ export function RunCard({
             type="checkbox"
             aria-label={`Select ${run.title} for comparison`}
             checked={selected}
-            disabled={!selected && selectionFull}
+            disabled={busy || (!selected && selectionFull)}
             onChange={onToggle}
           />
           Compare
@@ -51,17 +54,20 @@ export function RunCard({
         {new Date(run.createdAt).toLocaleString()} · {run.years}-year horizon
       </p>
       <div className="history-run-value">
-        <span>Median ending net worth</span>
+        <span>{run.kind === 'debt' ? 'Remaining debt at end' : 'Median ending net worth'}</span>
         <strong>{dollars(run.p50)}</strong>
       </div>
-      <div className="history-run-range">
-        <span>
-          P10 <strong>{dollars(run.p10)}</strong>
-        </span>
-        <span>
-          P90 <strong>{dollars(run.p90)}</strong>
-        </span>
-      </div>
+      <RunRangeGraphic run={run} />
+      {run.kind !== 'debt' && (
+        <div className="history-run-range">
+          <span>
+            P10 <strong>{dollars(run.p10)}</strong>
+          </span>
+          <span>
+            P90 <strong>{dollars(run.p90)}</strong>
+          </span>
+        </div>
+      )}
       {confirming ? (
         <div className="history-delete-confirm">
           <span>Delete this saved run permanently?</span>

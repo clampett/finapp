@@ -1,6 +1,19 @@
 import { activeGraph } from '../common/finance';
+import { roomyCard } from './canvas-geometry';
+import { planGraph } from './cash-flow-groups';
 import type { GraphData, GraphNode } from '../common/finance';
 export type CanvasTool = 'select' | 'pan' | 'box' | 'connect';
+
+export function restoreNodes(graph: GraphData, ids: string[]): GraphData {
+  const selected = new Set(ids);
+  // Restored only archived nodes; preserved routes, disabled flags and all saved scenario metadata.
+  return {
+    ...graph,
+    nodes: graph.nodes.map((node) =>
+      node.archived && selected.has(node.id) ? { ...node, archived: false } : node,
+    ),
+  };
+}
 
 export function removeSelection(graph: GraphData, nodeIds: string[], edgeIds: string[]): GraphData {
   // Archived selected accounts in one action; retained their attached routes
@@ -17,9 +30,8 @@ export function removeSelection(graph: GraphData, nodeIds: string[], edgeIds: st
 export function placeNewNode(nodes: GraphNode[], center: { x: number; y: number }) {
   // Searched outward from the visible center without moving existing accounts;
   // reserved roomy-card dimensions plus clearance even in the compact view.
-  const width = 230,
-    height = 104,
-    gap = 28;
+  const { width, height } = roomyCard;
+  const gap = 28;
   const origin = {
     x: Math.max(-99000, Math.min(99000, center.x)) - width / 2,
     y: Math.max(-99000, Math.min(99000, center.y)) - height / 2,
@@ -97,11 +109,13 @@ export function scopeGraph(
   const activeNodes = live.nodes.filter((node) => !node.disabled);
   const activeIds = new Set(activeNodes.map((node) => node.id));
   if (mode === 'all') {
+    // Combined only real plan groups; individual alternatives remained available through explicit selection.
+    const planIds = new Set(planGraph(graph).nodes.map((node) => node.id));
     return {
       ...live,
-      nodes: activeNodes,
+      nodes: activeNodes.filter((node) => planIds.has(node.id)),
       edges: live.edges.filter(
-        (edge) => activeIds.has(edge.sourceNodeId) && activeIds.has(edge.targetNodeId),
+        (edge) => planIds.has(edge.sourceNodeId) && planIds.has(edge.targetNodeId),
       ),
     };
   }

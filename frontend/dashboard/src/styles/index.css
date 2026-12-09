@@ -5,6 +5,11 @@
 @import '../pulse/pulse.css';
 @import '../pulse/pulse-motion.css';
 @import './materials.css';
+@import '../budgeting/budgeting.css';
+@import './overview.css';
+@import './coach-workspace.css';
+@import './workspace-animations.css';
+@import '../investing/currency-exchange.css';
 
 @theme {
   --color-base: #0c1018;
@@ -102,6 +107,16 @@ summary::-webkit-details-marker {
 }
 .canvas-node rect {
   filter: drop-shadow(0 5px 7px #0006);
+}
+/* Emphasized names and balances at overview zoom; retained hidden instructional copy in tooltips. */
+.zoom-overview .node-name {
+  font-size: 15px;
+}
+.zoom-overview .node-value {
+  font-size: 20px;
+}
+.zoom-overview .node-detail {
+  display: none;
 }
 .canvas-node.is-disabled rect {
   filter: none;
@@ -208,11 +223,17 @@ summary::-webkit-details-marker {
 .financial-canvas:active {
   cursor: grabbing;
 }
+/* Reflected temporary wheel-button panning without changing the selected editing tool. */
+.canvas-host.is-middle-panning :is(.financial-canvas, .canvas-node, .node-port) {
+  cursor: grabbing;
+}
 .tool-select .financial-canvas,
 .tool-select .financial-canvas:active {
   cursor: default;
 }
-.tool-select .canvas-node.is-selected {
+.tool-select .canvas-node.is-selected,
+.tool-pan .canvas-node.is-selected,
+.tool-box .canvas-node.is-selected {
   cursor: move;
 }
 .tool-box .financial-canvas,

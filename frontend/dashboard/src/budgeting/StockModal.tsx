@@ -50,6 +50,13 @@ export function StockModal({
       <h4 style={{ margin: '0 0 1rem 0' }}>
         {editingStockId ? 'Edit Stock Details' : 'Add Stock To Portfolio'}
       </h4>
+      {/* Distinguished opening holdings from new trades that transfer cash. */}
+      {!editingStockId && (
+        <p className="text-xs text-muted">
+          Enter shares you already own, or use zero to track a ticker. Use Buy and Sell afterward to
+          record new trades and update the funding cash account.
+        </p>
+      )}
       {editingStockId && (
         <p className="text-(--ui-text-8b9ab1) text-[11px]">
           Modify your stock details, dividend settings, or position holdings below.

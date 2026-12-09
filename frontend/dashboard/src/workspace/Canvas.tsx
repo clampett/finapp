@@ -1,19 +1,24 @@
+import { useCurrency } from '../common/CurrencyContext';
 import * as d3 from 'd3';
 import { useEffect, useRef, useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { CanvasIcon } from './CanvasIcon';
+import { arrangeCashFlowGroups } from './cash-flow-groups';
+import { roomyCard, compactCard } from './canvas-geometry';
+import { selectionEdgePan, selectionRectangle } from './box-selection';
+import { middlePan } from './canvas-gestures';
 import type { CanvasTool } from './graph-workspace';
-import { canvasWheelAction, shortcuts } from '../common/ui-platform';
-import { colors, expenseAmount, money, typeLabel, types } from '../common/finance';
+import { additiveSelection, canvasWheelAction, shortcuts } from '../common/ui-platform';
+import { colors, nodeDisplayAmount, typeLabel, types } from '../common/finance';
 import type { GraphData, GraphNode } from '../common/finance';
 
 export function Canvas({
+  focusRevision = 0,
   graph,
   selected,
   search,
   onSelect,
-  scopeIds,
-  onToggleScope,
+  onToggleSelection,
   onEdgeSelect,
   onMove,
   compact,
@@ -28,12 +33,12 @@ export function Canvas({
   edgeSelectionIds,
   onGroupSelect,
 }: {
+  focusRevision?: number;
   graph: GraphData;
   selected?: string;
   search: string;
   onSelect: (n: GraphNode) => void;
-  scopeIds: string[];
-  onToggleScope: (id: string) => void;
+  onToggleSelection: (id: string) => void;
   onEdgeSelect: (id: string, additive?: boolean) => void;
   onMove: (positions: Record<string, { x: number; y: number }>) => void;
   compact: boolean;
@@ -48,6 +53,7 @@ export function Canvas({
   edgeSelectionIds: string[];
   onGroupSelect: (ids: string[]) => void;
 }) {
+  const { money } = useCurrency();
   // Kept D3 rendering inside one SVG subtree; React retained responsibility for
   // workspace state, controls, forms, and the selected account.
   const ref = useRef<SVGSVGElement>(null);
@@ -62,7 +68,13 @@ export function Canvas({
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const exit = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setExpanded(false);
+      // Kept the expanded canvas open when Escape dismissed its simulation dialog first.
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !host.current?.querySelector('[role="dialog"]')
+      )
+        setExpanded(false);
     };
     window.addEventListener('keydown', exit);
     return () => {
@@ -75,9 +87,10 @@ export function Canvas({
     document.addEventListener('fullscreenchange', changed);
     return () => document.removeEventListener('fullscreenchange', changed);
   }, []);
-  const fitRef = useRef<() => void>(() => {});
+  const fitRef = useRef<(readable?: boolean) => void>(() => {});
   const zoomRef = useRef<(factor: number) => void>(() => {});
   const transformRef = useRef(d3.zoomIdentity);
+  const lastClick = useRef<{ id: string; time: number } | null>(null);
   const initialized = useRef(false);
   const sizeRef = useRef({ width: 0, height: 0 });
   const moveRef = useRef(onMove);
@@ -112,13 +125,6 @@ export function Canvas({
       .attr('pointer-events', 'none')
       .style('display', 'none');
     let marqueeActive = false;
-    // Grouped nodes by their financial role so the initial arrangement read
-    // from income through reserves to expenses, loans, and investments.
-    const groups = [
-      graph.nodes.filter((n) => n.nodeType === 'INCOME'),
-      graph.nodes.filter((n) => ['CHECKING', 'SAVINGS'].includes(n.nodeType)),
-      graph.nodes.filter((n) => ['EXPENSE', 'DEBT', 'INVESTMENT', 'ASSET'].includes(n.nodeType)),
-    ];
     const positions = new Map<
       string,
       {
@@ -126,17 +132,18 @@ export function Canvas({
         y: number;
       }
     >();
-    const cardWidth = compact ? 200 : 230,
-      cardHeight = compact ? 90 : 104;
+    const { width: cardWidth, height: cardHeight } = compact ? compactCard : roomyCard;
     // Copied stored coordinates before a gesture so previews could not mutate
     // React history in place and make a real group move appear to be a no-op.
-    groups.forEach((group, col) =>
-      group.forEach((n, i) =>
-        positions.set(n.id, {
-          ...(n.position ?? { x: col * 345, y: i * 130 - (group.length - 1) * 65 }),
-        }),
-      ),
-    );
+    const defaults = arrangeCashFlowGroups({
+      ...graph,
+      nodes: graph.nodes.map((node) => ({ ...node, disabled: false })),
+    });
+    graph.nodes.forEach((node) => {
+      positions.set(node.id, {
+        ...(node.position ?? defaults.nodes.find((n) => n.id === node.id)!.position!),
+      });
+    });
     const paths = g
       .append('g')
       .selectAll('path')
@@ -179,12 +186,12 @@ export function Canvas({
       .on('click', (event, edge) => {
         if (tool === 'pan') return;
         event.stopPropagation();
-        onEdgeSelect(edge.id, event.shiftKey || event.ctrlKey || event.metaKey);
+        onEdgeSelect(edge.id, additiveSelection(event));
       })
       .on('keydown', (event, edge) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          onEdgeSelect(edge.id, event.shiftKey || event.ctrlKey || event.metaKey);
+          onEdgeSelect(edge.id, additiveSelection(event));
         }
       });
     const labels = g
@@ -202,7 +209,7 @@ export function Canvas({
       .on('click', (event, edge) => {
         if (tool === 'pan') return;
         event.stopPropagation();
-        onEdgeSelect(edge.id, event.shiftKey || event.ctrlKey || event.metaKey);
+        onEdgeSelect(edge.id, additiveSelection(event));
       })
       .text((e) =>
         e.monthlyFixedFlow != null ? `${money(e.monthlyFixedFlow)}/mo` : `${e.percentageFlow}%`,
@@ -220,7 +227,7 @@ export function Canvas({
       .attr(
         'aria-label',
         (n) =>
-          `${n.disabled ? '[Turned Off] ' : ''}Edit ${n.name}, ${money(n.nodeType === 'EXPENSE' ? expenseAmount(n, graph, true) : n.amountOrBalance)}`,
+          `${n.disabled ? '[Turned Off] ' : ''}Select ${n.name}, ${money(nodeDisplayAmount(n, graph))}`,
       )
       .attr('opacity', (n) => {
         const matches = !search || n.name.toLowerCase().includes(search.toLowerCase());
@@ -229,17 +236,42 @@ export function Canvas({
       })
       .on('click', (event, n) => {
         if (event.defaultPrevented) return;
+        // Stopped background deselection after React rebuilt the clicked SVG elements during a selection update.
+        event.stopPropagation();
         if (tool === 'pan') return;
-        if (connecting) chooseEndpoint(n.id);
-        else if (event.ctrlKey || event.metaKey || event.shiftKey) onToggleScope(n.id);
-        else onSelect(n);
-      })
-      .on('keydown', (e, n) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          if (connecting) chooseEndpoint(n.id);
-          else onSelect(n);
+        if (tool === 'box') {
+          onToggleSelection(n.id);
+          return;
         }
+        if (connecting) chooseEndpoint(n.id);
+        else if (additiveSelection(event)) {
+          lastClick.current = null;
+          onToggleSelection(n.id);
+        } else {
+          // Retained double-click intent across SVG rebuilds, which otherwise replaced the browser's original click target.
+          const now = performance.now();
+          const repeat = lastClick.current?.id === n.id && now - lastClick.current.time < 350;
+          lastClick.current = { id: n.id, time: now };
+          if (event.detail > 1 || repeat) {
+            lastClick.current = null;
+            onSelect(n);
+          } else onGroupSelect([n.id]);
+        }
+      })
+      .on('dblclick', (event, node) => {
+        // Kept editing deliberate so a plain selection click never opened an inspector over neighboring nodes.
+        if (tool !== 'select' || connecting || additiveSelection(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onSelect(node);
+      })
+      .on('keydown', (event, node) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        if (connecting) chooseEndpoint(node.id);
+        else if (additiveSelection(event)) onToggleSelection(node.id);
+        else if (event.key === 'Enter') onSelect(node);
+        else onGroupSelect([node.id]);
       });
     cards
       .append('rect')
@@ -250,14 +282,12 @@ export function Canvas({
       .attr('stroke', (n) =>
         n.disabled
           ? 'var(--color-subtle)'
-          : n.id === selected || scopeIds.includes(n.id)
+          : n.id === selected
             ? 'var(--ui-paint-e0e7ff)'
             : colors[n.nodeType],
       )
-      .attr('stroke-opacity', (n) =>
-        n.disabled ? 0.45 : n.id === selected || scopeIds.includes(n.id) ? 1 : 0.6,
-      )
-      .attr('stroke-width', (n) => (n.id === selected || scopeIds.includes(n.id) ? 2.5 : 1))
+      .attr('stroke-opacity', (n) => (n.disabled ? 0.45 : n.id === selected ? 1 : 0.6))
+      .attr('stroke-width', (n) => (n.id === selected ? 2.5 : 1))
       .attr('stroke-dasharray', (n) => (n.disabled ? '5 4' : null));
     cards
       .append('circle')
@@ -272,7 +302,11 @@ export function Canvas({
       .attr('fill', (n) => (n.disabled ? 'var(--color-muted)' : 'var(--ui-paint-9caec7)'))
       .attr('font-size', 9)
       .attr('letter-spacing', '1px')
-      .text((n) => (n.disabled ? `${n.nodeType} · OFF` : n.nodeType));
+      .text((n) =>
+        n.disabled
+          ? `${n.nodeType} · OFF`
+          : `${n.nodeType}${n.scenarioKind === 'what-if' ? ' · WHAT-IF' : ''}${n.layoutCenter ? ' · CENTER' : ''}`,
+      );
 
     const offBadges = cards
       .filter((n) => !!n.disabled)
@@ -301,56 +335,62 @@ export function Canvas({
     cards
       .append('text')
       .attr('x', 14)
-      .attr('y', 40)
+      .attr('class', 'node-name')
+      .attr('y', compact ? 42 : 45)
       .attr('fill', (n) => (n.disabled ? 'var(--color-muted)' : 'var(--ui-paint-e7edf8)'))
-      .attr('font-size', 12)
-      .text((n) => (n.name.length > 23 ? `${n.name.slice(0, 22)}…` : n.name));
+      .attr('font-size', 14)
+      .text((n) => {
+        const max = compact ? 24 : 28;
+        return n.name.length > max ? `${n.name.slice(0, max - 1)}…` : n.name;
+      });
 
     cards
       .filter((n) => !!n.disabled)
       .append('line')
       .attr('x1', 14)
       .attr('x2', (n) => Math.min(cardWidth - 50, 14 + Math.min(n.name.length, 22) * 7.2))
-      .attr('y1', 36)
-      .attr('y2', 36)
+      .attr('y1', compact ? 38 : 41)
+      .attr('y2', compact ? 38 : 41)
       .attr('stroke', 'var(--color-subtle)')
       .attr('stroke-width', 1.5);
 
     cards
       .append('text')
       .attr('x', 14)
-      .attr('y', 62)
+      .attr('class', 'node-value')
+      .attr('y', compact ? 67 : 73)
       .attr('fill', (n) => (n.disabled ? 'var(--color-muted)' : colors[n.nodeType]))
-      .attr('font-size', 16)
+      .attr('font-size', 18)
       .attr('font-weight', 650)
       .text(
         (n) =>
-          `${money(n.nodeType === 'EXPENSE' ? expenseAmount(n, graph, true) : n.amountOrBalance)}${['INCOME', 'EXPENSE'].includes(n.nodeType) ? ' /mo' : ''}`,
+          `${money(nodeDisplayAmount(n, graph))}${['INCOME', 'EXPENSE'].includes(n.nodeType) ? ' /mo' : ''}`,
       );
     cards
       .append('text')
       .attr('x', 14)
-      .attr('y', 79)
+      .attr('class', 'node-detail')
+      .attr('y', compact ? 88 : 98)
       .attr('fill', (n) => (n.disabled ? 'var(--color-muted)' : 'var(--ui-paint-96a9c2)'))
-      .attr('font-size', 9)
+      .attr('font-size', 10)
       .text((node) =>
         node.disabled
-          ? 'Turned off · click to edit or re-enable'
-          : scopeIds.includes(node.id)
+          ? 'Turned off · double-click to edit'
+          : selectionIds.includes(node.id)
             ? '✓ SELECTED FOR SIMULATION'
             : node.nodeType === 'DEBT'
-              ? `${node.interestRateApr}% APR · click to edit`
+              ? `${node.interestRateApr}% APR · double-click to edit`
               : node.nodeType === 'ASSET'
                 ? `${node.assetGrowthRate ?? 0}% annual growth · illiquid`
                 : node.nodeType === 'INVESTMENT'
-                  ? 'Market-linked asset · click to edit'
-                  : `Click to edit · ${shortcuts.select} to select`,
+                  ? 'Market-linked asset · double-click to edit'
+                  : `Double-click to edit · ${shortcuts.select}`,
       );
     cards
       .append('title')
       .text(
         (n) =>
-          `${n.disabled ? '[Turned Off] ' : ''}${n.name}\n${typeLabel(n.nodeType)} · ${money(n.nodeType === 'EXPENSE' ? expenseAmount(n, graph, true) : n.amountOrBalance)}\nClick to edit`,
+          `${n.disabled ? '[Turned Off] ' : ''}${n.name}\n${typeLabel(n.nodeType)} · ${money(nodeDisplayAmount(n, graph))}\nClick to select · Double-click or Enter to edit`,
       );
     // Added dedicated ports with a live, snapped connector preview; kept link
     // gestures separate from card dragging and committed only valid destinations.
@@ -436,8 +476,7 @@ export function Canvas({
       preview.style('display', 'none');
       cards.classed('connection-target', false).classed('connection-source', false);
       hostElement.classList.remove('is-linking');
-      marqueeActive = false;
-      marquee.style('display', 'none');
+      // Left box cancellation to its own handler so Escape could restore the committed selection before clearing gesture state.
     };
     window.addEventListener('keydown', cancelConnector);
     function destination(x: number, y: number, source: string) {
@@ -460,8 +499,7 @@ export function Canvas({
           (event, node) =>
             node.nodeType !== 'ASSET' &&
             (tool === 'select' || tool === 'connect') &&
-            !event.ctrlKey &&
-            !event.metaKey &&
+            !additiveSelection(event) &&
             !event.button,
         )
         .clickDistance(6)
@@ -540,11 +578,11 @@ export function Canvas({
         .drag<SVGGElement, GraphNode>()
         .clickDistance(6)
         .filter(
-          (event) =>
-            tool === 'select' &&
+          (event, node) =>
+            (tool === 'select' ||
+              ((tool === 'pan' || tool === 'box') && selectionIds.includes(node.id))) &&
             !event.target.closest('.node-port') &&
-            !event.ctrlKey &&
-            !event.metaKey &&
+            !additiveSelection(event) &&
             !event.button,
         )
         .on('start', (event, node) => {
@@ -559,6 +597,7 @@ export function Canvas({
           const dx = event.x - dragStart.x,
             dy = event.y - dragStart.y;
           if (!dragged && Math.hypot(dx, dy) * transformRef.current.k < 6) return;
+          lastClick.current = null;
           dragged = true;
           for (const [id, start] of groupStarts) {
             const position = positions.get(id)!;
@@ -578,10 +617,75 @@ export function Canvas({
     );
     draw();
     if (connecting) cards.call(connectorDrag<SVGGElement>());
-    // Selected intersecting cards in graph coordinates, then moved the group
-    // with one history entry; kept viewport panning exclusive to the hand tool.
-    let boxStart = { x: 0, y: 0 };
+    // Anchored the box in graph space so edge panning could extend selection beyond the current viewport.
+    let boxAnchor = { x: 0, y: 0 };
+    let boxStartScreen = { x: 0, y: 0 };
+    let boxPointer = { x: 0, y: 0 };
+    let boxBase: string[] = [];
     let boxed: string[] = [];
+    let boxPending = false;
+    let boxFrame = 0;
+    let boxTime = 0;
+    function drawBox() {
+      const pointer = {
+        x: Math.max(0, Math.min(hostElement.clientWidth, boxPointer.x)),
+        y: Math.max(0, Math.min(hostElement.clientHeight, boxPointer.y)),
+      };
+      const { world, screen } = selectionRectangle(boxAnchor, pointer, transformRef.current);
+      marquee
+        .attr('x', screen.x)
+        .attr('y', screen.y)
+        .attr('width', screen.width)
+        .attr('height', screen.height);
+      const hit = graph.nodes
+        .filter((node) => {
+          const p = positions.get(node.id)!;
+          return (
+            p.x < world.right &&
+            p.x + cardWidth > world.left &&
+            p.y < world.bottom &&
+            p.y + cardHeight > world.top
+          );
+        })
+        .map((node) => node.id);
+      boxed = [...new Set([...boxBase, ...hit])];
+      cards.classed('is-selected', (node) => boxed.includes(node.id));
+    }
+    function advanceBox(now: number) {
+      if (!marqueeActive) return;
+      const pan = selectionEdgePan(
+        boxPointer,
+        hostElement.clientWidth,
+        hostElement.clientHeight,
+        now - boxTime,
+      );
+      boxTime = now;
+      if (pan.x || pan.y) {
+        svg.call(zoom.translateBy, pan.x / transformRef.current.k, pan.y / transformRef.current.k);
+        drawBox();
+      }
+      boxFrame = requestAnimationFrame(advanceBox);
+    }
+    function cancelBox() {
+      boxPending = false;
+      marqueeActive = false;
+      hostElement.classList.remove('is-box-selecting');
+      cancelAnimationFrame(boxFrame);
+      marquee.style('display', 'none');
+      cards.classed('is-selected', (node) => selectionIds.includes(node.id));
+    }
+    const cancelBoxKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && (marqueeActive || boxPending)) {
+        if (marqueeActive) event.preventDefault();
+        cancelBox();
+      }
+    };
+    const hideBox = () => {
+      if (document.hidden) cancelBox();
+    };
+    window.addEventListener('keydown', cancelBoxKey);
+    window.addEventListener('blur', cancelBox);
+    document.addEventListener('visibilitychange', hideBox);
     svg.call(
       d3
         .drag<SVGSVGElement, unknown>()
@@ -592,54 +696,52 @@ export function Canvas({
             !event.button &&
             !(
               event.target instanceof Element &&
-              event.target.closest('.canvas-node,.canvas-edge,.canvas-edge-label')
+              (event.target.closest('.node-port,.canvas-edge,.canvas-edge-label') ||
+                (!additiveSelection(event) && event.target.closest('.canvas-node.is-selected')))
             ),
         )
         .clickDistance(6)
         .on('start', (event) => {
-          boxStart = { x: event.x, y: event.y };
-          boxed = event.sourceEvent.shiftKey ? selectionIds : [];
-          marqueeActive = true;
-          marquee
-            .attr('x', event.x)
-            .attr('y', event.y)
-            .attr('width', 0)
-            .attr('height', 0)
-            .style('display', null);
+          // Deferred marquee activation past clickDistance so clicking an unselected node toggles it cleanly.
+          boxPending = true;
+          boxStartScreen = { x: event.x, y: event.y };
+          boxPointer = { x: event.x, y: event.y };
+          const anchor = transformRef.current.invert([event.x, event.y]);
+          boxAnchor = { x: anchor[0], y: anchor[1] };
+          boxBase = additiveSelection(event.sourceEvent) ? [...selectionIds] : [];
+          boxed = [...boxBase];
         })
         .on('drag', (event) => {
-          if (!marqueeActive) return;
-          const left = Math.min(boxStart.x, event.x),
-            top = Math.min(boxStart.y, event.y),
-            right = Math.max(boxStart.x, event.x),
-            bottom = Math.max(boxStart.y, event.y);
-          marquee
-            .attr('x', left)
-            .attr('y', top)
-            .attr('width', right - left)
-            .attr('height', bottom - top);
-          const [x1, y1] = transformRef.current.invert([left, top]),
-            [x2, y2] = transformRef.current.invert([right, bottom]);
-          const hit = graph.nodes
-            .filter((node) => {
-              const p = positions.get(node.id)!;
-              return p.x < x2 && p.x + cardWidth > x1 && p.y < y2 && p.y + cardHeight > y1;
-            })
-            .map((node) => node.id);
-          boxed = [...new Set([...(event.sourceEvent.shiftKey ? selectionIds : []), ...hit])];
-          cards.classed('is-selected', (node) => boxed.includes(node.id));
+          if (!boxPending && !marqueeActive) return;
+          if (!marqueeActive) {
+            // Matched d3-drag's strict > clickDistance threshold so a 6 px move never commits a box while letting click fire.
+            if (Math.hypot(event.x - boxStartScreen.x, event.y - boxStartScreen.y) <= 6) return;
+            boxPending = false;
+            marqueeActive = true;
+            hostElement.classList.add('is-box-selecting');
+            marquee.style('display', null);
+            boxTime = performance.now();
+            boxFrame = requestAnimationFrame(advanceBox);
+          }
+          boxPointer = { x: event.x, y: event.y };
+          drawBox();
         })
         .on('end', () => {
+          boxPending = false;
           if (!marqueeActive) return;
+          drawBox();
           marqueeActive = false;
+          hostElement.classList.remove('is-box-selecting');
+          cancelAnimationFrame(boxFrame);
           marquee.style('display', 'none');
           onGroupSelect(boxed);
         }),
     );
     svg.on('click.selection', (event) => {
       if (
-        tool === 'select' &&
+        (tool === 'select' || tool === 'box') &&
         !event.defaultPrevented &&
+        !additiveSelection(event) &&
         !(
           event.target instanceof Element &&
           event.target.closest('.canvas-node,.canvas-edge,.canvas-edge-label,.node-port')
@@ -652,9 +754,12 @@ export function Canvas({
       // Restricted panning to empty canvas in move mode; ignored nodes, ports,
       // and routes so a connection click could never begin a viewport gesture.
       .filter((event) => {
-        if (connecting || marqueeActive || hostElement.classList.contains('is-linking'))
-          return false;
-        if (event.type === 'wheel') return canvasWheelAction(tool, event.ctrlKey, false) === 'zoom';
+        // Accepted middle-button movement before mode checks; active drawing gestures stayed exclusive.
+        if (middlePan(event, marqueeActive || hostElement.classList.contains('is-linking')))
+          return true;
+        const drawing = marqueeActive || hostElement.classList.contains('is-linking');
+        if (event.type === 'wheel') return canvasWheelAction(drawing) === 'zoom';
+        if (connecting || drawing) return false;
         return (
           tool === 'pan' &&
           !event.button &&
@@ -665,9 +770,15 @@ export function Canvas({
       })
       .clickDistance(6)
       .scaleExtent([0.15, 2.5])
+      .on('start', (event) => {
+        if (event.sourceEvent?.button === 1) hostElement.classList.add('is-middle-panning');
+      })
+      .on('end', () => hostElement.classList.remove('is-middle-panning'))
       .on('zoom', (event) => {
         transformRef.current = event.transform;
         g.attr('transform', event.transform);
+        // Prioritized names and balances when zoomed out, reducing visual noise from tiny instructional text.
+        g.classed('zoom-overview', event.transform.k < 0.6);
         const [x, y] = event.transform.invert([
           hostElement.clientWidth / 2,
           hostElement.clientHeight / 2,
@@ -675,36 +786,42 @@ export function Canvas({
         onViewportCenter({ x, y });
       });
     svg.call(zoom).on('dblclick.zoom', null);
-    // Used two-finger scrolling to pan only with the hand tool; preserved
-    // Control-wheel pinch events for D3 zoom and normalized line/page deltas.
+    // Suppressed browser autoscroll only inside the graph while preserving regular page scrolling.
     svg.on(
-      'wheel.trackpad',
+      'mousedown.middle',
+      (event: MouseEvent) => {
+        if (event.button === 1) event.preventDefault();
+      },
+      { capture: true },
+    );
+    svg.on('auxclick.middle', (event: MouseEvent) => {
+      if (event.button === 1) event.preventDefault();
+    });
+    // Prevented the page from scrolling during an active drawing gesture; D3 handled wheel zoom in every idle tool.
+    svg.on(
+      'wheel.guard',
       (event: WheelEvent) => {
-        const action = canvasWheelAction(
-          tool,
-          event.ctrlKey,
-          marqueeActive || hostElement.classList.contains('is-linking'),
-        );
-        if (action === 'block') {
+        if (
+          canvasWheelAction(marqueeActive || hostElement.classList.contains('is-linking')) ===
+          'block'
+        )
           event.preventDefault();
-          return;
-        }
-        if (action !== 'pan') return;
-        event.preventDefault();
-        const unit =
-          event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? hostElement.clientHeight : 1;
-        const dx = event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX;
-        const dy = event.shiftKey && !event.deltaX ? 0 : event.deltaY;
-        svg.call(
-          zoom.translateBy,
-          (-dx * unit) / transformRef.current.k,
-          (-dy * unit) / transformRef.current.k,
-        );
       },
       { passive: false },
     );
-    function fit() {
-      const bounds = g.node()?.getBBox();
+    function fit(readable = false) {
+      // Framed the selected nodes without losing the rest of the workspace or changing saved positions.
+      const focused = graph.nodes.filter((n) => selectionIds.includes(n.id));
+      const x = focused.map((n) => positions.get(n.id)!.x),
+        y = focused.map((n) => positions.get(n.id)!.y);
+      const bounds = focused.length
+        ? {
+            x: Math.min(...x),
+            y: Math.min(...y),
+            width: Math.max(...x) - Math.min(...x) + cardWidth,
+            height: Math.max(...y) - Math.min(...y) + cardHeight,
+          }
+        : g.node()?.getBBox();
       if (!bounds || !bounds.width) return;
       const w = host.current!.clientWidth,
         h = host.current!.clientHeight;
@@ -713,7 +830,8 @@ export function Canvas({
         zoom.transform,
         d3.zoomIdentity
           .translate(w / 2, h / 2)
-          .scale(Math.max(0.15, scale))
+          // Kept automatic framing legible for large workspaces; the explicit Fit button still showed the complete selection.
+          .scale(Math.max(readable ? 0.6 : 0.15, scale))
           .translate(-bounds.x - bounds.width / 2, -bounds.y - bounds.height / 2),
       );
     }
@@ -723,23 +841,41 @@ export function Canvas({
       const width = host.current?.clientWidth ?? 0,
         height = host.current?.clientHeight ?? 0;
       if (width !== sizeRef.current.width || height !== sizeRef.current.height) {
+        const previous = sizeRef.current;
         sizeRef.current = { width, height };
-        fit();
+        if (!previous.width || !previous.height) fit(graph.nodes.length > 20);
+        else {
+          // Preserved the viewed center and zoom during resizing instead of shrinking the entire workspace again.
+          const center = transformRef.current.invert([previous.width / 2, previous.height / 2]);
+          svg.call(
+            zoom.transform,
+            d3.zoomIdentity
+              .translate(width / 2, height / 2)
+              .scale(transformRef.current.k)
+              .translate(-center[0], -center[1]),
+          );
+        }
       }
     });
     // Refitted the graph when its host resized and removed the observer and
     // zoom listeners when React replaced or unmounted this canvas.
     observer.observe(host.current);
     if (!initialized.current) {
-      fit();
+      fit(graph.nodes.length > 20);
       initialized.current = true;
     } else svg.call(zoom.transform, transformRef.current);
     return () => {
+      cancelBox();
+      window.removeEventListener('keydown', cancelBoxKey);
+      window.removeEventListener('blur', cancelBox);
+      document.removeEventListener('visibilitychange', hideBox);
       window.removeEventListener('keydown', cancelConnector);
       hostElement.classList.remove('is-linking');
+      hostElement.classList.remove('is-middle-panning');
       observer.disconnect();
       svg.on('.zoom', null);
-      svg.on('.trackpad', null);
+      svg.on('.middle', null);
+      svg.on('.guard', null);
       svg.on('.drag', null).on('.selection', null);
       svg.interrupt();
     };
@@ -748,8 +884,7 @@ export function Canvas({
     selected,
     search,
     onSelect,
-    scopeIds,
-    onToggleScope,
+    onToggleSelection,
     onEdgeSelect,
     markerId,
     compact,
@@ -759,12 +894,18 @@ export function Canvas({
     edgeSelectionIds,
     onGroupSelect,
     tool,
+    money,
   ]);
+  useEffect(() => {
+    // Reframed explicit group selections after D3 refreshed its positions and selection bounds.
+    if (focusRevision > 0) fitRef.current(true);
+  }, [focusRevision]);
   return (
     <div
       // Selected one frame geometry so normal sizing could not override the fullscreen fallback.
       className={`canvas-host overflow-hidden isolate ${expanded ? 'fixed inset-0 w-screen h-dvh min-h-0 max-h-none border-0 rounded-none z-1000' : 'relative border border-(--ui-border-2a3448) rounded-xl h-[clamp(510px,62vh,760px)] min-h-127.5'} fullscreen:w-screen fullscreen:h-dvh fullscreen:min-h-0 fullscreen:max-h-none fullscreen:border-0 fullscreen:rounded-none tool-${tool}${connecting ? ' connect-mode' : ''}`}
       ref={host}
+      data-canvas-expanded={expanded || undefined}
       tabIndex={0}
       onPointerDown={(event) => {
         if (!(
@@ -805,12 +946,12 @@ export function Canvas({
               : 'SELECT MODE'}{' '}
         <span className="text-(--ui-text-687e98) text-[10px] max-xs:hidden">
           {connecting
-            ? 'Choose a source, then a destination · or drag a handle'
+            ? 'Choose a source, then a destination · scroll to zoom'
             : tool === 'pan'
-              ? 'Drag or two-finger scroll to pan · pinch to zoom'
+              ? 'Drag background to pan · selected nodes to move · scroll to zoom'
               : tool === 'box'
-                ? 'Drag around nodes · Shift to extend selection'
-                : 'Click to select · Shift-click for multiple · Delete to remove'}
+                ? 'Drag around nodes · hold near an edge to keep selecting · scroll to zoom'
+                : `Click to select · ${shortcuts.select} for multiple · double-click to edit`}
         </span>
       </div>
       <svg
@@ -824,6 +965,17 @@ export function Canvas({
           role="status"
         >
           {selectionIds.length} nodes · {edgeSelectionIds.length} lines selected{' '}
+          {selectionIds.length === 1 && (
+            <button
+              className="pointer-events-auto ml-3 rounded border border-mint/40 px-2 py-1 text-text cursor-pointer hover:bg-mint/10"
+              onClick={() => {
+                const node = graph.nodes.find((item) => item.id === selectionIds[0]);
+                if (node) onSelect(node);
+              }}
+            >
+              Edit node
+            </button>
+          )}
           <span className="ml-3.5 text-(--ui-text-91a7bd) max-md:hidden">
             {shortcuts.remove} to remove · {shortcuts.undo} to restore
           </span>
@@ -873,7 +1025,7 @@ export function Canvas({
         <button
           className="border-0 bg-transparent px-2.75 py-1.75 text-[11px] text-(--ui-text-a8bbd2) hover:bg-(--ui-surface-hover-2a3750) cursor-pointer grid place-items-center"
           aria-label="Fit canvas to nodes"
-          title="Fit to nodes"
+          title={selectionIds.length ? 'Fit selection' : 'Fit all nodes'}
           onClick={() => fitRef.current()}
         >
           <CanvasIcon name="fit" />

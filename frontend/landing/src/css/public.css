@@ -4,7 +4,7 @@
   margin-inline: auto;
 }
 
-/* Kept the public-page polish scoped so dashboard controls retained their own geometry. */
+/* Tightened public-page typography and spacing while preserving animated diagrams and decorative accents. */
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 110px;
@@ -145,14 +145,14 @@ body {
   transform: rotate(0deg) scale(1);
 }
 .marketing #about {
-  padding-top: 92px;
-  padding-bottom: 76px;
+  padding-top: 64px;
+  padding-bottom: 56px;
   gap: 48px;
 }
 .marketing #about h1 {
-  font-size: clamp(44px, 4.65vw, 64px);
+  font-size: clamp(36px, 4vw, 52px);
   line-height: 1.07;
-  letter-spacing: -2.8px;
+  letter-spacing: -1.6px;
 }
 .marketing #about > div:first-child > p {
   font-size: 16px;
@@ -238,133 +238,6 @@ body {
   text-decoration: underline;
   text-underline-offset: 5px;
 }
-.public-footer .footer-shell {
-  width: 100%;
-  max-width: var(--public-width);
-  margin-inline: auto;
-  padding: 32px 32px 22px;
-}
-.footer-top {
-  display: grid;
-  /* Balanced the side columns so the project attribution stayed centered on wide screens. */
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 40px;
-  align-items: center;
-}
-.footer-project {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  text-align: center;
-}
-.footer-project-icon {
-  color: var(--primary);
-  margin-bottom: 6px;
-}
-.footer-project-name {
-  color: var(--text_color);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.2px;
-  margin: 0;
-}
-.footer-project-detail {
-  color: var(--foreground);
-  font-size: 11px;
-  line-height: 1.6;
-  margin: 0;
-}
-/* Placed the brand before the link groups in both reading and visual order. */
-.footer-identity {
-  justify-self: start;
-  max-width: 360px;
-}
-.footer-brand {
-  display: inline-flex;
-  gap: 12px;
-  align-items: center;
-  font-size: 23px;
-  font-weight: 700;
-  letter-spacing: -0.7px;
-}
-.footer-brand > span {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: #00c9b7;
-}
-.footer-description {
-  color: var(--foreground);
-  font-size: 13px;
-  line-height: 1.8;
-  margin: 10px 0 0;
-  max-width: 310px;
-}
-.footer-note {
-  color: var(--foreground);
-  font-size: 11px;
-  line-height: 1.8;
-  margin: 0;
-  max-width: 280px;
-  text-align: center;
-  justify-self: center;
-  align-self: center;
-}
-.footer-navigation {
-  justify-self: end;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(120px, 1fr));
-  gap: 40px;
-  max-width: 320px;
-}
-.footer-navigation a {
-  color: var(--foreground);
-  font-size: 13px;
-  display: block;
-  padding: 5px 0;
-}
-.footer-navigation a:hover {
-  color: var(--primary);
-}
-.footer-utility {
-  display: flex;
-  gap: 24px;
-  flex-shrink: 0;
-  justify-self: end;
-}
-.footer-utility a {
-  white-space: nowrap;
-}
-.footer-heading {
-  color: var(--text_color);
-  font-size: 12px;
-  font-weight: 600;
-  margin: 4px 0 8px;
-}
-.footer-bottom {
-  margin-top: 28px;
-  padding-top: 18px;
-  border-top: 1px solid var(--border);
-  /* Centered the project note in a quiet metadata row below the main links. */
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: center;
-  gap: 24px;
-  color: var(--foreground);
-  font-size: 11px;
-  line-height: 1.8;
-}
-.footer-bottom p {
-  margin: 0;
-  max-width: 720px;
-}
-.footer-bottom a:hover {
-  color: var(--primary);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 .skip-link {
   position: fixed;
   top: -100px;
@@ -379,7 +252,7 @@ body {
   top: 10px;
 }
 .guide-hero {
-  padding: 32px 0 68px;
+  padding: 28px 0 48px;
   max-width: 900px;
 }
 .breadcrumbs {
@@ -387,7 +260,7 @@ body {
   gap: 12px;
   color: var(--foreground);
   font-size: 12px;
-  margin-bottom: 56px;
+  margin-bottom: 36px;
 }
 .breadcrumbs a:hover {
   color: var(--primary);
@@ -400,9 +273,9 @@ body {
   margin: 0 0 20px;
 }
 .guide-hero h1 {
-  font-size: clamp(40px, 4.8vw, 64px);
+  font-size: clamp(32px, 3.6vw, 48px);
   line-height: 1.1;
-  letter-spacing: -2.5px;
+  letter-spacing: -1.3px;
   font-weight: 600;
   margin: 0;
 }
@@ -754,21 +627,6 @@ body {
   margin-top: 28px;
 }
 @media (max-width: 1050px) {
-  .footer-bottom {
-    grid-template-columns: 1fr auto;
-  }
-  .footer-top {
-    grid-template-columns: 1fr 1fr;
-  }
-  /* Moved the attribution onto its own centered row before the side columns became crowded. */
-  .footer-project {
-    grid-column: 1 / -1;
-    order: 3;
-  }
-  .footer-note {
-    grid-column: 1 / -1;
-    order: 3;
-  }
   .marketing .site-header > div {
     grid-template-columns: auto 1fr auto;
     gap: 20px;
@@ -796,27 +654,12 @@ body {
     gap: 16px;
     min-height: 72px;
   }
-  .footer-top {
-    grid-template-columns: 1fr;
-    gap: 32px;
-  }
-  .footer-navigation {
-    justify-self: start;
-    max-width: 400px;
-    gap: 32px;
-  }
-  .footer-identity {
-    justify-self: start;
-  }
-  .footer-top > div:first-child {
-    grid-column: 1 / -1;
-  }
   .marketing #about {
     padding-top: 60px;
     padding-bottom: 50px;
   }
   .marketing #about h1 {
-    font-size: clamp(42px, 7vw, 60px);
+    font-size: clamp(34px, 5.5vw, 48px);
   }
   .marketing .site-navigation {
     font-size: 15px;
@@ -866,20 +709,6 @@ body {
 @media (max-width: 600px) {
   .marketing .site-header > div {
     gap: 12px;
-  }
-  .public-footer .footer-shell {
-    padding: 36px 20px 24px;
-  }
-  .footer-top {
-    grid-template-columns: 1fr;
-    gap: 28px;
-  }
-  .footer-bottom {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-  .footer-utility {
-    justify-self: start;
   }
   .marketing #about h1 {
     letter-spacing: -1.7px;

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { API_BASE, dollars } from '../common/finance';
+import { CurrencyExchange } from './CurrencyExchange';
+import { useSearchTarget, revealSearchElement } from '../search/SearchNavigation';
 
 interface CryptoQuote {
   symbol: string;
@@ -10,32 +12,11 @@ interface CryptoQuote {
   as_of: string;
 }
 
-interface CurrencyQuote {
-  code: string;
-  name: string;
-  per_usd: number;
-  usd_per_unit: number;
-  change_percent: number;
-  as_of: string;
-}
-
 function isCryptoQuote(value: unknown): value is CryptoQuote {
   const quote = value as Partial<CryptoQuote> | null;
   return (
     typeof quote?.symbol === 'string' &&
     Number.isFinite(quote.price) &&
-    Number.isFinite(quote.change_percent) &&
-    typeof quote.as_of === 'string'
-  );
-}
-
-function isCurrencyQuote(value: unknown): value is CurrencyQuote {
-  const quote = value as Partial<CurrencyQuote> | null;
-  return (
-    typeof quote?.code === 'string' &&
-    typeof quote.name === 'string' &&
-    Number.isFinite(quote.per_usd) &&
-    Number.isFinite(quote.usd_per_unit) &&
     Number.isFinite(quote.change_percent) &&
     typeof quote.as_of === 'string'
   );
@@ -59,62 +40,6 @@ const BUTTON =
 const CHIP =
   'inline-flex items-center justify-center gap-1.5 whitespace-nowrap min-h-7 px-2.75 py-1 rounded-full border border-(--ui-border-344056) hover:not-disabled:border-(--ui-border-51607a) hover:not-disabled:text-(--ui-text-e5ecf7) text-[11px] font-medium text-(--ui-text-a4b2c9) bg-transparent cursor-pointer';
 
-// Refreshed quotes while visible and kept the previous list available during transient failures.
-function usePrices<T>(path: string, isQuote: (value: unknown) => value is T) {
-  const [items, setItems] = useState<T[] | null>(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let running = false;
-    let lastAttempt = -Infinity;
-    const load = async () => {
-      if (running || document.hidden || Date.now() - lastAttempt < REFRESH_MS) return;
-      lastAttempt = Date.now();
-      running = true;
-      try {
-        const response = await fetch(`${API_BASE}/market/${path}`, {
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]),
-        });
-        const body = await response.json().catch(() => null);
-        if (!response.ok) {
-          throw new Error(
-            typeof body?.detail === 'string'
-              ? body.detail
-              : `Could not load prices (${response.status}).`,
-          );
-        }
-        // Validated responses before formatting numeric values in the table.
-        if (!Array.isArray(body) || !body.every(isQuote))
-          throw new Error('Market data returned an invalid price list.');
-        if (controller.signal.aborted) return;
-        setItems(body);
-        setError('');
-      } catch (err) {
-        if (controller.signal.aborted) return;
-        setError(
-          err instanceof Error && err.name !== 'TimeoutError'
-            ? err.message
-            : 'Could not load prices in time.',
-        );
-      } finally {
-        running = false;
-      }
-    };
-    void load();
-    // Refreshed overdue quotes when a backgrounded tab became visible again.
-    const timer = window.setInterval(load, REFRESH_MS);
-    document.addEventListener('visibilitychange', load);
-    return () => {
-      controller.abort();
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', load);
-    };
-  }, [path, isQuote]);
-
-  return { items, error };
-}
-
 const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
 const tone = (value: number) =>
   value > 0 ? 'positive text-mint' : value < 0 ? 'negative text-coral' : 'text-muted';
@@ -128,25 +53,6 @@ const quoteTime = (asOf: string) => {
   const fetchedAt = new Date(asOf);
   return Number.isFinite(fetchedAt.getTime()) ? fetchedAt.toLocaleString() : 'Unavailable';
 };
-
-function Status({ items, error }: { items: unknown[] | null; error: string }) {
-  if (error) {
-    return (
-      <p className="text-xs text-coral m-0 negative" role="alert">
-        {items ? `Refresh failed. Showing last available prices. ${error}` : error}
-      </p>
-    );
-  }
-  if (!items) {
-    return (
-      <div className="flex items-center gap-2 text-(--ui-text-91a3bd) text-[13px]" role="status">
-        <span className="stock-loading-spinner" aria-hidden="true" />
-        Loading prices…
-      </div>
-    );
-  }
-  return null;
-}
 
 const POPULAR_COINS = [
   { symbol: 'BTC', name: 'Bitcoin' },
@@ -282,7 +188,7 @@ function CryptoTable({
           {coins.map((sym) => {
             const coin = quotes[sym];
             return (
-              <tr key={sym}>
+              <tr key={sym} data-search-coin={sym}>
                 <td className={TD}>
                   <strong>{sym}</strong>
                   {coin?.name && <small className="text-(--ui-text-8b9ab1)"> {coin.name}</small>}
@@ -332,11 +238,26 @@ export function MarketPrices({ storageKey }: { storageKey: string }) {
 }
 
 function ProfileMarketPrices({ storageKey }: { storageKey: string }) {
+  const searchTarget = useSearchTarget('investing');
+  useEffect(() => {
+    if (searchTarget?.kind !== 'section') return;
+    const selector =
+      searchTarget.section === 'crypto'
+        ? '[aria-label="Crypto prices"]'
+        : searchTarget.section === 'currencies'
+          ? '[aria-label="Foreign currency prices"]'
+          : null;
+    const coin =
+      searchTarget.id &&
+      [...document.querySelectorAll<HTMLElement>('[data-search-coin]')].find(
+        (row) => row.dataset.searchCoin === searchTarget.id,
+      );
+    if (selector) revealSearchElement(coin || document.querySelector<HTMLElement>(selector));
+  }, [searchTarget]);
   const coinsKey = `${storageKey}:crypto-list`;
   const [coins, setCoins] = useState<string[]>(() => readCoins(coinsKey));
   const currentCoins = useRef(coins);
   const { quotes, errors, setQuotes } = useCoinQuotes(coins);
-  const currencies = usePrices('currencies', isCurrencyQuote);
   const [symbol, setSymbol] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -451,53 +372,7 @@ function ProfileMarketPrices({ storageKey }: { storageKey: string }) {
           <p className={COPY}>Your list is empty. Add a coin above or pick a popular coin.</p>
         )}
       </section>
-      <section className="flex flex-col gap-4 mb-6" aria-label="Foreign currency prices">
-        <div>
-          <div className={LABEL}>CURRENCIES</div>
-          <h3 className={HEADING}>Foreign currency prices</h3>
-          <p className={COPY}>
-            Yahoo Finance rates against the US dollar. FinApp checks for updates about once a
-            minute.
-          </p>
-        </div>
-        <Status items={currencies.items} error={currencies.error} />
-        {currencies.items && (
-          <div className={TABLE_WRAP}>
-            <table className="w-full border-collapse text-left text-xs whitespace-nowrap">
-              <thead>
-                <tr>
-                  <th className={TH}>Currency</th>
-                  <th className={TH}>Per 1 USD</th>
-                  <th className={TH}>Value in USD</th>
-                  <th className={TH}>Change since previous close</th>
-                  <th className={TH}>Fetched</th>
-                </tr>
-              </thead>
-              <tbody>
-                {currencies.items.map((currency) => (
-                  <tr key={currency.code}>
-                    <td className={TD}>
-                      <strong>{currency.code}</strong>
-                      <small className="text-(--ui-text-8b9ab1)"> {currency.name}</small>
-                    </td>
-                    <td className={TD}>
-                      {currency.per_usd >= 100
-                        ? currency.per_usd.toFixed(2)
-                        : currency.per_usd.toFixed(4)}{' '}
-                      {currency.code}
-                    </td>
-                    <td className={TD}>{preciseDollar.format(currency.usd_per_unit)}</td>
-                    <td className={`${TD} ${tone(currency.change_percent)}`}>
-                      {signed(currency.change_percent)}
-                    </td>
-                    <td className={TD}>{quoteTime(currency.as_of)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <CurrencyExchange />
     </>
   );
 }

@@ -8,7 +8,7 @@ const { transformSync } = require('../../landing/node_modules/esbuild');
 function load(file, modules = {}, globals = {}) {
   const context = {
     module: { exports: {} },
-    require: (name) => modules[name] || {},
+    require: (name) => modules[name] || (name.endsWith('/CurrencyContext') ? { useCurrency: () => ({ dollars: (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n), money: (n) => '$' + Math.round(n).toLocaleString('en-US'), currency: 'USD' }), CurrencyCode: () => 'USD' } : {}),
     ...globals,
   };
   vm.runInNewContext(
@@ -23,6 +23,7 @@ function load(file, modules = {}, globals = {}) {
   return context.module.exports;
 }
 const finance = load('common/finance.ts');
+const groups = load('workspace/cash-flow-groups.ts');
 const jsx = (type, props, key) => ({ type, props: props || {}, key });
 const jsxRuntime = { jsx, jsxs: jsx, Fragment: 'fragment' };
 function find(tree, predicate) {
@@ -133,23 +134,31 @@ function workspace() {
       useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
       useMemo: (fn) => fn(),
       useCallback: (fn) => fn,
+      lazy: (loader) => {
+        const LazyComponent = () => null;
+        LazyComponent.loader = loader;
+        return LazyComponent;
+      },
+      Suspense: 'suspense',
     },
     'react/jsx-runtime': jsxRuntime,
     '../common/finance': finance,
+    '../simulation/simulationPreferences': { loadSimulationDefaults: () => ({ model: 'monte_carlo' }) },
     '../common/OverspendingWarning': { OverspendingWarning: Marker },
     '../workspace/graph-workspace': { scopeGraph: (graph) => graph },
+    '../workspace/cash-flow-groups': groups,
     '../workspace/useWorkspacePortfolio': {
       useWorkspacePortfolio: () => ({ portfolioValue: 0, holdings: [], dividendFlows: [] }),
     },
     '../workspace/useScenarioGraph': { useScenarioGraph: () => scenario },
     '../workspace/useGraphEditing': { useGraphEditing: () => ({ selectionIds: [] }) },
   });
-  return (graph, extra = {}) => {
+  return (graph, extra = {}, view = 'graph') => {
     scenario = { graph, live: graph, loaded: true, error: '', storageKey: 'user:1', ...extra };
     const tree = GraphWorkspace({
       userId: 1,
       demo: true,
-      view: 'overview',
+      view,
       search: '',
       onNavigate() {},
     });
@@ -198,4 +207,26 @@ test('workspace uses take-home input without applying tax again and scopes warni
   assert.equal(render(data).props.expenses, 1050); // loan payments alone create the shortfall
   data.nodes[1].amountOrBalance = 1100;
   assert.equal(render(data, { storageKey: 'demo:2' }).key, 'demo:2');
+});
+
+test('what-if income never hid a real-plan shortfall warning', () => {
+  const render = workspace(),
+    data = graph();
+  data.nodes.push({
+    id: 'alternative',
+    name: 'Possible promotion',
+    nodeType: 'INCOME',
+    amountOrBalance: 10000,
+    interestRateApr: 0,
+    scenarioKind: 'what-if',
+  });
+  assert.equal(render(data).props.income, 800);
+  assert.equal(render(data).props.expenses, 950);
+});
+test('overview and cash flow used their inline deficit graphics while the sample coach stayed independent of the main plan', () => {
+  const render = workspace(),
+    data = graph();
+  for (const view of ['overview', 'cashflow', 'ai'])
+    assert.equal(render(data, {}, view), undefined);
+  assert.ok(render(data, {}, 'graph'));
 });

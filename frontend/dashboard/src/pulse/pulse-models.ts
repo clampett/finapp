@@ -1,3 +1,4 @@
+import { planGraph } from '../workspace/cash-flow-groups';
 import { dollars, money, totals, activeGraph } from '../common/finance';
 import type { GraphData, View } from '../common/finance';
 import type { Holding } from '../investing/portfolio';
@@ -91,7 +92,7 @@ export function pulseContext(
 ): PulseContext {
   const positions = pulsePositions(holdings),
     total = positions.reduce((s, p) => s + p.value, 0);
-  const surplus = graph ? totals(graph).surplus : null;
+  const surplus = graph ? totals(planGraph(graph)).surplus : null;
   return {
     cashflow:
       surplus === null
@@ -102,7 +103,12 @@ export function pulseContext(
             ? 'shortfall'
             : 'balanced',
     concentration: !total ? 'unknown' : positions[0].value / total >= 0.5 ? 'high' : 'spread',
-    forecast: !run ? 'none' : run.summary.p10 < 0 ? 'downside_negative' : 'available',
+    forecast:
+      !run || run.summary.kind === 'debt'
+        ? 'none'
+        : run.summary.p10 < 0
+          ? 'downside_negative'
+          : 'available',
   };
 }
 
@@ -112,7 +118,9 @@ export function buildPulseCards(
   holdings: Holding[],
   markets: PulseMarket[],
   run: SavedRun | null,
+  formatters = { dollars, money },
 ): PulseCard[] {
+  const { dollars, money } = formatters;
   const cards: PulseCard[] = [];
   const positions = pulsePositions(holdings),
     total = positions.reduce((s, p) => s + p.value, 0);
@@ -157,6 +165,8 @@ export function buildPulseCards(
       },
     });
   if (graph) {
+    // Kept exploratory alternatives out of the real-plan pulse signal.
+    graph = planGraph(graph);
     const live = activeGraph(graph),
       nodes = live.nodes.filter((n) => !n.disabled),
       ids = new Set(nodes.map((n) => n.id)),
@@ -185,9 +195,9 @@ export function buildPulseCards(
       },
     });
   }
-  if (run) {
+  if (run && run.summary.kind !== 'debt') {
     const s = run.summary,
-      points = run.result[s.kind] ?? [];
+      points = run.result[s.kind === 'monte_carlo' ? 'monte_carlo' : 'markov'] ?? [];
     cards.push({
       id: 'forecast',
       kicker: 'Saved forecast',
@@ -206,9 +216,9 @@ export function buildPulseCards(
   if (!cards.length)
     cards.push({
       id: 'start',
-      kicker: 'Your next signal',
-      title: 'Make it your own',
-      value: 'Start exploring',
+      kicker: 'Workspace',
+      title: 'No scenario data',
+      value: 'Add accounts',
       detail: 'Add a holding or build a scenario to see your signals here.',
       footnote: 'Open Node Graph to begin',
       tone: 'neutral',

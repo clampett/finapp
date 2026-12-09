@@ -2,9 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { FeatureIcon } from '../common/FeatureIcon';
 import { NewsCard } from './NewsCard';
 import { NewsSidebar } from './NewsSidebar';
-import { relativeDate, topics } from './news-model';
+import { relativeDate, topics, newsSources } from './news-model';
+import { NewsCoverage } from './NewsCoverage';
 import { useNews, useReadingList } from './useNews';
 import './news.css';
+import './news-redesign.css';
+import { useSearchTarget, revealSearchElement } from '../search/SearchNavigation';
+import { validArticle } from './news-model';
 
 export default function NewsTab({ storageKey }: { storageKey: string }) {
   const { feed, busy, error, reload } = useNews();
@@ -17,6 +21,19 @@ export default function NewsTab({ storageKey }: { storageKey: string }) {
   const [sort, setSort] = useState('latest');
   const [limit, setLimit] = useState(12);
   const [cooldown, setCooldown] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const searchTarget = useSearchTarget('news');
+  const searchSpotlight = useRef<HTMLElement>(null);
+  const [closedSpotlight, setClosedSpotlight] = useState(0);
+  const spotlight =
+    searchTarget?.kind === 'article' &&
+    validArticle(searchTarget.article) &&
+    closedSpotlight !== searchTarget.request
+      ? searchTarget.article
+      : null;
+  useEffect(() => {
+    if (spotlight) revealSearchElement(searchSpotlight.current);
+  }, [searchTarget?.request, spotlight]);
   const cooldownTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(cooldownTimer.current), []);
   const articles = onlySaved ? saved : (feed?.articles ?? []);
@@ -45,42 +62,102 @@ export default function NewsTab({ storageKey }: { storageKey: string }) {
   };
 
   return (
-    <div className="news-tab">
+    <div className={`news-tab ${paused ? 'news-motion-paused' : ''}`}>
       <header className="news-masthead">
         <div>
           <span className="news-eyebrow">
             <FeatureIcon name="news" />
-            THE FINAPP BRIEFING
+            PUBLISHER FEEDS
           </span>
-          <h1>
-            A little perspective.
-            <br />
-            <em>A clearer picture.</em>
-          </h1>
+          <h1>Financial news</h1>
           <p>
-            Markets move. Stay curious. Read the latest financial headlines from trusted publishers
-            and follow the stories that matter to you.
+            Headlines from financial news and policy sources, with links to the original articles.
           </p>
           <div className="news-live-note">
             <span />
             {feed?.fetched_at
               ? `Feeds checked ${relativeDate(feed.fetched_at).replace('Just published', 'just now')}`
               : 'Public headlines · Direct publisher links'}
-            <span className="news-note-separator">/</span>No generated stories
+          </div>
+          <div className="news-hero-actions">
+            <button
+              type="button"
+              className="news-btn"
+              aria-pressed={paused}
+              onClick={() => setPaused(!paused)}
+            >
+              {paused ? 'Resume motion' : 'Pause motion'}
+            </button>
+            <span>{newsSources.length} sources</span>
           </div>
         </div>
         <div className="news-desk-art" aria-hidden="true">
           <div className="news-art-grid" />
           <FeatureIcon name="news" />
           <span>
-            THE WORLD
+            FINANCIAL
             <br />
-            IN CONTEXT.
+            NEWS
           </span>
           <div className="news-art-orbit" />
         </div>
       </header>
+      <div className="news-stat-row">
+        {[
+          {
+            label: 'Headlines',
+            value: feed?.articles.length ?? '—',
+            hint: 'From publisher feeds',
+          },
+          {
+            label: 'Sources available',
+            value: feed
+              ? `${feed.sources.filter((s) => s.status === 'ready').length}/${newsSources.length}`
+              : '—',
+            hint: 'Availability by source',
+          },
+          { label: 'Reading list', value: saved.length, hint: 'Saved in this browser' },
+        ].map((stat) => (
+          <article key={stat.label}>
+            <span>{stat.label}</span>
+            <strong>{stat.value}</strong>
+            <small>{stat.hint}</small>
+          </article>
+        ))}
+      </div>
+      <NewsCoverage
+        feed={feed}
+        onTopic={(id) => {
+          setTopic(id);
+          setLimit(12);
+        }}
+      />
 
+      {spotlight && (
+        <section
+          ref={searchSpotlight}
+          tabIndex={-1}
+          className="news-search-spotlight"
+          aria-label="Headline opened from workspace search"
+        >
+          <div className="workspace-target-notice">
+            Opened from workspace search{' '}
+            <button
+              type="button"
+              className="news-btn"
+              onClick={() => setClosedSpotlight(searchTarget!.request)}
+            >
+              Close search result
+            </button>
+          </div>
+          <NewsCard
+            article={spotlight}
+            saved={savedIds.has(spotlight.id)}
+            onSave={() => toggle(spotlight)}
+            featured
+          />
+        </section>
+      )}
       <div className="news-toolbar">
         <div className="news-segment" role="group" aria-label="News collection">
           <button
@@ -194,9 +271,9 @@ export default function NewsTab({ storageKey }: { storageKey: string }) {
           <div className="news-results-label">
             <h2>
               {onlySaved
-                ? 'Saved for a quieter moment'
+                ? 'Reading list'
                 : topic === 'all'
-                  ? 'The latest, in perspective'
+                  ? 'Latest headlines'
                   : topics.find(([id]) => id === topic)?.[1]}
             </h2>
             <span aria-live="polite">
@@ -245,16 +322,16 @@ export default function NewsTab({ storageKey }: { storageKey: string }) {
               <FeatureIcon name={onlySaved ? 'bookmark' : 'search'} />
               <h3>
                 {onlySaved && !saved.length
-                  ? 'Your reading list starts here'
+                  ? 'No saved articles'
                   : !feed?.articles.length && !onlySaved
-                    ? 'The news desk is catching up'
+                    ? 'No headlines available'
                     : 'No matching headlines'}
               </h3>
               <p>
                 {onlySaved && !saved.length
                   ? 'Save a headline with the bookmark icon to find it here later.'
                   : !feed?.articles.length && !onlySaved
-                    ? 'Feeds may be temporarily unavailable. Refresh in a moment; no headlines have been invented.'
+                    ? 'Feeds may be temporarily unavailable. Try refreshing in a moment.'
                     : 'Try another topic, publisher, or search term.'}
               </p>
               <button className="news-btn" onClick={reset}>
@@ -274,7 +351,7 @@ export default function NewsTab({ storageKey }: { storageKey: string }) {
         <NewsSidebar feed={feed} />
       </div>
       <footer className="news-footer">
-        Independent sources. Your own perspective.
+        Source links open the original publisher.
         <span>Informational content · Not investment advice</span>
       </footer>
     </div>

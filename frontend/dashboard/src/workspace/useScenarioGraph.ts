@@ -73,8 +73,10 @@ export function useScenarioGraph(userId: number, demo: boolean) {
       } catch {
         setStorageStatus('Browser storage unavailable. Export your scenario to keep changes.');
       }
+      return true;
     } catch (err) {
       setError((err as Error).message);
+      return false;
     }
   };
   // Persisted the current snapshot after undo/redo as well as normal edits;

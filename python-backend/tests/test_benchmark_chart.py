@@ -11,6 +11,7 @@ def source(monkeypatch):
     state = {"calls": 0, "now": datetime(2026, 11, 12, tzinfo=timezone.utc), "fail": False}
     monkeypatch.setattr(chart, "_cache", {})
     monkeypatch.setattr(chart, "_attempts", {})
+    monkeypatch.setattr(chart, "_pending", {})
     monkeypatch.setattr(chart, "_now", lambda: state["now"])
 
     def prices(symbol, require_currency=True):
@@ -96,7 +97,7 @@ def test_stock_ranges_verified_usd_before_loading_chart_history(source, monkeypa
 
     verified = []
     monkeypatch.setattr(
-        stocks, "lookup_stock", lambda symbol: verified.append(symbol) or {"currency": "USD"}
+        stocks, "verified_stock_prices", lambda symbol: verified.append(symbol) or {"currency": "USD"}
     )
     result = chart.stock_chart("googl", "5y")
     assert verified == ["GOOGL"] and result["symbol"] == "GOOGL"
@@ -114,7 +115,7 @@ def test_unknown_or_non_usd_stocks_never_reached_intraday_provider(source, monke
         def reject(symbol):
             raise failure
 
-        monkeypatch.setattr(stocks, "lookup_stock", reject)
+        monkeypatch.setattr(stocks, "verified_stock_prices", reject)
         with pytest.raises(type(failure)):
             chart.stock_chart("AAPL", "1d")
     assert called == []
@@ -124,7 +125,7 @@ def test_invalid_stock_periods_and_symbols_never_triggered_lookup(source, monkey
     from app import stocks
 
     verified = []
-    monkeypatch.setattr(stocks, "lookup_stock", lambda symbol: verified.append(symbol))
+    monkeypatch.setattr(stocks, "verified_stock_prices", lambda symbol: verified.append(symbol))
     with pytest.raises(HTTPException):
         chart.stock_chart("AAPL", "12h")
     with pytest.raises(stocks.InvalidSymbol):
@@ -135,7 +136,7 @@ def test_invalid_stock_periods_and_symbols_never_triggered_lookup(source, monkey
 def test_chart_caches_remained_bounded_when_new_holdings_were_loaded(source, monkeypatch):
     from app import stocks
 
-    monkeypatch.setattr(stocks, "lookup_stock", lambda symbol: {"currency": "USD"})
+    monkeypatch.setattr(stocks, "verified_stock_prices", lambda symbol: {"currency": "USD"})
     for index in range(256):
         chart._cache[(str(index), "1y")] = (source["now"], {})
         chart._attempts[(str(index), "1y")] = source["now"]

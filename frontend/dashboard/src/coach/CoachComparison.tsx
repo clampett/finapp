@@ -1,39 +1,49 @@
-import { money } from '../common/finance';
-import type { CoachComparison } from './coach-engine';
-import { memo, useState } from 'react';
-import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-const secondary =
-  'cursor-pointer rounded-lg border border-border px-3 py-2 text-sm text-text hover:bg-hover-bg disabled:opacity-50';
+import { useCurrency, CurrencyCode } from '../common/CurrencyContext';
+
+import type { CoachComparison, CoachSettings } from './coach-engine';
+import { memo, useMemo, useState } from 'react';
+import { comparisonCsv, comparisonPoints, comparisonSummary } from './comparison-graphics';
+import { downloadCsv } from '../common/csv-export';
 const probability = (value: number) => `${(value * 100).toFixed(1)}%`;
-// Reused the plotted result while chat input changed so typing did not redraw the forecast chart.
-export const Comparison = memo(function Comparison({ result }: { result: CoachComparison }) {
-  const [metric, setMetric] = useState<'p10' | 'p50' | 'p90'>('p50');
-  // Joined actual forecast years instead of interpolating outcomes from the ending balances.
-  const stressYears = new Map(result.stress.path?.map((point) => [point.year, point]));
-  const chart =
-    result.baseline.path?.map((point) => ({
-      year: point.year,
-      baseline: point[metric],
-      stress: stressYears.get(point.year)?.[metric],
-    })) ?? [];
-  // Presented both runs at the same horizon and kept percentages separate from dollar values.
-  const delta = result.stress.median - result.baseline.median;
+
+// Preserved real percentile paths while adding range bands, year exploration and goal-probability graphics.
+export const Comparison = memo(function Comparison({
+  result,
+  settings,
+  description = '',
+}: {
+  result: CoachComparison;
+  settings?: CoachSettings & { volatility?: number };
+  description?: string;
+}) {
+  const { dollars, money } = useCurrency();
+  const [metric, setMetric] = useState<'range' | 'p10' | 'p50' | 'p90'>('range');
+  const [focus, setFocus] = useState<number | null>(null);
+  const chart = useMemo(() => comparisonPoints(result), [result]);
+  const summary = comparisonSummary(result);
+  const selected = chart[Math.min(focus ?? chart.length - 1, chart.length - 1)];
+  const minimum = Math.min(0, ...chart.flatMap((p) => [p.baseline.p10, p.stress.p10]));
+  const maximum = Math.max(1, ...chart.flatMap((p) => [p.baseline.p90, p.stress.p90]));
+  const y = (v: number) => 25 + ((maximum - v) / (maximum - minimum)) * 205;
+  const x = (year: number) => 78 + (year / (result.years || 1)) * 650;
+  const line = (key: 'baseline' | 'stress', value: 'p10' | 'p50' | 'p90') =>
+    chart.map((p, i) => `${i ? 'L' : 'M'}${x(p.year)} ${y(p[key][value])}`).join(' ');
+  const band = (key: 'baseline' | 'stress') =>
+    `${line(key, 'p90')} ${[...chart]
+      .reverse()
+      .map((p) => `L${x(p.year)} ${y(p[key].p10)}`)
+      .join(' ')} Z`;
+  const value = metric === 'range' ? 'p50' : metric;
   const rows = [
-    ['Median ending net worth (P50)', money(result.baseline.median), money(result.stress.median)],
+    [
+      'Median ending net worth (P50)',
+      dollars(result.baseline.median),
+      dollars(result.stress.median),
+    ],
     [
       'Downside ending net worth (P10)',
-      money(result.baseline.downside),
-      money(result.stress.downside),
+      dollars(result.baseline.downside),
+      dollars(result.stress.downside),
     ],
     [
       'Chance of reaching the target',
@@ -42,117 +52,211 @@ export const Comparison = memo(function Comparison({ result }: { result: CoachCo
     ],
   ];
   return (
-    <div className="mt-5 border-t border-border pt-4">
-      <h4 className="m-0 text-base font-semibold text-text">{result.years}-year comparison</h4>
-      <p className="mt-1 text-sm text-muted">
-        {delta === 0
-          ? 'Median ending net worth stayed the same.'
-          : `Median ending net worth was ${money(Math.abs(delta))} ${delta < 0 ? 'lower' : 'higher'} in the stress case.`}
-      </p>
-      {!!chart.length && (
-        <div className="my-5">
-          <div className="mb-3 flex flex-wrap gap-2" aria-label="Chart outcome">
-            {(['p10', 'p50', 'p90'] as const).map((value) => (
+    <div className="ac-comparison ac-reveal" aria-label="Calculated scenario comparison">
+      <div className="ac-result-heading">
+        <div>
+          <p className="ac-eyebrow">RESULTS</p>
+          <h3>{result.years}-year comparison</h3>
+          <p>
+            {result.label} · Fixed simulated results in today’s <CurrencyCode />
+          </p>
+        </div>
+        <button
+          type="button"
+          className="ac-button"
+          onClick={() =>
+            downloadCsv(comparisonCsv(result, settings, description), 'finapp-coach-comparison.csv')
+          }
+        >
+          Export comparison CSV ↓
+        </button>
+      </div>
+      <div className="ac-outcome-cards">
+        {[
+          { label: 'Baseline median', value: result.baseline.median, tone: 'baseline' },
+          { label: 'Stress-case median', value: result.stress.median, tone: 'stress' },
+          {
+            label: 'Change in median',
+            value: summary.medianDelta,
+            tone: summary.medianDelta < 0 ? 'stress' : 'baseline',
+          },
+        ].map((c) => (
+          <div key={c.label} className={`ac-outcome-${c.tone}`}>
+            <span>{c.label}</span>
+            <strong>{dollars(c.value)}</strong>
+          </div>
+        ))}
+      </div>
+      {chart.length > 0 ? (
+        <>
+          <div className="ac-chart-mode" role="group" aria-label="Chart outcome">
+            {(['range', 'p10', 'p50', 'p90'] as const).map((v) => (
               <button
-                key={value}
                 type="button"
-                aria-pressed={metric === value}
-                onClick={() => setMetric(value)}
-                className={`${secondary} ${metric === value ? 'border-active-border bg-active-bg text-active-text' : ''}`}
+                key={v}
+                aria-pressed={metric === v}
+                onClick={() => setMetric(v)}
               >
-                {value === 'p10'
-                  ? 'Downside · P10'
-                  : value === 'p50'
-                    ? 'Middle · P50'
-                    : 'Upper · P90'}
+                {v === 'range'
+                  ? 'Range · P10–P90'
+                  : v === 'p10'
+                    ? 'Downside · P10'
+                    : v === 'p50'
+                      ? 'Middle · P50'
+                      : 'Upper · P90'}
               </button>
             ))}
           </div>
-          <div
-            className="h-64 w-full"
-            role="img"
-            aria-label={`Baseline and stress-case ${metric} ending net worth by forecast year`}
-          >
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chart} margin={{ top: 10, right: 10, left: 0, bottom: 5 }}>
-                <CartesianGrid
-                  stroke="var(--ui-paint-29364a)"
-                  strokeDasharray="3 6"
-                  vertical={true}
-                />
-                <XAxis dataKey="year" tick={{ fill: 'var(--ui-paint-91a3bd)', fontSize: 11 }} />
-                <YAxis
-                  tickFormatter={(value) => money(Number(value))}
-                  width={75}
-                  tick={{ fill: 'var(--ui-paint-91a3bd)', fontSize: 11 }}
-                />
-                <ReferenceLine y={0} stroke="var(--ui-paint-91a3bd)" strokeDasharray="4 4" />
-                <Tooltip
-                  content={({ active, payload, label }) =>
-                    !active || !payload?.length ? null : (
-                      <div className="rounded-xl border border-border bg-surface p-3 text-xs text-text shadow-lg">
-                        <strong>Year {label}</strong>
-                        {payload.map((item) => (
-                          <p className="mb-0 mt-1" key={String(item.dataKey)}>
-                            {item.name} · {money(Number(item.value))}
-                          </p>
-                        ))}
-                      </div>
-                    )
-                  }
-                />
-                <Legend />
-                <Line
-                  dataKey="baseline"
-                  name="Baseline"
-                  stroke="var(--color-primary)"
-                  dot={false}
-                  strokeWidth={2.5}
-                  isAnimationActive={false}
-                />
-                <Line
-                  dataKey="stress"
-                  name="Stress case"
-                  stroke="var(--color-coral)"
-                  dot={false}
-                  strokeWidth={2.5}
-                  isAnimationActive={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+          <div className="ac-chart-scroll" tabIndex={0} aria-label="Scrollable forecast comparison">
+            <svg
+              className="ac-forecast"
+              viewBox="0 0 780 285"
+              role="img"
+              aria-label={`Baseline and stress-case ${metric === 'range' ? 'middle 80 percent ranges and medians' : metric} by actual simulated year. ${chart.map((p) => `Year ${p.year}: baseline ${dollars(p.baseline[value])}, stress ${dollars(p.stress[value])}`).join('; ')}`}
+            >
+              {[maximum, 0, ...(minimum < 0 ? [minimum] : [])].map((n, i) => (
+                <g key={i}>
+                  <line x1="78" x2="740" y1={y(n)} y2={y(n)} className="ac-grid-line" />
+                  <text x="67" y={y(n) + 4} textAnchor="end" className="ac-svg-hint">
+                    {money(n, true)}
+                  </text>
+                </g>
+              ))}
+              {(['baseline', 'stress'] as const).map((key) => (
+                <g key={key}>
+                  {metric === 'range' && (
+                    <path
+                      d={band(key)}
+                      fill={key === 'baseline' ? 'var(--ui-paint-60a5fa)' : 'var(--color-coral)'}
+                      opacity=".13"
+                    />
+                  )}
+                  <path
+                    d={line(key, value)}
+                    fill="none"
+                    stroke={key === 'baseline' ? 'var(--ui-paint-60a5fa)' : 'var(--color-coral)'}
+                    strokeWidth="3"
+                    strokeLinejoin="round"
+                    strokeDasharray={key === 'stress' ? '7 4' : undefined}
+                  />
+                </g>
+              ))}
+              {selected && (
+                <g>
+                  <line
+                    x1={x(selected.year)}
+                    x2={x(selected.year)}
+                    y1="20"
+                    y2="235"
+                    className="ac-grid-line"
+                  />
+                  {(['baseline', 'stress'] as const).map((key) => (
+                    <circle
+                      key={key}
+                      cx={x(selected.year)}
+                      cy={y(selected[key][value])}
+                      r="5"
+                      fill={key === 'baseline' ? 'var(--ui-paint-60a5fa)' : 'var(--color-coral)'}
+                    />
+                  ))}
+                </g>
+              )}
+              {[
+                chart[0].year,
+                chart[Math.floor((chart.length - 1) / 2)].year,
+                chart[chart.length - 1].year,
+              ]
+                .filter((v, i, a) => a.indexOf(v) === i)
+                .map((year) => (
+                  <text key={year} x={x(year)} y="266" textAnchor="middle" className="ac-svg-hint">
+                    Year {year}
+                  </text>
+                ))}
+            </svg>
           </div>
-          <p className="text-xs text-muted">
-            Each point is a percentile across simulated paths at that year. The chart is a
-            distribution summary.
+          <label className="ac-year-explorer">
+            Explore forecast years
+            <input
+              aria-label="Explore forecast years"
+              type="range"
+              min="0"
+              max={chart.length - 1}
+              value={Math.min(focus ?? chart.length - 1, chart.length - 1)}
+              disabled={chart.length < 2}
+              onChange={(e) => setFocus(Number(e.target.value))}
+            />
+          </label>
+          {selected && (
+            <div className="ac-year-readout" aria-live="polite">
+              <span>
+                Year {selected.year}
+                <small>{metric === 'range' ? 'Median · P50' : metric.toUpperCase()}</small>
+              </span>
+              <span>
+                Baseline<strong>{dollars(selected.baseline[value])}</strong>
+              </span>
+              <span>
+                Stress case<strong>{dollars(selected.stress[value])}</strong>
+              </span>
+            </div>
+          )}
+          <p className="ac-note">
+            Blue: baseline. Dashed coral: stress case. Shaded P10–P90 bands contain the middle 80%
+            of simulated outcomes at each year; they are not guaranteed paths. Percentiles at
+            different years do not represent a single simulation path.
+          </p>
+        </>
+      ) : (
+        <p className="ac-note">
+          No complete, shared yearly percentile data is available to plot. Ending metrics remain
+          below.
+        </p>
+      )}
+      <div className="ac-probability-panel">
+        <div>
+          <p className="ac-eyebrow">TARGET PROBABILITY</p>
+          <h4>Chance of reaching the target</h4>
+          <p>
+            {summary.probabilityPoints === 0
+              ? 'No change in the modeled probability.'
+              : `${Math.abs(summary.probabilityPoints).toFixed(1)} percentage points ${summary.probabilityPoints < 0 ? 'lower' : 'higher'} in the stress case.`}
           </p>
         </div>
-      )}
-      <table className="w-full border-collapse text-left text-xs sm:text-sm">
-        <thead className="text-muted">
-          <tr>
-            <th scope="col" className="py-2">
-              Metric
-            </th>
-            <th scope="col" className="py-2 text-right">
-              Baseline
-            </th>
-            <th scope="col" className="py-2 text-right">
-              Stress case
-            </th>
-          </tr>
-        </thead>
-        <tbody className="text-text">
-          {rows.map(([label, baseline, stress]) => (
-            <tr key={label} className="border-t border-border">
-              <th scope="row" className="py-2 pr-2 font-medium">
-                {label}
-              </th>
-              <td className="py-2 pl-1 text-right tabular-nums">{baseline}</td>
-              <td className="py-2 pl-1 text-right tabular-nums">{stress}</td>
+        {(['baseline', 'stress'] as const).map((key) => (
+          <div className="ac-probability-row" key={key}>
+            <span>{key === 'baseline' ? 'Baseline' : 'Stress case'}</span>
+            <div>
+              <span
+                style={{
+                  width: `${result[key].targetChance * 100}%`,
+                  background: key === 'baseline' ? 'var(--ui-paint-60a5fa)' : 'var(--color-coral)',
+                }}
+              />
+            </div>
+            <strong>{probability(result[key].targetChance)}</strong>
+          </div>
+        ))}
+      </div>
+      <div className="ac-chart-scroll">
+        <table className="ac-result-table">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Baseline</th>
+              <th>Stress case</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map(([label, b, s]) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                <td>{b}</td>
+                <td>{s}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 });

@@ -1,8 +1,15 @@
 """Shared monthly budget rules, separated from stochastic investment returns."""
 
 from dataclasses import dataclass
+import math
 
 import numpy as np
+
+
+def monthly_cents(amount: float) -> float:
+    # Matched the browser's positive-amount Math.round rule, including exact half-cent ties.
+    # Python's default round used ties-to-even and could disagree with displayed monthly budgets.
+    return math.floor(amount * 100 + 0.5) / 100
 
 
 def recurring_to_monthly(
@@ -14,20 +21,20 @@ def recurring_to_monthly(
         return 0.0
     freq = (frequency or "monthly").lower()
     if freq == "daily":
-        return round((base * 365) / (12 * count), 2)
+        return monthly_cents((base * 365) / (12 * count))
     elif freq == "weekly":
-        return round((base * 52) / (12 * count), 2)
+        return monthly_cents((base * 52) / (12 * count))
     elif freq == "biweekly":
-        return round((base * 26) / (12 * count), 2)
+        return monthly_cents((base * 26) / (12 * count))
     elif freq == "monthly":
-        return round(base / count, 2)
+        return monthly_cents(base / count)
     elif freq == "quarterly":
-        return round((base * 4) / (12 * count), 2)
+        return monthly_cents((base * 4) / (12 * count))
     elif freq == "semiannual":
-        return round((base * 2) / (12 * count), 2)
+        return monthly_cents((base * 2) / (12 * count))
     elif freq in ("yearly", "annual"):
-        return round(base / (12 * count), 2)
-    return round(base / count, 2)
+        return monthly_cents(base / (12 * count))
+    return monthly_cents(base / count)
 
 
 def node_monthly_amount(node) -> float:

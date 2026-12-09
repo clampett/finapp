@@ -1,31 +1,13 @@
 import { useEffect, useState } from 'react';
-import { API_BASE, dollars } from '../common/finance';
-
-export interface Position {
-  symbol: string;
-  value: number;
-}
-
-interface Share {
-  name: string;
-  percent: number;
-}
-
-interface Warning {
-  level: 'high' | 'medium' | 'info';
-  code: string;
-  message: string;
-}
-
-interface Result {
-  score: number;
-  rating: string;
-  total_value: number;
-  by_type: Share[];
-  by_sector: Share[];
-  warnings: Warning[];
-  unclassified: string[];
-}
+import { API_BASE } from '../common/finance';
+import { useCurrency } from '../common/CurrencyContext';
+import {
+  diversificationQuery,
+  isResult,
+  type Position,
+  type Result,
+  type Share,
+} from './diversification-model';
 
 interface Outcome {
   query: string;
@@ -33,32 +15,13 @@ interface Outcome {
   error?: string;
 }
 
-const isShares = (value: unknown): value is Share[] =>
-  Array.isArray(value) &&
-  value.every((item) => typeof item?.name === 'string' && Number.isFinite(item?.percent));
-
-function isResult(value: unknown): value is Result {
-  if (!value || typeof value !== 'object') return false;
-  const result = value as Partial<Result>;
-  return (
-    Number.isFinite(result.score) &&
-    typeof result.rating === 'string' &&
-    Number.isFinite(result.total_value) &&
-    isShares(result.by_type) &&
-    isShares(result.by_sector) &&
-    Array.isArray(result.warnings) &&
-    result.warnings.every((w) => typeof w?.message === 'string') &&
-    Array.isArray(result.unclassified)
-  );
-}
-
 const LABEL = 'text-[9px] text-(--ui-text-a9b7ce) tracking-[1.7px] font-semibold mb-2';
 const CARD =
   'p-[18px_19px] bg-surface border border-(--ui-border-283145) rounded-[11px] flex flex-col gap-2.5 max-[760px]:p-3.5';
 
 const levelStyle = {
-  high: { label: 'High risk', tone: 'text-coral' },
-  medium: { label: 'Worth a look', tone: 'text-coral' },
+  high: { label: 'High concentration', tone: 'text-coral' },
+  medium: { label: 'Concentration', tone: 'text-coral' },
   info: { label: 'Note', tone: 'text-muted' },
 };
 
@@ -85,12 +48,11 @@ function Bars({ title, items }: { title: string; items: Share[] }) {
 }
 
 export function Diversification({ positions }: { positions: Position[] }) {
-  // Sent each holding's dollar value so Python only has to look up its type and sector.
-  const query = positions
-    .filter((p) => Number.isFinite(p.value) && p.value > 0)
-    .map((p) => `${p.symbol}:${p.value.toFixed(2)}`)
-    .sort()
-    .join(',');
+  const { dollars } = useCurrency();
+  // Preserved USD inputs while formatting results with the shared display currency.
+  const query = diversificationQuery(positions);
+  const omitted = positions.filter((p) => !Number.isFinite(p.value) || p.value <= 0).length;
+  const [attempt, setAttempt] = useState(0);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   useEffect(() => {
@@ -128,11 +90,14 @@ export function Diversification({ positions }: { positions: Position[] }) {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, attempt]);
 
-  const result = query ? outcome?.result : undefined;
+  const result = query && outcome?.query === query ? outcome.result : undefined;
   const error = query && outcome?.query === query ? outcome.error : undefined;
-  const updating = Boolean(query) && !error && outcome?.query !== query;
+  const retryCheck = () => {
+    setOutcome(null);
+    setAttempt((n) => n + 1);
+  };
 
   return (
     <section className="flex flex-col gap-4 mb-6" aria-label="Portfolio diversification">
@@ -142,10 +107,16 @@ export function Diversification({ positions }: { positions: Position[] }) {
           Portfolio diversification check
         </h3>
         <p className="text-xs text-(--ui-text-8998b0) m-0 mt-1.5">
-          Spreading your money across different companies, sectors, and kinds of investments
-          lowers the damage any one of them can do.
+          Review position weights, identified asset types and sector concentration in your tracked
+          holdings.
         </p>
       </div>
+      {omitted > 0 && (
+        <p className="text-xs text-muted" role="status">
+          {omitted} holding(s) without a positive available valuation were excluded. Results cover
+          priced holdings only.
+        </p>
+      )}
       {!query && (
         <p className="text-xs text-(--ui-text-8998b0) m-0">
           Add a stock to your holdings above to see how spread out your portfolio is.
@@ -159,29 +130,33 @@ export function Diversification({ positions }: { positions: Position[] }) {
       )}
       {error && (
         <p className="text-xs text-coral m-0 negative" role="alert">
-          {error}
+          {error}{' '}
+          <button type="button" className="underline cursor-pointer" onClick={retryCheck}>
+            Retry check
+          </button>
         </p>
       )}
       {result && (
         <>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,260px))] gap-3.5">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),260px))] gap-3.5">
             <div className={CARD}>
-              <span className="text-[11px] text-(--ui-text-9cacbf)">Diversification score</span>
+              <span className="text-[11px] text-(--ui-text-9cacbf)">
+                Allocation screening score
+              </span>
               <strong className="text-[clamp(20px,2vw,28px)] tracking-[-0.7px] font-semibold text-text">
-                {result.score} / 100
+                {result.score === null ? 'Unavailable' : `${result.score} / 100`}
               </strong>
               <small
-                className={`text-[11px] ${result.score >= 75 ? 'text-mint' : result.score >= 50 ? 'text-text' : 'text-coral'}`}
+                className={`text-[11px] ${result.score === null ? 'text-muted' : result.score >= 75 ? 'text-mint' : result.score >= 50 ? 'text-text' : 'text-coral'}`}
               >
                 {result.rating}
-                {updating ? ' · updating…' : ''}
               </small>
               <small className="text-[10px] text-(--ui-text-73839a)">
-                Based on {dollars(result.total_value)} in stocks
+                Based on {dollars(result.total_value)} in priced holdings
               </small>
             </div>
           </div>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-3.5">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-3.5">
             <Bars title="By type of investment" items={result.by_type} />
             <Bars title="By sector" items={result.by_sector} />
           </div>
@@ -202,20 +177,30 @@ export function Diversification({ positions }: { positions: Position[] }) {
             </ul>
           ) : (
             <p className="text-xs text-mint m-0 positive">
-              Nothing stands out. Your money is spread out well.
+              No threshold alerts were found in the available classifications.
             </p>
           )}
           {result.unclassified.length > 0 && (
             <p className="text-[11px] text-(--ui-text-73839a) m-0">
               We could not look up the type or sector of {result.unclassified.join(', ')}, so{' '}
-              {result.unclassified.length === 1 ? 'it is' : 'they are'} counted as plain stocks.
+              {result.unclassified.length === 1 ? 'it remains' : 'they remain'} unclassified. The
+              score is withheld until classification is complete. Failed lookups are retried after
+              ten minutes.{' '}
+              <button type="button" className="underline cursor-pointer" onClick={retryCheck}>
+                Check again
+              </button>
             </p>
           )}
         </>
       )}
       <p className="text-[11px] text-(--ui-text-73839a) leading-relaxed m-0">
-        A rough guide based on each holding&apos;s type and sector, not financial advice. Only your
-        stock holdings are included.
+        A rules-based allocation screen, not a risk forecast or a simulation input. Thresholds:
+        individual positions above 25%, identified sectors above 40%, and fewer than five individual
+        holdings without funds. Missing bond or international allocations also affect the score.
+        Fund holdings are not expanded into their underlying securities, so overlap, overseas
+        exposure and correlations are not measured. The score is not a validated financial risk
+        model. Only priced tracked securities are included; graph accounts, watchlists and personal
+        assets are excluded.
       </p>
     </section>
   );

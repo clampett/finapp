@@ -171,6 +171,7 @@ function StockHoldings({
   // Initial unified portfolio load
   useEffect(() => {
     const controller = new AbortController();
+    const activeRequests = requests.current;
     loadUnifiedHoldings(storageKey, userId, demo, controller.signal)
       .then(({ holdings: unified }) => {
         if (controller.signal.aborted) return;
@@ -218,14 +219,21 @@ function StockHoldings({
         if (!controller.signal.aborted) setHoldingsReady(true);
       });
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      // Cancelled pending valuations before leaving a workspace to prevent late ledger writes.
+      activeRequests.forEach((request) => request.abort());
+      activeRequests.clear();
+    };
   }, [storageKey, userId, demo]);
 
   // Synchronize when another tab updates stocks (e.g. Budgeting)
   useEffect(() => {
+    const controller = new AbortController();
     const handlePortfolioUpdated = () => {
-      loadUnifiedHoldings(storageKey, userId, demo)
+      loadUnifiedHoldings(storageKey, userId, demo, controller.signal)
         .then(({ holdings: unified }) => {
+          if (controller.signal.aborted) return;
           setHoldings(unified);
           unified.forEach((h) => reserved.current.add(h.symbol));
           for (const { symbol: sym } of unified) {
@@ -263,7 +271,10 @@ function StockHoldings({
     };
 
     window.addEventListener(PORTFOLIO_UPDATED_EVENT, handlePortfolioUpdated);
-    return () => window.removeEventListener(PORTFOLIO_UPDATED_EVENT, handlePortfolioUpdated);
+    return () => {
+      controller.abort();
+      window.removeEventListener(PORTFOLIO_UPDATED_EVENT, handlePortfolioUpdated);
+    };
   }, [storageKey, userId, demo, quotes]);
 
   useEffect(() => {
@@ -412,7 +423,6 @@ function StockHoldings({
     return sum + price * shares;
   }, 0);
 
-  
   // Gave the diversification check each holding's current dollar value.
   const positions = rows.map(({ symbol: sym, shares, state, lastPrice }) => ({
     symbol: sym,
@@ -665,8 +675,8 @@ function StockHoldings({
         </div>
       )}
       {chartQuote && <StockPriceChart quote={chartQuote} />}
+      <Diversification key={storageKey} positions={positions} />
       <p className="text-[11px] text-(--ui-text-73839a) leading-relaxed m-0 mt-3">
-      <Diversification positions={positions} />
         Daily prices come from Yahoo Finance and refresh about once a day; the 1D chart uses cached
         five-minute bars from the latest available trading session. Past performance does not
         predict future results. Only verified USD-priced securities are stored; your selected

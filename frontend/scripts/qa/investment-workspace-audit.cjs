@@ -147,6 +147,57 @@ module.exports = async ({
   await call('Page.reload');
   await wait(`document.querySelector('.md-market-card')`);
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem('${key}')).length`), 9);
+  // Verified the new allocation panel with duplicate lots, currency settings, retries and empty holdings.
+  await invoke(() => {
+    localStorage.setItem(
+      'finapp-holdings-v1:demo:2',
+      JSON.stringify([
+        { symbol: 'AAPL', shares: 2, lastPrice: 200 },
+        { symbol: 'AAPL', shares: 1, lastPrice: 200 },
+      ]),
+    );
+    localStorage.setItem('finapp-balance-display-v2:demo:2', JSON.stringify({ currency: 'EUR' }));
+  });
+  await call('Page.reload');
+  await wait(
+    `document.querySelector('[aria-label="Portfolio diversification"]')?.textContent.includes('74 / 100')`,
+  );
+  assert(
+    await evaluate(
+      `document.querySelector('[aria-label="Portfolio diversification"]')?.textContent.includes('540.00')`,
+    ),
+  );
+  assert(await evaluate(`!document.querySelector('p [aria-label="Portfolio diversification"]')`));
+  await invoke(() =>
+    document
+      .querySelector('[aria-label="Portfolio diversification"]')
+      .scrollIntoView({ block: 'center' }),
+  );
+  await shot('investment-diversification');
+  await invoke(() =>
+    localStorage.setItem(
+      'finapp-holdings-v1:demo:2',
+      JSON.stringify([{ symbol: 'FAIL', shares: 1, lastPrice: 200 }]),
+    ),
+  );
+  await call('Page.reload');
+  await wait(
+    `document.querySelector('[aria-label="Portfolio diversification"]')?.textContent.includes('Fixture classification unavailable')`,
+  );
+  await click('Retry check');
+  await wait(
+    `document.querySelector('[aria-label="Portfolio diversification"]')?.textContent.includes('Fixture classification unavailable')`,
+  );
+  await invoke(() => localStorage.setItem('finapp-holdings-v1:demo:2', '[]'));
+  await call('Page.reload');
+  await wait(
+    `document.querySelector('[aria-label="Portfolio diversification"]')?.textContent.includes('Add a stock')`,
+  );
+  assert(
+    !(await evaluate(
+      `document.querySelector('[aria-label="Portfolio diversification"]')?.textContent.includes('74 / 100')`,
+    )),
+  );
   for (const width of [320, 390, 768, 1024]) {
     await call('Emulation.setDeviceMetricsOverride', {
       width,

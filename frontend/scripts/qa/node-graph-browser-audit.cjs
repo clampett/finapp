@@ -130,6 +130,19 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.startsWith('/api/')) {
     let body = '';
     for await (const chunk of req) body += chunk;
+    if (process.argv.includes('--investment-workspace') && url.pathname === '/api/v1/market/diversification') {
+      // Returned explicitly synthetic classifications without contacting a market provider.
+      const holdings = (url.searchParams.get('holdings') ?? '').split(',').map((p) => p.split(':'));
+      const total = holdings.reduce((sum, [, value]) => sum + Number(value), 0);
+      const failed = holdings.some(([symbol]) => symbol === 'FAIL');
+      res.writeHead(failed ? 503 : 200, {'Content-Type':'application/json'});
+      res.end(JSON.stringify(failed ? {detail:'Fixture classification unavailable'} : {
+        score:74, rating:'Moderately diversified', total_value:total,
+        by_type:[{name:'Stocks',percent:100}], by_sector:[{name:'Technology',percent:100}],
+        warnings:[{level:'medium',code:'sector',message:'Fixture sector concentration'}], unclassified:[],
+      }));
+      return;
+    }
     if (process.argv.includes('--investment-workspace') && url.pathname === '/api/v1/market/stocks/search') {
       const q = (url.searchParams.get('q') ?? '').toLowerCase();
       res.setHeader('Content-Type','application/json');

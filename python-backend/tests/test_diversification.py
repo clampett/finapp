@@ -38,6 +38,8 @@ def yahoo(monkeypatch):
     monkeypatch.setattr(div, "_now", lambda: state["now"])
     monkeypatch.setattr(div, "_profiles", {})
     monkeypatch.setattr(div, "_retry_at", {})
+    monkeypatch.setattr(div, "_profile_expiry", {})
+    monkeypatch.setattr(div, "_pending", {})
     return state
 
 
@@ -46,7 +48,14 @@ def stock(symbol, value, sector="Technology", kind="Stocks"):
 
 
 def fund(symbol, value, kind="Stocks"):
-    return {"symbol": symbol, "value": value, "type": kind, "sector": None, "known": True}
+    return {
+        "symbol": symbol,
+        "value": value,
+        "type": kind,
+        "sector": None,
+        "known": True,
+        "fund": True,
+    }
 
 
 def codes(result):
@@ -84,6 +93,7 @@ def test_yahoo_descriptions_become_types_and_sectors():
     assert div.classify({"quoteType": "ETF", "category": "Large Blend"}) == {
         "type": "Stocks",
         "sector": None,
+        "fund": True,
     }
     assert div.classify({}) is None
 
@@ -136,8 +146,8 @@ def test_a_sector_over_the_limit_is_flagged_even_when_no_stock_is():
 def test_a_fund_is_not_flagged_for_being_big():
     result = div.analyze([fund("VOO", 1000)])
     assert "single_holding" not in codes(result)
-    assert "few_holdings" in codes(result)
-    assert result["by_sector"] == [{"name": "Diversified funds", "percent": 100.0}]
+    assert "few_holdings" not in codes(result)
+    assert result["by_sector"] == [{"name": "Funds (no sector look-through)", "percent": 100.0}]
 
 
 def test_percentages_and_the_biggest_holding_first():
@@ -171,7 +181,8 @@ def test_yahoo_being_down_still_gives_an_answer(yahoo):
     yahoo["down"] = True
     result = div.check_portfolio("AAPL:100,ZZZZ:100")
     assert result["unclassified"] == ["AAPL", "ZZZZ"]
-    assert result["score"] is not None
+    assert result["score"] is None
+    assert result["by_type"] == [{"name": "Unclassified", "percent": 100.0}]
 
 
 def test_a_failed_lookup_is_retried_after_a_wait(yahoo):
@@ -192,3 +203,105 @@ def test_the_route_reports_bad_input_as_400(yahoo):
         portfolio_router.diversification("")
     assert caught.value.status_code == 400
     assert portfolio_router.diversification("AAPL:100")["holdings"][0]["symbol"] == "AAPL"
+
+
+@pytest.mark.parametrize(
+    "raw", ["AAPL:1e309", "AAPL:1e308,AAPL:1e308", "AAPL:1e15,MSFT:1", "AAPL:1," * 101, "A" * 4097]
+)
+def test_request_limits_rejected_before_provider_work(raw):
+    with pytest.raises(div.InvalidHoldings):
+        div.parse_holdings(raw)
+
+
+def test_sector_and_specialized_funds_are_not_assumed_broad():
+    assert div.classify({"quoteType": "ETF", "category": "Technology"}) == {
+        "type": "Stocks",
+        "sector": "Technology",
+        "fund": True,
+    }
+    assert div.classify({"quoteType": "ETF", "category": "Commodities Focused"})["type"] == "Other"
+    assert div.classify({"quoteType": "ETF"}) is None
+    assert div.classify({"quoteType": "EQUITY", "country": "United States"}) is None
+    assert div.classify({"quoteType": "CURRENCY"}) is None
+    result = div.analyze([dict(fund("XLK", 100), sector="Technology")])
+    assert "sector" in codes(result)
+    assert result["score"] < 75
+    assert result["by_sector"] == [{"name": "Technology", "percent": 100.0}]
+
+
+def test_missing_sector_equity_is_not_reported_as_a_fund():
+    result = div.analyze(
+        [dict(stock("UNKNOWN", 100), known=False, sector=None, type="Unclassified")]
+    )
+    assert result["score"] is None
+    assert result["holdings"][0]["sector"] is None
+    assert result["by_sector"] == [{"name": "Unknown sector", "percent": 100.0}]
+
+
+def test_dominant_single_stock_cannot_receive_well_diversified_rating():
+    result = div.analyze(
+        [stock("AAPL", 900), fund("AGG", 50, "Bonds"), fund("VXUS", 50, "International")]
+    )
+    assert result["score"] < 50
+    assert result["rating"] == "Concentrated"
+
+
+def test_profile_cache_expired_and_refetched(yahoo):
+    div.check_portfolio("AAPL:100")
+    yahoo["now"] += div.PROFILE_TTL + timedelta(seconds=1)
+    div.check_portfolio("AAPL:200")
+    assert yahoo["calls"] == ["AAPL", "AAPL"]
+
+
+def test_saturated_queue_retained_known_profiles_without_scheduling(yahoo, monkeypatch):
+    from concurrent.futures import Future
+
+    monkeypatch.setattr(div, "_pending", {str(i): Future() for i in range(div.MAX_PENDING)})
+    monkeypatch.setattr(div, "PROFILE_WAIT_SECONDS", 0)
+    result = div.check_portfolio("VOO:100,AAPL:100")
+    assert result["unclassified"] == ["AAPL"]
+    assert len(div._pending) == div.MAX_PENDING
+    assert yahoo["calls"] == []
+
+
+def test_concurrent_requests_shared_provider_lookup(yahoo, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    entered, release = Event(), Event()
+
+    def fetch(symbol):
+        yahoo["calls"].append(symbol)
+        entered.set()
+        assert release.wait(3)
+        return yahoo["info"][symbol]
+
+    monkeypatch.setattr(div, "_fetch_info", fetch)
+    monkeypatch.setattr(div, "PROFILE_WAIT_SECONDS", 0.01)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(div.check_portfolio, "AAPL:100")
+        assert entered.wait(3)
+        second = pool.submit(div.check_portfolio, "AAPL:200")
+        first.result()
+        second.result()
+        assert yahoo["calls"] == ["AAPL"]
+        release.set()
+    for future in list(div._pending.values()):
+        future.result(timeout=3)
+
+
+def test_specialized_fund_concentration_was_not_exempt(yahoo):
+    yahoo["info"]["GLD"] = {"quoteType": "ETF", "category": "Commodities Focused"}
+    result = div.check_portfolio("GLD:1000")
+    assert "single_holding" in codes(result)
+    assert result["score"] < 50
+    assert (
+        div.classify({"quoteType": "ETF", "category": "Foreign Technology"})["sector"]
+        == "Technology"
+    )
+
+
+def test_positive_subcent_total_was_not_rounded_to_zero():
+    result = div.analyze([fund("VOO", 0.001)])
+    assert result["total_value"] == 0.001
+    assert result["holdings"][0]["percent"] == 100.0

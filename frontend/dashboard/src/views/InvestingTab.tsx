@@ -666,7 +666,7 @@ function StockHoldings({
       )}
       {chartQuote && <StockPriceChart quote={chartQuote} />}
       <p className="text-[11px] text-(--ui-text-73839a) leading-relaxed m-0 mt-3">
-              <Diversification positions={positions} />
+      <Diversification positions={positions} />
         Daily prices come from Yahoo Finance and refresh about once a day; the 1D chart uses cached
         five-minute bars from the latest available trading session. Past performance does not
         predict future results. Only verified USD-priced securities are stored; your selected

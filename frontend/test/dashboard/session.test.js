@@ -8,7 +8,7 @@ const source = transformSync(
   fs.readFileSync(path.join(__dirname, '../../dashboard/src/common/session.ts'), 'utf8'),
   { loader: 'ts', format: 'cjs' },
 ).code;
-function browser(initial = {}) {
+function browser(initial = {}, cookie = '') {
   const values = new Map(Object.entries(initial));
   const listeners = {};
   const root = { style: { visibility: '' } };
@@ -27,7 +27,7 @@ function browser(initial = {}) {
         listeners[name] = handler;
       },
     },
-    document: { getElementById: () => root },
+    document: { cookie, getElementById: () => root },
     location: { replace: (url) => redirects.push(url) },
     fetch: async (url, options) => {
       calls.push({ url, options });
@@ -38,6 +38,22 @@ function browser(initial = {}) {
   return { session: sandbox.module.exports, values, listeners, root, calls, redirects };
 }
 const signedIn = { finapp_user_id: '4', finapp_session_token: 'tab-secret' };
+
+test('authenticated requests paired the current CSRF cookie with the tab session without accepting malformed values', () => {
+  const value = '43eeed67-c265-4701-b62e-d8d5ff62e173';
+  const active = browser(
+    signedIn,
+    `theme=dark; XSRF-TOKEN=${value}; other=1`,
+  ).session.sessionHeaders();
+  assert.equal(active['X-XSRF-TOKEN'], value);
+  assert.equal(active['X-FinApp-Session'], 'tab-secret');
+  for (const cookie of [
+    'XSRF-TOKEN=%0D%0AInjected%3Aheader',
+    'XSRF-TOKEN=%broken',
+    'XSRF-TOKEN=short',
+  ])
+    assert.equal(browser(signedIn, cookie).session.sessionHeaders()['X-XSRF-TOKEN'], undefined);
+});
 test('leaving for a public page clears tab identity immediately and revokes backend session', async () => {
   const b = browser(signedIn);
   const logout = b.session.endSession();

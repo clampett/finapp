@@ -6,6 +6,9 @@
 **/node_modules
 **/target
 **/venv
+**/.venv
+**/.python-runtime
+**/.cache
 **/__pycache__
 frontend/build
 backups
@@ -16,3 +19,5 @@ tmp
 *.dump
 *.backup
 *.log
+
+docs/final-deliverables

@@ -8,11 +8,21 @@ const { createCoachMarket } = require('./server/coach/coach-market');
 const { createAssetValuationService } = require('./server/coach/coach-asset-valuation');
 const { createInferenceBudget } = require('./server/coach/coach-inference-budget');
 const { createPulseService, validPulseContext } = require('./server/coach/pulse-service');
+const {
+  securityHeaders,
+  trustedHost,
+  sameOriginWrites,
+} = require('./server/security/gateway-security');
 
 const app = express();
 const PORT = process.env.PORT || 8080;
+const HOST = process.env.HOST || '127.0.0.1';
+app.disable('x-powered-by');
 // Render terminates TLS in front of this single public gateway.
 if (process.env.RENDER === 'true') app.set('trust proxy', 1);
+app.use(securityHeaders);
+app.use(trustedHost);
+app.use('/api', sameOriginWrites);
 
 // Accepts only strict local paths for redirects:
 // - must be a string starting with exactly one "/"
@@ -301,7 +311,15 @@ app.use(fileAccessLimiter, (req, res) => {
   res.status(404).sendFile(path.join(landingDir, '404.html'));
 });
 
-app.listen(PORT, (error) => {
+// Returned a bounded error response instead of Express development stack traces.
+app.use((error, _req, res, _next) => {
+  if (res.headersSent) return res.destroy();
+  if (error?.status === 400 || error instanceof URIError)
+    return res.status(400).json({ message: 'The request could not be read.' });
+  return res.status(500).json({ message: 'The request could not be completed. Please try again.' });
+});
+
+const server = app.listen(PORT, HOST, (error) => {
   // Handled Express 5 listen failures before announcing a usable frontend.
   if (error) {
     console.error(
@@ -314,3 +332,8 @@ app.listen(PORT, (error) => {
   }
   console.log(`Server running at http://localhost:${PORT}`);
 });
+// Bounded idle headers and request lifetimes independently of application-level rate limits.
+server.headersTimeout = 15000;
+server.requestTimeout = 30000;
+server.keepAliveTimeout = 5000;
+server.maxHeadersCount = 100;

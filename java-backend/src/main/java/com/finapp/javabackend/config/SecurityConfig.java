@@ -23,25 +23,40 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(
         HttpSecurity http,
         UserSessionRepository sessions,
-        @Value("${finapp.session.invalidate-on-restart:false}") boolean invalidateOnRestart
+        @Value("${finapp.session.invalidate-on-restart:false}") boolean invalidateOnRestart,
+        @Value("${finapp.security.allowed-origins:http://localhost:8080,http://localhost:5173}") String allowedOrigins,
+        @Value("${finapp.session.secure:false}") boolean secureCookies
     ) throws Exception {
         // Captured one startup cutoff at database timestamp precision for local launches.
         LocalDateTime sessionCutoff = invalidateOnRestart
             ? LocalDateTime.now().truncatedTo(ChronoUnit.MICROS)
             : null;
+        var csrfRepository = org.springframework.security.web.csrf.CookieCsrfTokenRepository.withHttpOnlyFalse();
+        csrfRepository.setCookieCustomizer(cookie -> cookie.sameSite("Strict").secure(secureCookies).path("/"));
+        var csrfHandler = new org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler() {
+            @Override public void handle(jakarta.servlet.http.HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response, java.util.function.Supplier<org.springframework.security.web.csrf.CsrfToken> token) {
+                super.handle(request, response, token);
+                token.get();
+            }
+        };
         http
             // Disabled servlet-session persistence so a second JSESSIONID
             // could not restore identity after the FinApp tab key was cleared.
-            .csrf(AbstractHttpConfigurer::disable)
+            // Enabled framework CSRF on authenticated state changes; public JSON-only auth/compute routes retained origin checks.
+            .csrf(csrf -> csrf.csrfTokenRepository(csrfRepository).csrfTokenRequestHandler(csrfHandler).requireCsrfProtectionMatcher(request -> {
+                var identity = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+                return identity != null && identity.getPrincipal() instanceof SessionUser && !java.util.Set.of("GET", "HEAD", "OPTIONS", "TRACE").contains(request.getMethod()) && !request.getRequestURI().startsWith("/api/v1/auth/") && !request.getRequestURI().equals("/api/v1/simulate");
+            }))
             .sessionManagement(session ->
                 session.sessionCreationPolicy(
                     org.springframework.security.config.http.SessionCreationPolicy.STATELESS
                 )
             )
             .requestCache(AbstractHttpConfigurer::disable)
+            .addFilterBefore(new ApiRequestSecurityFilter(allowedOrigins), org.springframework.security.web.csrf.CsrfFilter.class)
             .addFilterBefore(
                 new SessionCookieAuthenticationFilter(sessions, sessionCutoff),
-                UsernamePasswordAuthenticationFilter.class
+                org.springframework.security.web.csrf.CsrfFilter.class
             )
             .exceptionHandling(errors ->
                 errors.authenticationEntryPoint((request, response, error) -> {

@@ -449,7 +449,7 @@ export function useBudgetData({
                   method: existing ? 'PUT' : 'POST',
                   headers: {
                     'Content-Type': 'application/json',
-                    ...headers,
+                    ...sessionHeaders(),
                   },
                   credentials: 'include',
                   body: JSON.stringify(

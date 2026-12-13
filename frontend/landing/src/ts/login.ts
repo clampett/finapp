@@ -145,11 +145,14 @@ registrationForm?.addEventListener('submit', async (event) => {
     document.getElementById('confirm-password')?.focus();
     return;
   }
-  // BCrypt supports at most 72 bytes; a character limit alone is insufficient for Unicode.
-  if (new TextEncoder().encode(value('password')).length > 72) {
+  // Enforced the new-account character minimum and BCrypt byte limit without changing existing sign-in compatibility.
+  if (
+    Array.from(value('password')).length < 12 ||
+    new TextEncoder().encode(value('password')).length > 72
+  ) {
     showError(
       'registration-error',
-      'Use a password of at most 72 bytes. Some characters use more than one byte.',
+      'Use at least 12 characters and at most 72 UTF-8 bytes. Some characters use more than one byte.',
     );
     return;
   }

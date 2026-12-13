@@ -1,0 +1,139 @@
+{
+  "review_date": "2026-12-13",
+  "tool": "npm audit",
+  "findings": [
+    {
+      "project": "gateway",
+      "scope": "production",
+      "advisories": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "dependencies": {
+        "prod": 68,
+        "dev": 37,
+        "optional": 0,
+        "peer": 0,
+        "peerOptional": 0,
+        "total": 104
+      },
+      "lockfile": "frontend/package-lock.json",
+      "lockfile_sha256": "1a71bb2372bfd2eaf187ec712beaa0c187a280f2e0d6fa8e331e2414ec146489"
+    },
+    {
+      "project": "gateway",
+      "scope": "all",
+      "advisories": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "dependencies": {
+        "prod": 68,
+        "dev": 37,
+        "optional": 0,
+        "peer": 0,
+        "peerOptional": 0,
+        "total": 104
+      },
+      "lockfile": "frontend/package-lock.json",
+      "lockfile_sha256": "1a71bb2372bfd2eaf187ec712beaa0c187a280f2e0d6fa8e331e2414ec146489"
+    },
+    {
+      "project": "dashboard",
+      "scope": "production",
+      "advisories": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "dependencies": {
+        "prod": 74,
+        "dev": 120,
+        "optional": 64,
+        "peer": 1,
+        "peerOptional": 0,
+        "total": 194
+      },
+      "lockfile": "frontend/dashboard/package-lock.json",
+      "lockfile_sha256": "b4a6816357ed253be1bbfe0131a54c8bf773ca5be8ac8a4bd13fd450067343e4"
+    },
+    {
+      "project": "dashboard",
+      "scope": "all",
+      "advisories": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "dependencies": {
+        "prod": 74,
+        "dev": 120,
+        "optional": 64,
+        "peer": 1,
+        "peerOptional": 0,
+        "total": 194
+      },
+      "lockfile": "frontend/dashboard/package-lock.json",
+      "lockfile_sha256": "b4a6816357ed253be1bbfe0131a54c8bf773ca5be8ac8a4bd13fd450067343e4"
+    },
+    {
+      "project": "landing",
+      "scope": "production",
+      "advisories": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "dependencies": {
+        "prod": 1,
+        "dev": 202,
+        "optional": 88,
+        "peer": 0,
+        "peerOptional": 0,
+        "total": 202
+      },
+      "lockfile": "frontend/landing/package-lock.json",
+      "lockfile_sha256": "f2c564f273a874f8584367f8bdd18163876600a9829ffe4475dcb9b03a58bbbd"
+    },
+    {
+      "project": "landing",
+      "scope": "all",
+      "advisories": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "dependencies": {
+        "prod": 1,
+        "dev": 202,
+        "optional": 88,
+        "peer": 0,
+        "peerOptional": 0,
+        "total": 202
+      },
+      "lockfile": "frontend/landing/package-lock.json",
+      "lockfile_sha256": "f2c564f273a874f8584367f8bdd18163876600a9829ffe4475dcb9b03a58bbbd"
+    }
+  ],
+  "limitation": "Advisory-database result at review time; not proof of absence of vulnerabilities. No package upgrades were required."
+}

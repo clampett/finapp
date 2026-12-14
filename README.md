@@ -1,10 +1,16 @@
 # FinApp: Investing Strategy Simulator, Budget Tracker, Cash-flow Engine
 
-**Software Engineering Project · Team 1 · Version 2.2.0**
+**Software Engineering Project · Team 1 · Final classroom delivery**
 
-**Last updated: 11/19/2026**
+**Last updated: December 14, 2026**
 
 A visual, interactive personal finance dashboard that maps your finances as an interconnected web using nodes. Trace where your income flows, organize accounts and debts, build financial scenarios, and explore possible future outcomes.
+
+## Final project status
+
+The classroom implementation and local security audit are complete as of **December 14, 2026**. FinApp currently runs **locally** using the instructions below; there is no public production URL. Render deployment is future work, with the intention of sharing a hosted project link on LinkedIn after staging and deployment checks. Existing hosting configuration is preparation, not evidence of a live deployment.
+
+The final application brings together the scenario/node workspace, three simulation models, budgeting and personal assets, cash-flow analysis, investment research and diversification, currency conversion, AI Coach/Pulse, financial news, saved simulation history, settings and app-wide search. The [final security audit](docs/security-audit-final-report.md) records the completed controls, observed test results and remaining public-release conditions.
 
 ---
 
@@ -13,11 +19,11 @@ A visual, interactive personal finance dashboard that maps your finances as an i
 **FinApp** models personal finances as a directed graph network, with dedicated views for understanding and adjusting your scenario:
 
 - **Financial Overview:** View net worth, estimated take-home income, monthly commitments, and available surplus, with interactive breakdowns of the monthly budget, assets, and debts. Track net-worth and income goals.
-- **Interactive Node Graph:** Add, edit, move, connect, remove, and restore income, checking, savings, investment, debt, and expense nodes. Use separate selection, pan, lasso, and connection tools, plus undo/redo, canvas fullscreen, zoom, automatic arrangement, and fit-to-view.
+- **Interactive Node Graph:** Add, edit, move, connect, remove, and restore income, checking, savings, investment, debt, expense, and personal asset nodes. Use separate selection, pan, lasso, and connection tools, plus undo/redo, canvas fullscreen, zoom, automatic arrangement, and fit-to-view.
 - **Cash Flow:** Review how income funds expenses, debt payments, and savings allocations. Choose gross or take-home income and adjust effective taxes and growth assumptions.
 - **Budgeting:** Manage income and expense transactions, recurring rules, and generated due occurrences. Review stock positions and record trades, with linked scenario updates where supported.
 - **Investments & Market Data:** Manage stock holdings shared with Budgeting, inspect estimated dividend income, and review historical returns and volatility. Explore stock charts over 1D, 1M, 1Y, or 5Y with date-tracking tooltips and green/red price changes. View public cryptocurrency and foreign-exchange quotes.
-- **Asset Estimator:** Request an illustrative local AI valuation in Budgeting, review or enter a USD reference value, and copy/export it. Quoted prices are labeled as user-provided references. Offline mode never invents market comparables. Reviewed estimates can become personal asset balances without becoming income or altering cash.
+- **Asset Estimator:** Provide a reviewed USD reference value in Budgeting, use local AI to interpret the item/category, and copy/export the reviewed value. Quoted prices are labeled as user-provided references. Offline mode never invents market comparables. Reviewed estimates can become personal asset balances without becoming income or altering cash.
 - **AI Pulse:** See a space-aware sidebar carousel of owned-stock trends, priced portfolio concentration, scenario cash flow, and the latest saved forecast. Request a short local AI suggestion without sending balances or identity to the model.
 - **AI Coach:** Use a guided scenario review, a comparative Scenario lab, local Ollama chat, a result notebook, and a dated markets/news briefing. The built-in guide remains available when local inference is unavailable.
 - **Financial News:** Browse 24 free public feeds with headline-focused cards, topic graphics, filters, grid/list views and a browser-local reading list. Motion can be paused. Dates and source health remain visible during outages. No paid API or key is required.
@@ -26,7 +32,7 @@ A visual, interactive personal finance dashboard that maps your finances as an i
 - **Monte Carlo Simulation:** Explore 1,000 simulated paths over an adjustable horizon using cached historical market data or explicit return assumptions.
 - **Markov Regime Simulation:** Explore modeled bull/bear persistence and transitions, with the calibration source and transition probabilities shown alongside results.
 - **Debt Payoff Comparison:** Compare avalanche and snowball strategies, payment budgets, interest accrued, and remaining balances.
-- **Scenario Import & Export:** Keep user-scoped browser drafts, exchange validated JSON scenarios, and export simulation results.
+- **Scenario Import & Export:** Import bounded CSV/TSV spreadsheets with column mapping, interpretation review, per-group center choices and plan/what-if classification. Export scenarios and simulation results as Excel-compatible CSV. Older JSON scenario backups remain importable.
 - **Account & Appearance Settings:** Edit a signed-in account’s display name and profile picture, choose light/dark/system appearance, and customize simulation defaults and balance previews. Demo settings allow browser-local name and appearance changes without photo uploads.
 - **Authentication:** Register and verify a local account, sign in with a password, or use Google sign-in when its client and authorized origins are configured.
 - **Responsive Navigation:** Collapse the sidebar, open settings from the account menu, and retain the current dashboard tab on reload. Theme preferences are remembered in the browser across visits.
@@ -57,7 +63,7 @@ Browser requests go through the Express gateway: application and market APIs are
 Install the following tools before starting:
 
 1. **Docker Desktop** with Docker Compose v2.
-2. **Node.js** `20.19+` within version 20, or `22.12+`, and **npm**.
+2. **Node.js 24** and **npm**, matching the final CI and container runtime.
 3. **Java Development Kit 17 or 21**.
 4. **Windows:** PowerShell; PowerShell 7 is recommended.
 5. **macOS:** Terminal with Bash and the `lsof` utility.
@@ -187,9 +193,9 @@ Each teammate runs an independent local stack. No Render account, Neon account, 
 - **Accounts:** Registered users, password hashes, sessions, and signed-in profile fields are stored in PostgreSQL.
 - **Scenario Drafts:** Node graph edits are saved in browser local storage, scoped to the user or demo profile.
 - **Budget and Portfolio Records:** Signed-in transactions, recurring rules, stocks, positions, and trades use backend persistence. Demo records use browser storage instead.
-- **Local Preferences:** Theme, goals, simulation defaults, and balance-display preferences use browser storage. Currency previews use a manual exchange rate; underlying account values and simulations remain in USD.
+- **Local Preferences:** Theme, goals, simulation defaults, and balance-display preferences use browser storage. Display currency uses the last fetched supported exchange rate, with timestamp and availability shown. Investments includes an interactive amount/pair converter. Underlying account values, form inputs and simulations remain in USD.
 - **AI Conversation and Notebook:** Recent chat and saved comparison snapshots are temporary in-memory state, not durable database records.
-- **Sharing Scenarios:** Use JSON export/import to transfer scenarios between browsers or computers.
+- **Sharing Scenarios:** Use scenario CSV export/import to transfer scenarios between browsers or computers; legacy JSON imports remain supported.
 - **Database Changes:** Add new Flyway migrations rather than editing migrations that have already been applied.
 
 The local Spring profile creates `testuser` with a BCrypt password hash and a starting scenario. It preserves existing matching accounts and scenarios rather than replacing a different password.
@@ -267,7 +273,7 @@ Ollama runs beside the Express gateway, not inside each visitor’s browser. The
 
 ### Search across the workspace
 
-Use **Search workspace** in any tab, or press **Ctrl+K / Command+K**. Search pages and tools, nodes and connections, cash-flow groups, budget records, holdings and crypto lists, goals, headlines and saved simulations. Results open the matching record or section, including saved runs beyond History's first page. Search is scoped to the current account/demo profile, supports keyboard navigation, and makes no network requests as you type. The user menu provides workspace shortcuts, saved simulations, asset management and profile settings. See [workspace search](docs/workspace-search.md) for source coverage, behavior and tests.
+Type directly into **Search workspace** in the header of any tab. Results appear beneath the field and open the matching destination. Use the expanded-search button or **Ctrl+K / Command+K** for the optional larger search window and category filters. Search pages and tools, nodes and connections, cash-flow groups, budget records, holdings and crypto lists, goals, headlines and saved simulations. Results open the matching record or section, including saved runs beyond History's first page. Search is scoped to the current account/demo profile, supports keyboard navigation, and matches text locally rather than sending keystrokes to a server or model. Opening search loads scoped records. Saved and previously fetched validated headlines remain searchable during live-feed outages; Financial News retains its availability and retry controls. The user menu provides workspace shortcuts, saved simulations, asset management and profile settings. See [workspace search](docs/workspace-search.md) for source coverage, behavior and tests.
 
 ### Financial news
 
@@ -293,7 +299,7 @@ Flyway migration **V10** creates the saved-run table on backend startup. Existin
 
 ### Asset value estimates
 
-In **Budgeting → Assets**, choose **Add asset** for a manual balance or **Estimate asset value** for a reviewed estimate. Describe the brand/model, age, condition, mileage/specifications, or an optional explicit USD reference price. A local model can produce an illustrative estimate; no live resale listings, property comparables, or appraisals are retrieved. If you quote a price, FinApp labels it as your reference amount instead of asking the model to reinterpret it. If local AI is unavailable or cannot produce a valid value, the panel asks for more information or lets you enter your own reference.
+In **Budgeting → Assets**, choose **Add asset** for a manual balance or **Estimate asset value** for a reviewed estimate. Describe the brand/model, age, condition, mileage/specifications, or an optional explicit USD reference price. A reviewed reference value is required before the current small local model interprets the item and category; generated price suggestions are not used. No live resale listings, property comparables, or appraisals are retrieved. If you quote a price, FinApp labels it as your reference amount instead of asking the model to reinterpret it. If local AI is unavailable or cannot produce a valid value, the panel asks for more information or lets you enter your own reference.
 
 Review the amount and choose **Add asset balance** to include it in the scenario, or use **Copy value** / **Export estimate** to keep a reference. Adding a balance does not record a cash transaction. Record actual sale proceeds separately only after a sale. Only the entered description is sent to Ollama, with bounded responses, timeouts, cancellation, failure backoff, and the same inference budget as AI Coach. No cloud key is required.
 
@@ -390,6 +396,40 @@ python -m pytest tests
 
 ---
 
+## Final security and validation
+
+The audit enabled framework CSRF checks on authenticated private mutations, integrated current cookie/header tokens and corrected rotation behavior. Gateway protections include CSP and browser headers, host/origin validation, bounded requests, sanitized forwarding metadata and private no-store responses. Password recovery, verification expiry/replay, record ownership and logout/session replay were tested. Python verifies the configured internal token and bounds request bytes and concurrent simulation work. Production startup rejects unsafe or missing credentials, origins, secure-cookie and mail configuration.
+
+Database review retained parameterized repository/JDBC queries. Targeted local penetration regressions exercised SQL-style inputs, cross-account access, hostile origins, CSRF, stored HTML/script payloads, oversized requests, header spoofing and old-session reuse. Testing used synthetic accounts and disposable databases; it was not an independent public-deployment assessment or proof of complete injection immunity.
+
+Spring Boot was upgraded to **4.0.10**, using the official Jackson 2 compatibility module to preserve API contracts. Java-to-Python requests explicitly use HTTP/1.1. The deprecated Jackson 2 bridge remains a documented maintenance item. **Fully restart the local stack after dependency upgrades**: a running JVM cannot update its dependency classpath through hot reload. If every feed fails together, check `/api/v1/health` through the gateway and inspect the startup terminal; the Python provider service may still be healthy independently.
+
+| Final local validation | Recorded result |
+| --- | --- |
+| Frontend suite after search/demo follow-ups | 518 passed; zero failures or skips |
+| Java audit suite | 159 passed; zero failures, errors or skips, including all six PostgreSQL migration checks |
+| Python audit suite | 360 passed; one dependency deprecation warning |
+| Deployment policy tests | 17 passed |
+| Real gateway/Java/Python/PostgreSQL and Brave audit | 15 full-stack checks passed |
+| Subsequent Brave search and refresh checks | Passed direct/expanded search, navigation, scope, responsive behavior and budgeting refresh |
+| Production builds and lint | Passed; existing lint warnings retained without suppression |
+| Six npm scans, December 14 | Zero known advisories across production and complete dependency trees |
+| OSV backend inventory, December 14 | 188 resolved Java runtime/installed Python entries; zero known advisory matches |
+
+The original Word audit records the earlier **516-test** frontend snapshot; the later **518-test** suite includes search/demo regressions. These are local results, not a claim that GitHub's latest checks or a hosted deployment were independently verified. Advisory scans exclude unknown flaws, container OS packages and Maven build/test tooling. See the [Markdown report](docs/security-audit-final-report.md), [backend evidence](docs/security-backend-audit-results.json) and [dependency inventory](docs/security-backend-dependency-audit.json) for exact scope.
+
+### Final budgeting and interface refinements
+
+All three demo archetypes include labeled sample take-home receipts. Untouched old samples are migrated without replacing edited or deliberately empty ledgers. Presentation activity spans multiple recorded dates; future examples are upcoming schedules after **December 17, 2026**, rather than completed cash movement. Sample edits/deletions do not reverse opening balances. Upcoming payments has a working refresh control and loading feedback; refreshing does not generate money early.
+
+Overview, budgeting, cash flow, news, history and investments retain meaningful interactive graphics, motion controls and responsive layouts. The investments workspace includes stock/fund and crypto discovery, watchlist chart carousels, trading-history charts with grid backgrounds, shared holdings, diversification analysis and fetched-rate currency conversion. Availability, timestamps and stale data are disclosed; unavailable prices are not fabricated. Simulation defaults and display settings are applied across their supported views. Direct header search works across tabs; expanded search is optional. Duplicate purple click outlines were removed while keeping keyboard focus visible.
+
+### Before public deployment
+
+Run the exact hosted stack through staging, verify TLS/proxy and Secure-cookie behavior, keep internal services private, configure and verify SMTP/OAuth, rehearse backups and restoration, and establish monitoring, secret rotation and retention/deletion policies. Add shared abuse controls for multiple instances, scan container/build dependencies and obtain an independent security assessment. Render and a LinkedIn project URL remain future plans.
+
+---
+
 ## Current Limits
 
 - Scenario graph edits remain browser-local and do not currently synchronize to PostgreSQL or another computer.
@@ -399,11 +439,16 @@ python -m pytest tests
 - Stock holdings and graph investment nodes are distinct inputs. Editing shares in Investments does not automatically change the graph balances used by AI scenario comparisons.
 - Currency previews do not perform automatic portfolio conversion or change the simulator’s USD accounting.
 - Local AI quality and latency depend on the installed model and available hardware. Cached market context can be stale or unavailable; the model is not continuously retrained on news.
-- Password recovery remains unfinished.
+- Password recovery is implemented and tested locally; production SMTP delivery and Google OAuth configuration still require verification against the eventual host.
+- Rate and inference limits are process-local. Multi-instance deployment requires shared abuse controls and deployment-specific monitoring, recovery and capacity checks.
 
 ---
 
 ## Project Documentation
+
+- [Final Security Audit (Markdown)](docs/security-audit-final-report.md): Complete audit report, security controls, test evidence and release conditions.
+- [Final Security Audit (Word)](docs/security-audit-final-report.docx): Original reviewed nine-page report.
+- [Final Audit Results](docs/security-audit-final-results.json), [Full-stack Results](docs/security-full-stack-results.json), [Backend Results](docs/security-backend-audit-results.json): Durable local validation records.
 
 - [Overview and AI Coach](docs/overview-and-coach.md): Balance-sheet graphics, outcome ranges, comparison exports, motion controls, and validation.
 

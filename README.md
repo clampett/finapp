@@ -1,6 +1,6 @@
 # FinApp: Investing Strategy Simulator, Budget Tracker, Cash-flow Engine
 
-**Software Engineering Project · Team 1 · Final classroom delivery**
+**Software Engineering Project · Team 1 · Final delivery**
 
 **Last updated: December 14, 2026**
 

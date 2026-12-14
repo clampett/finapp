@@ -8,7 +8,7 @@ A visual, interactive personal finance dashboard that maps your finances as an i
 
 ## Final project status
 
-The classroom implementation and local security audit are complete as of **December 14, 2026**. FinApp currently runs **locally** using the instructions below; there is no public production URL. Render deployment is future work, with the intention of sharing a hosted project link on LinkedIn after staging and deployment checks. Existing hosting configuration is preparation, not evidence of a live deployment.
+The implementation and local security audit are complete as of **December 14, 2026**. FinApp currently runs **locally** using the instructions below; there is no public production URL. Render deployment is future work, with the intention of sharing a hosted project link on LinkedIn after staging and deployment checks. Existing hosting configuration is preparation, not evidence of a live deployment.
 
 The final application brings together the scenario/node workspace, three simulation models, budgeting and personal assets, cash-flow analysis, investment research and diversification, currency conversion, AI Coach/Pulse, financial news, saved simulation history, settings and app-wide search. The [final security audit](docs/security-audit-final-report.md) records the completed controls, observed test results and remaining public-release conditions.
 

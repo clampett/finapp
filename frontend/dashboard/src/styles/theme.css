@@ -95,7 +95,7 @@
   background: #b5c0d0;
 }
 :root[data-theme='light'] :is(button, a, input, select, [tabindex]):focus-visible {
-  outline-color: #6544ad;
+  outline-color: #2563eb;
 }
 @media (prefers-reduced-motion: reduce) {
   .workspace-theme-switch {

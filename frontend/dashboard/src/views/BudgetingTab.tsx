@@ -301,6 +301,14 @@ export function BudgetingTab(props: BudgetingTabProps) {
       <fieldset disabled={actions.saving} className="min-w-0 w-full m-0 border-0 p-0">
         {/* KPI Cards & Scenario Alignment */}
         <BudgetSummaryCards
+          refreshing={refreshing}
+          onRefresh={async () => {
+            if (await loadData(true, true))
+              setStatusMessage({
+                type: 'success',
+                text: 'Budget records and upcoming schedules refreshed.',
+              });
+          }}
           currentNetWorth={currentNetWorth}
           currentTotals={currentTotals}
           totalPortfolioValue={totalPortfolioValue}

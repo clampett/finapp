@@ -330,7 +330,8 @@ const server = app.listen(PORT, HOST, (error) => {
     process.exitCode = 1;
     return;
   }
-  console.log(`Server running at http://localhost:${PORT}`);
+  // Reported the bound port so ephemeral test listeners never required a reservation race.
+  console.log(`Server running at http://localhost:${server.address().port}`);
 });
 // Bounded idle headers and request lifetimes independently of application-level rate limits.
 server.headersTimeout = 15000;

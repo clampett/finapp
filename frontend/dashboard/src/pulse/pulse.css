@@ -127,7 +127,7 @@
   height: 13px;
 }
 .pulse-card button:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-blue);
   outline-offset: -2px;
 }
 .pulse-tools button:hover,

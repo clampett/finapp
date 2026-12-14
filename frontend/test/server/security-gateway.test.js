@@ -47,9 +47,8 @@ test('gateway penetration regressions blocked foreign origins, host rebinding, o
     });
   });
   const upstreamPort = await listen(upstream);
-  const reservation = http.createServer();
-  const port = await listen(reservation);
-  await close(reservation);
+  // Bound the child gateway atomically rather than releasing a reserved port before startup.
+  let port;
   // Isolated the gateway's static allowlist from concurrent build tests and clean CI checkouts.
   const tempRoot = fs.realpathSync(os.tmpdir());
   const fixture = fs.mkdtempSync(path.join(tempRoot, 'finapp-gateway-security-'));
@@ -61,7 +60,7 @@ test('gateway penetration regressions blocked foreign origins, host rebinding, o
   const child = spawn(process.execPath, [path.join(fixture, 'express.js')], {
     env: {
       ...process.env,
-      PORT: String(port),
+      PORT: '0',
       HOST: '127.0.0.1',
       NODE_ENV: 'test',
       NODE_PATH: [path.join(frontend, 'node_modules'), process.env.NODE_PATH]
@@ -73,17 +72,25 @@ test('gateway penetration regressions blocked foreign origins, host rebinding, o
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+  let diagnostics = '',
+    startup = '';
+  child.stderr.on('data', (chunk) => {
+    diagnostics = (diagnostics + chunk).slice(-4000);
+  });
   try {
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(Error('Gateway did not start')), 5000);
       child.stdout.on('data', (s) => {
-        if (String(s).includes('Server running')) {
+        startup += s;
+        const address = startup.match(/Server running at http:\/\/localhost:(\d+)/);
+        if (address) {
+          port = Number(address[1]);
           clearTimeout(timer);
           resolve();
         }
       });
       child.once('error', reject);
-      child.once('exit', (code) => reject(Error('Gateway exited ' + code)));
+      child.once('exit', (code) => reject(Error('Gateway exited ' + code + '; ' + diagnostics)));
     });
     const base = `http://127.0.0.1:${port}`;
     const health = await fetch(base + '/api/v1/gateway/health');

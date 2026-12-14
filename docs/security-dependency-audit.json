@@ -1,5 +1,5 @@
 {
-  "review_date": "2026-12-13",
+  "review_date": "2026-12-14",
   "tool": "npm audit",
   "findings": [
     {
@@ -134,6 +134,5 @@
       "lockfile": "frontend/landing/package-lock.json",
       "lockfile_sha256": "f2c564f273a874f8584367f8bdd18163876600a9829ffe4475dcb9b03a58bbbd"
     }
-  ],
-  "limitation": "Advisory-database result at review time; not proof of absence of vulnerabilities. No package upgrades were required."
+  ]
 }

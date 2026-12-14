@@ -1,0 +1,89 @@
+{
+  "audit_id": "64baef1a-d98d-495f-bea7-ccc306dbaf05",
+  "date": "2026-12-14T19:46:01.973Z",
+  "scope": "Disposable PostgreSQL15 tmpfs and real isolated Express/Java/FastAPI; synthetic fixed stock prices; no external mail/market providers",
+  "jar_sha256": "7fdfac5c1534a5324fe08f083206a41bc435b0f60f7cdcfacd0348c0d6c3d3d8",
+  "results": [
+    {
+      "id": "MIGRATIONS-FRESH-REPEAT",
+      "status": "passed",
+      "detail": "PostgreSQL15 applied V1\u2013V14 and repeated startup without changing initial users,nodes,edges counts 3,19,16."
+    },
+    {
+      "id": "SYS-01",
+      "status": "passed",
+      "detail": "Actual loopback Express gateway, Java health and token-protected FastAPI responded. No external provider warmup ran."
+    },
+    {
+      "id": "SYS-04",
+      "status": "passed",
+      "detail": "Actual registration, unverified login denial, resend invalidated earlier code, account-scoped verification and consumed-code replay denial succeeded. Codes omitted."
+    },
+    {
+      "id": "SEC-01",
+      "status": "passed",
+      "detail": "Three hostile SQL username payloads created no session, and both synthetic accounts remained intact."
+    },
+    {
+      "id": "SYS-08",
+      "status": "passed",
+      "detail": "Persisted +$200 and -$75 netted $125; edited expense to $100, reloaded exactly two rows and netted $100."
+    },
+    {
+      "id": "SYS-09",
+      "status": "passed",
+      "detail": "A $25 monthly occurrence due/ending today generated once, then zero on repeat; prior ledger rows remained."
+    },
+    {
+      "id": "SEC-02",
+      "status": "passed",
+      "detail": "PostgreSQL stored apostrophe/SQL-operator labels literally; transaction table and existing rows survived."
+    },
+    {
+      "id": "SEC-03",
+      "status": "passed",
+      "detail": "QA-B could not read or edit QA-A transaction or read QA-A graph; QA-A ledger remained byte-equivalent."
+    },
+    {
+      "id": "SEC-04-07",
+      "status": "passed",
+      "detail": "Cookie-only reads and missing-tab writes were denied; valid cookie+tab+CSRF worked. Missing-CSRF and foreign-Origin writes were denied without changing the ledger."
+    },
+    {
+      "id": "SYS-10",
+      "status": "passed",
+      "detail": "Two fixed-$100 lots (4 and6) remained distinct; selling2fromsecond produced4+4shares and$800 persisted valuation."
+    },
+    {
+      "id": "SIMULATION-CONTROLS",
+      "status": "passed",
+      "detail": "Actual gateway\u2192Java\u2192FastAPI deterministic Monte Carlo and Markov both returned P10/P50/P90=$1000; years0 rejected422, valid follow-up succeeded."
+    },
+    {
+      "id": "DEMO-ARCHETYPE-INCOME",
+      "status": "passed",
+      "detail": "All three actual seeded demos showed their own sample take-home receipts, retained encrypted reloads, saved a $1234 edit and respected deletion after reload without changing opening graph balances."
+    },
+    {
+      "id": "BROWSER-PRIVATE-XSS-LOGOUT",
+      "status": "passed",
+      "detail": "Actual Express+Java+PostgreSQL ledger displayed stored HTML as literal text without execution/network; public logout prevented reopening private dashboard/history."
+    },
+    {
+      "id": "LOGOUT-REPLAY",
+      "status": "passed",
+      "detail": "The old cookie+tab-token pair could not access transactions after browser logout."
+    },
+    {
+      "id": "MIGRATIONS-V6-UPGRADE",
+      "status": "passed",
+      "detail": "Actual V6 seeded database upgraded throughV14; users,nodes,edges counts3,19,16 preserved and3 defaultscenarios created."
+    }
+  ],
+  "limitations": [
+    "Local HTTP used; production TLS/Secure cookie behavior requires hosted staging.",
+    "SMTP delivery/OAuth providers not contacted; verification codes read only from disposable database and never included in evidence.",
+    "Python startup lifespan warmup disabled; optional browser market/coach requests intercepted as offline to avoid external downloads.",
+    "No claim of complete penetration coverage or injection immunity."
+  ]
+}

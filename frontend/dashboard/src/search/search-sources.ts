@@ -2,7 +2,7 @@ import { API_BASE, parseGraph } from '../common/finance';
 import type { GraphData } from '../common/finance';
 import { sessionHeaders } from '../common/session';
 import { decryptFromDemoStorage } from '../budgeting/budget-crypto';
-import { initialDemoTransactions } from '../budgeting/demo-budget';
+import { resolveDemoTransactions } from '../budgeting/demo-budget';
 import { syncGraphNodesToRecurring } from '../budgeting/budgeting-bridge';
 import type { Transaction, RecurringTransaction, Stock } from '../budgeting/types';
 import {
@@ -116,11 +116,11 @@ export async function loadSearchSources(
           recurring: RecurringTransaction[];
         }>(key, raw);
         if (raw && !budget) throw Error('Unreadable budget');
-        transactions = raw
-          ? Array.isArray(budget?.transactions)
-            ? budget.transactions
-            : []
-          : initialDemoTransactions();
+        transactions = resolveDemoTransactions(
+          raw ? (Array.isArray(budget?.transactions) ? budget.transactions : []) : null,
+          await graphPromise,
+          !localStorage.getItem(`${key}:sample-ledger-v2`),
+        );
         recurring = syncGraphNodesToRecurring(
           await graphPromise,
           Array.isArray(budget?.recurring) ? budget.recurring : [],
@@ -169,14 +169,26 @@ export async function loadSearchSources(
         /* Ignored unreadable reading-list metadata. */
       }
       const bookmarks = Array.isArray(saved) ? saved.filter(validArticle) : [];
+      let cached: unknown = [];
+      try {
+        cached = JSON.parse(localStorage.getItem('finapp-public-news-search-v1') ?? '[]');
+      } catch {
+        /* Retained saved headlines. */
+      }
+      const available = [
+        ...bookmarks,
+        ...(Array.isArray(cached) ? cached.slice(0, 240).filter(validArticle) : []),
+      ];
+      if (!signal.aborted) publish('News', articleEntries(available));
       // Retained saved headlines when public feeds were unavailable without hiding the partial-source notice.
       try {
         const body = await request('market/news');
         if (!Array.isArray(body.articles)) throw Error('Invalid headlines');
-        return articleEntries([...bookmarks, ...body.articles.filter(validArticle)]);
-      } catch (error) {
-        if (!signal.aborted && bookmarks.length) publish('News', articleEntries(bookmarks));
-        throw error;
+        return articleEntries([...available, ...body.articles.filter(validArticle)]);
+      } catch {
+        // Searched saved and previously fetched headlines when the optional live feed was offline.
+        // Kept feed availability and retry controls in Financial News, rather than blocking workspace search.
+        return articleEntries(available);
       }
     }),
     run('Saved runs', async () => {

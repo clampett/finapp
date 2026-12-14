@@ -23,6 +23,12 @@ export function useNews() {
           throw new Error('News could not be loaded.');
         if (controller.signal.aborted) return;
         const articles = body.articles.slice(0, 240).filter(validArticle);
+        // Shared validated public headlines with workspace search for offline lookup.
+        try {
+          localStorage.setItem('finapp-public-news-search-v1', JSON.stringify(articles));
+        } catch {
+          /* Retained in-memory news when storage was full. */
+        }
         setFeed({
           ...body,
           articles,

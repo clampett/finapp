@@ -1,4 +1,8 @@
-import { initialDemoTransactions } from './demo-budget';
+import {
+  resolveDemoTransactions,
+  presentationDemoLedger,
+  presentationDemoSchedules,
+} from './demo-budget';
 import { useState, useEffect, useCallback, useRef, useMemo, useLayoutEffect } from 'react';
 import type { GraphData } from '../common/finance';
 import { API_BASE, totals } from '../common/finance';
@@ -341,15 +345,27 @@ export function useBudgetData({
             }
           }
 
-          // Reused the same initial demo records as workspace search without generating extra transactions.
-          if (!localStorage.getItem(budgetStorageKey)) demoTxns = initialDemoTransactions();
+          // Migrated the untouched sample once; retained user deletions and modified ledgers.
+          const sampleVersionKey = `${budgetStorageKey}:sample-ledger-v2`;
+          const resolved = resolveDemoTransactions(
+            localStorage.getItem(budgetStorageKey) ? demoTxns : null,
+            rawGraphRef.current ?? graphRef.current,
+            !localStorage.getItem(sampleVersionKey),
+          );
+          const presentationKey = `${budgetStorageKey}:presentation-dec17-v1`;
+          const preparePresentation = !localStorage.getItem(presentationKey);
+          const sampleChanged = resolved !== demoTxns || preparePresentation;
+          demoTxns = preparePresentation ? presentationDemoLedger(resolved) : resolved;
 
           if (controller.signal.aborted) return false;
-          const { updatedRecurring: syncedDemoRecur, hasChanges } = syncGraphNodesToRecurring(
+          const { updatedRecurring: baseDemoRecur, hasChanges } = syncGraphNodesToRecurring(
             rawGraphRef.current ?? graphRef.current,
             demoRecur,
           );
-          if (hasChanges || !localStorage.getItem(budgetStorageKey))
+          const syncedDemoRecur = preparePresentation
+            ? presentationDemoSchedules(baseDemoRecur, rawGraphRef.current ?? graphRef.current)
+            : baseDemoRecur;
+          if (hasChanges || sampleChanged || !localStorage.getItem(budgetStorageKey))
             try {
               const encrypted = await encryptForDemoStorage(budgetStorageKey, {
                 transactions: demoTxns,
@@ -367,6 +383,9 @@ export function useBudgetData({
             }
 
           if (controller.signal.aborted) return false;
+          // Stored only a non-sensitive marker after the encrypted budget was retained.
+          localStorage.setItem(sampleVersionKey, '2');
+          localStorage.setItem(presentationKey, '1');
           setDemoRecovery(null);
           setTransactions(demoTxns);
           setRecurringList(syncedDemoRecur);

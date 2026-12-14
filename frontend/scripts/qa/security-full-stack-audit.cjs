@@ -240,6 +240,7 @@ async function browserLedger(base, client, payload) {
   const pending = new Map();
   const errors = [];
   let dialogs = 0;
+  let acceptAuditConfirmation = false;
   const call = (method, params = {}) =>
     new Promise((resolve, reject) => {
       const id = ++seq;
@@ -266,7 +267,7 @@ async function browserLedger(base, client, payload) {
     } else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.text);
     else if (m.method === 'Page.javascriptDialogOpening') {
       dialogs++;
-      void call('Page.handleJavaScriptDialog', { accept: false });
+      void call('Page.handleJavaScriptDialog', { accept: acceptAuditConfirmation });
     }
   });
   const { evaluate, invoke, test } = browserRuntime(call);
@@ -314,7 +315,7 @@ async function browserLedger(base, client, payload) {
   );
   await call('Page.navigate', { url: base + '/dashboard/?view=budgeting' });
   await wait(
-    `document.body.innerText.includes('Budgeting') && document.body.innerText.includes('QA income')`,
+    `document.body?.innerText.includes('Budgeting') && document.body?.innerText.includes('QA income')`,
   );
   const state = await invoke(
     (payload) => ({
@@ -348,6 +349,82 @@ async function browserLedger(base, client, payload) {
   await sleep(300);
   assert(!(await evaluate(`document.body.innerText.includes('QA income')`)));
   assert.equal(errors.length, 0, errors.join(';'));
+  // Exercised every real seeded demo, its encrypted reload, and edits/deletions of illustrative history.
+  for (const [profileId, expected] of [
+    [1, '$3,666.66'],
+    [2, '$9,000.00'],
+    [3, '$6,533.34'],
+  ]) {
+    const demoUrl = `${base}/dashboard/?demo=true&profile=${profileId}&view=budgeting`;
+    await call('Page.navigate', { url: demoUrl });
+    await wait(`document.querySelector('.bd-kpi strong')?.textContent === '${expected}'`);
+    await wait(`document.querySelector('tbody')?.textContent.includes('Sample income')`);
+    const storageKey = `finapp-budget-v1:demo:${profileId}`;
+    assert(await invoke((key) => localStorage.getItem(key)?.startsWith('enc:v1:'), storageKey));
+    await call('Page.reload');
+    await wait(`document.querySelector('.bd-kpi strong')?.textContent === '${expected}'`);
+    const beforeGraph = await invoke(
+      (id) => localStorage.getItem(`finapp-scenario-v2:demo:${id}`),
+      profileId,
+    );
+    const screenshot = await call('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(
+      path.join(out, `demo-${profileId}-income.png`),
+      Buffer.from(screenshot.data, 'base64'),
+    );
+    await invoke(() => {
+      const row = [...document.querySelectorAll('tbody tr')].find((r) =>
+        r.textContent.includes('Sample income'),
+      );
+      [...row.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Edit').click();
+    });
+    await wait(
+      `document.querySelector('section[aria-labelledby="transactions-section-heading"] form')?.textContent.includes('Save Changes')`,
+    );
+    await invoke(() => {
+      const input = [
+        ...document.querySelectorAll(
+          'section[aria-labelledby="transactions-section-heading"] form label',
+        ),
+      ]
+        .find((label) => label.textContent.trim().startsWith('Amount'))
+        .querySelector('input');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '1234');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await invoke(() =>
+      document
+        .querySelector('section[aria-labelledby="transactions-section-heading"] form')
+        .requestSubmit(),
+    );
+    await wait(`document.querySelector('.bd-kpi strong')?.textContent === '$1,234.00'`);
+    assert.equal(
+      await invoke((id) => localStorage.getItem(`finapp-scenario-v2:demo:${id}`), profileId),
+      beforeGraph,
+      'Editing illustrative income changed opening balances',
+    );
+    acceptAuditConfirmation = true;
+    await invoke(() => {
+      const row = [...document.querySelectorAll('tbody tr')].find((r) =>
+        r.textContent.includes('Sample income'),
+      );
+      [...row.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Delete').click();
+    });
+    await wait(`document.querySelector('.bd-kpi strong')?.textContent === '$0.00'`);
+    acceptAuditConfirmation = false;
+    await call('Page.reload');
+    await wait(`document.querySelector('.bd-kpi strong')?.textContent === '$0.00'`);
+    assert.equal(
+      await invoke((id) => localStorage.getItem(`finapp-scenario-v2:demo:${id}`), profileId),
+      beforeGraph,
+      'Deleting illustrative income changed opening balances',
+    );
+  }
+  assert.equal(errors.length, 0, errors.join(';'));
+  record(
+    'DEMO-ARCHETYPE-INCOME',
+    'All three actual seeded demos showed their own sample take-home receipts, retained encrypted reloads, saved a $1234 edit and respected deletion after reload without changing opening graph balances.',
+  );
   await call('Browser.close').catch(() => {});
   ws.close();
   await stop(child);

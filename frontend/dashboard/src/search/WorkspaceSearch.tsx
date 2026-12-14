@@ -42,6 +42,7 @@ export const WorkspaceSearch = forwardRef<
     [busy, setBusy] = useState(false),
     [failures, setFailures] = useState<string[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [inlineOpen, setInlineOpen] = useState(false);
   const entries = useMemo(
     () => [
       ...searchPages(demo),
@@ -129,6 +130,7 @@ export const WorkspaceSearch = forwardRef<
     controller.current?.abort();
     dialog.current?.close();
     setIsOpen(false);
+    setInlineOpen(false);
     (returnFocus.current?.isConnected ? returnFocus.current : trigger.current)?.focus({
       preventScroll: true,
     });
@@ -166,19 +168,106 @@ export const WorkspaceSearch = forwardRef<
   }
   return (
     <>
-      <button
-        ref={trigger}
-        type="button"
-        className="workspace-search-trigger"
-        aria-label="Search workspace"
-        aria-haspopup="dialog"
-        aria-expanded={isOpen}
-        onClick={() => open(true)}
+      <div
+        className="workspace-inline-search"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node)) setInlineOpen(false);
+        }}
       >
-        <span aria-hidden="true">⌕</span>
-        <span>Search workspace…</span>
-        <kbd>Ctrl / ⌘ K</kbd>
-      </button>
+        <div className="workspace-search-trigger">
+          <span aria-hidden="true">⌕</span>
+          <input
+            aria-label="Search workspace"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={inlineOpen}
+            aria-controls="workspace-inline-results"
+            aria-activedescendant={
+              inlineOpen && visible[selected] ? `inline-result-${selected}` : undefined
+            }
+            placeholder="Search workspace…"
+            value={query}
+            maxLength={160}
+            onFocus={() => {
+              setInlineOpen(true);
+              refresh();
+            }}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setCategory('all');
+              setActive(0);
+              setActiveKey(null);
+              setInlineOpen(true);
+            }}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return;
+              if (event.key === 'Escape') setInlineOpen(false);
+              else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                setActiveKey(null);
+                setActive((n) =>
+                  Math.max(
+                    0,
+                    Math.min(visible.length - 1, n + (event.key === 'ArrowDown' ? 1 : -1)),
+                  ),
+                );
+              } else if (event.key === 'Enter' && visible[selected]) {
+                event.preventDefault();
+                void choose(visible[selected]);
+              }
+            }}
+          />
+          <button
+            ref={trigger}
+            type="button"
+            aria-label="Open expanded workspace search"
+            title="Expanded search (Ctrl/⌘ K)"
+            onClick={() => {
+              setInlineOpen(false);
+              open(true);
+            }}
+          >
+            ⌘
+          </button>
+        </div>
+        {inlineOpen && (
+          <div className="workspace-inline-dropdown">
+            <ul id="workspace-inline-results" role="listbox" aria-label="Workspace search results">
+              {visible.map((entry, i) => (
+                <li
+                  key={entry.key}
+                  id={`inline-result-${i}`}
+                  role="option"
+                  aria-selected={selected === i}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => void choose(entry)}
+                >
+                  <strong>{entry.title}</strong>
+                  <small>{entry.detail}</small>
+                </li>
+              ))}
+            </ul>
+            {!visible.length && <p>{busy ? 'Searching…' : 'No matching results'}</p>}
+            <small>
+              {busy ? 'Checking records…' : 'News includes saved and available headlines.'}
+            </small>
+            {failures.length > 0 && (
+              <p>
+                Some saved records are unavailable. <button onClick={refresh}>Retry</button>
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setInlineOpen(false);
+                open(true);
+              }}
+            >
+              Expanded search and filters
+            </button>
+          </div>
+        )}
+      </div>
       {createPortal(
         <dialog
           ref={dialog}

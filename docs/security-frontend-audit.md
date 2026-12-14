@@ -2,6 +2,14 @@
 
 Review date: December 13, 2026. Branch: `security_audit`. Scope: Express public gateway, React dashboard, landing/authentication pages, browser storage and CSV import/export boundaries. Backend authorization, database queries and service-to-service controls are covered separately. No live user records or production services were attacked.
 
+## Final validation addendum — December 14, 2026
+
+The final source passed **516 frontend tests in a clean Linux Node 24 container**, with zero failures or skips, including production builds. Lint exited successfully with 28 existing warnings; no warnings were suppressed. All six npm advisory scans were repeated on December 14 with zero known advisories. The dated December 13 execution table below is historical, not the final aggregate.
+
+The real Express → Java → FastAPI → PostgreSQL run passed **15 full-stack checks** in a disposable environment and Brave browser profile. It verified stored hostile text, ownership, CSRF, logout replay, migration preservation and all three demo income flows. See `docs/security-full-stack-results.json`, `docs/security-audit-final-results.json` and the final Word report for current scope and release limitations.
+
+Additional corrections preserved bounded profile uploads (6 MB only for profile PUT), request-local CSRF token rotation, HTTP/1.1 Java/Python interoperability and clean-checkout redirect fixtures. Gateway HTTP tests now bind port 0 atomically, preventing races between concurrent test processes, and retain bounded startup diagnostics. Demo sample income is labeled, profile-specific, encrypted and editable without reversing opening balances; deliberately empty/edited ledgers are retained.
+
 ## Findings corrected
 
 | Finding | Applied control | Verified evidence |

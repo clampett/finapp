@@ -3,7 +3,7 @@ package com.finapp.javabackend.controller;
 import java.time.Duration;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.HttpStatusCodeException;
@@ -24,8 +24,8 @@ public class SimulationController {
         // Bounded connection and response waits independently, keeping a failed
         // Python request from blocking the Java request thread indefinitely.
         restTemplate = builder
-            .setConnectTimeout(Duration.ofSeconds(3))
-            .setReadTimeout(Duration.ofSeconds(12))
+            .connectTimeout(Duration.ofSeconds(3))
+            .readTimeout(Duration.ofSeconds(12))
             .build();
         pythonUrl = pythonServiceUrl.replaceAll("/+$", "") + "/api/simulate";
     }

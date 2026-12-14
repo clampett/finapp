@@ -1,0 +1,57 @@
+{
+  "review_date": "2026-12-14",
+  "branch": "security_audit",
+  "head_commit": "299930f37cd806aa3cfc577d97336657de959bc6",
+  "scope": "Security-audit branch plus final uncommitted fixes; local synthetic testing, not public-production certification",
+  "frontend": {
+    "tests": 516,
+    "failures": 0,
+    "skipped": 0,
+    "environment": "Clean Linux Node 24 container; the Windows suite also passed 516 tests before the final gateway fixture adjustment.",
+    "build": "landing and dashboard production builds passed as part of suite",
+    "lint": "Exit 0; 28 existing warnings and no lint errors.",
+    "log": "frontend/build/qa/linux-ci/final-tests.log"
+  },
+  "java": {
+    "tests": 159,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "python": {
+    "tests": 360,
+    "failures": 0,
+    "warnings": 1
+  },
+  "deployment_policy": {
+    "tests": 17,
+    "failures": 0
+  },
+  "full_stack": {
+    "checks": 15,
+    "failed": 0,
+    "browser": "Brave headless, disposable profile",
+    "results": "docs/security-full-stack-results.json",
+    "jar_sha256": "7fdfac5c1534a5324fe08f083206a41bc435b0f60f7cdcfacd0348c0d6c3d3d8"
+  },
+  "known_dependency_advisories": {
+    "npm": "Zero in all six current scans: production and complete dependency trees for three projects.",
+    "maven_and_python": "188 resolved Java runtime and installed Python environment entries; zero OSV matches.",
+    "excluded": "Maven test/build tools, OS/container packages and unknown vulnerabilities"
+  },
+  "demo_income": {
+    "recent_grad": 3666.66,
+    "midcareer_family": 9000,
+    "fire_strategist": 6533.34,
+    "basis": "Illustrative monthly take-home receipts with the default 20% estimated tax, in USD.",
+    "browser_verified": "Initial income, encrypted reload, edit to $1,234, deletion and subsequent reload; opening graph balances unchanged for every archetype."
+  },
+  "limitations": [
+    "Local HTTP used; production TLS/Secure cookie behavior requires hosted staging.",
+    "SMTP delivery/OAuth providers not contacted; verification codes read only from disposable database and never included in evidence.",
+    "Python startup lifespan warmup disabled; optional browser market/coach requests intercepted as offline to avoid external downloads.",
+    "No claim of complete penetration coverage or injection immunity.",
+    "Latest local changes not committed or pushed by this audit; GitHub checks must run on the eventual commit.",
+    "Hosted staging, live SMTP/Google OAuth, backup restoration, distributed abuse protection and an independent penetration assessment remain release conditions."
+  ]
+}

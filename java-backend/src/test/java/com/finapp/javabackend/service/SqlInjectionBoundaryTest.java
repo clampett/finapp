@@ -4,15 +4,15 @@ import com.finapp.javabackend.model.entity.User;
 import com.finapp.javabackend.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
 @DataJpaTest(properties={"spring.flyway.enabled=false","spring.jpa.hibernate.ddl-auto=create-drop","spring.jpa.database-platform=com.finapp.javabackend.service.H2NamedEnumTestDialect","spring.jpa.show-sql=false"})
-@org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase(replace=org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase.Replace.NONE)
+@org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase(replace=org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase.Replace.NONE)
 @org.springframework.context.annotation.Import(SqlInjectionBoundaryTest.Database.class)
 class SqlInjectionBoundaryTest {
     @org.springframework.boot.test.context.TestConfiguration static class Database {
         @org.springframework.context.annotation.Bean javax.sql.DataSource dataSource() throws Exception {
-            var source=new org.springframework.jdbc.datasource.DriverManagerDataSource("jdbc:h2:mem:security_sql;MODE=PostgreSQL;DB_CLOSE_DELAY=-1","sa","");
+            var source=new org.springframework.jdbc.datasource.SingleConnectionDataSource("jdbc:h2:mem:security_sql;MODE=PostgreSQL;DB_CLOSE_DELAY=-1","sa","",true);
             try(var connection=source.getConnection();var sql=connection.createStatement()) {
                 for(String name:new String[]{"account_type","transaction_kind","recurrence_frequency","dividend_frequency","stock_txn_type"}) sql.execute("CREATE DOMAIN IF NOT EXISTS "+name+" AS VARCHAR(255)");
             }

@@ -12,8 +12,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.*;
@@ -28,7 +28,7 @@ class CsrfBoundaryTest {
         @GetMapping("/error-probe") String error() {return "error body";}
     }
     @Autowired MockMvc mvc;
-    @MockBean UserSessionRepository sessions;
+    @MockitoBean UserSessionRepository sessions;
     @BeforeEach void session() {
         var user=new User();user.setId(10L);user.setUsername("audit");
         var session=new UserSession();session.setUser(user);session.setExpiresAt(LocalDateTime.now().plusHours(1));

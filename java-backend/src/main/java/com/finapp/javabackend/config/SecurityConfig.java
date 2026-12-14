@@ -31,8 +31,7 @@ public class SecurityConfig {
         LocalDateTime sessionCutoff = invalidateOnRestart
             ? LocalDateTime.now().truncatedTo(ChronoUnit.MICROS)
             : null;
-        var csrfRepository = org.springframework.security.web.csrf.CookieCsrfTokenRepository.withHttpOnlyFalse();
-        csrfRepository.setCookieCustomizer(cookie -> cookie.sameSite("Strict").secure(secureCookies).path("/"));
+        var csrfRepository = new StrictCookieCsrfTokenRepository(secureCookies);
         var csrfHandler = new org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler() {
             @Override public void handle(jakarta.servlet.http.HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response, java.util.function.Supplier<org.springframework.security.web.csrf.CsrfToken> token) {
                 super.handle(request, response, token);
@@ -65,10 +64,17 @@ public class SecurityConfig {
                     response
                         .getWriter()
                         .write("{\"message\":\"Sign in to access this workspace.\"}");
+                }).accessDeniedHandler((request, response, error) -> {
+                    response.setStatus(403);
+                    response.setContentType("application/json");
+                    response.getWriter().write("{\"message\":\"This request is not permitted. Refresh the page and try again.\"}");
                 })
             )
             .authorizeHttpRequests(auth ->
                 auth
+                    // Allowed only internal error dispatches to retain the original 400/403/500 response instead of masking it as a new sign-in failure.
+                    .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR)
+                    .permitAll()
                     // Kept demos and authentication entry points public while
                     // requiring the validated session for private graph reads.
                     .requestMatchers("/api/v1/health", "/api/v1/auth/**", "/api/v1/simulate")

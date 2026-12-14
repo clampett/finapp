@@ -25,6 +25,7 @@ class CsrfBoundaryTest {
     @RestController static class Probe {
         @PostMapping("/api/v1/accounts") String write(@RequestBody java.util.Map<String,Object> data) {return "ok";}
         @GetMapping("/api/v1/auth/csrf-probe") String read() {return "ok";}
+        @GetMapping("/error-probe") String error() {return "error body";}
     }
     @Autowired MockMvc mvc;
     @MockBean UserSessionRepository sessions;
@@ -46,5 +47,9 @@ class CsrfBoundaryTest {
     }
     @Test void crossSiteMutationWasRejectedEvenWithValidSessionAndCsrfPair() throws Exception {
         mvc.perform(write().cookie(new Cookie("XSRF-TOKEN","audit-csrf")).header("X-XSRF-TOKEN","audit-csrf").header("Sec-Fetch-Site","cross-site")).andExpect(status().isForbidden());
+    }
+    @Test void errorDispatcherRetainedOriginalResponseWithoutMakingErrorUrlsPublic() throws Exception {
+        mvc.perform(get("/error-probe")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/error-probe").with(r -> { r.setDispatcherType(jakarta.servlet.DispatcherType.ERROR); return r; })).andExpect(status().isOk());
     }
 }

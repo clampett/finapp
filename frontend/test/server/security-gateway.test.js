@@ -2,6 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const path = require('node:path');
+const fs = require('node:fs');
+const os = require('node:os');
 const { spawn, spawnSync } = require('node:child_process');
 const { MAX_REQUEST_BYTES } = require('../../server/proxy/api-proxy');
 const listen = (server) =>
@@ -48,12 +50,23 @@ test('gateway penetration regressions blocked foreign origins, host rebinding, o
   const reservation = http.createServer();
   const port = await listen(reservation);
   await close(reservation);
-  const child = spawn(process.execPath, [path.join(__dirname, '../../express.js')], {
+  // Isolated the gateway's static allowlist from concurrent build tests and clean CI checkouts.
+  const tempRoot = fs.realpathSync(os.tmpdir());
+  const fixture = fs.mkdtempSync(path.join(tempRoot, 'finapp-gateway-security-'));
+  const frontend = path.resolve(__dirname, '../..');
+  fs.copyFileSync(path.join(frontend, 'express.js'), path.join(fixture, 'express.js'));
+  fs.cpSync(path.join(frontend, 'server'), path.join(fixture, 'server'), { recursive: true });
+  fs.mkdirSync(path.join(fixture, 'build/landing'), { recursive: true });
+  fs.writeFileSync(path.join(fixture, 'build/landing/features.html'), '<h1>Security fixture</h1>');
+  const child = spawn(process.execPath, [path.join(fixture, 'express.js')], {
     env: {
       ...process.env,
       PORT: String(port),
       HOST: '127.0.0.1',
       NODE_ENV: 'test',
+      NODE_PATH: [path.join(frontend, 'node_modules'), process.env.NODE_PATH]
+        .filter(Boolean)
+        .join(path.delimiter),
       FINAPP_ALLOWED_ORIGINS: '',
       FINAPP_API_UPSTREAM: `http://127.0.0.1:${upstreamPort}`,
     },
@@ -165,6 +178,10 @@ test('gateway penetration regressions blocked foreign origins, host rebinding, o
       child.exitCode !== null ? resolve() : child.once('exit', resolve),
     );
     await close(upstream);
+    // Removed only the uniquely named temporary fixture created by this test.
+    assert.equal(path.dirname(fixture), tempRoot);
+    assert(path.basename(fixture).startsWith('finapp-gateway-security-'));
+    fs.rmSync(fixture, { recursive: true, force: true });
   }
 });
 

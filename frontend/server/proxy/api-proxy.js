@@ -3,6 +3,7 @@ const https = require('node:https');
 const { Transform } = require('node:stream');
 
 const MAX_REQUEST_BYTES = 2 * 1024 * 1024;
+const MAX_PROFILE_REQUEST_BYTES = 6 * 1024 * 1024;
 const HOP_HEADERS = [
   'connection',
   'proxy-connection',
@@ -45,11 +46,14 @@ function createApiProxy(upstream) {
       return res.status(400).json({ message: 'Use a valid API path.' });
     if (!['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'].includes(req.method))
       return res.status(405).json({ message: 'Unsupported API method.' });
-    if (Number(req.headers['content-length']) > MAX_REQUEST_BYTES)
-      return res
-        .set('Connection', 'close')
-        .status(413)
-        .json({ message: 'The API request exceeds 2 MB.' });
+    // Preserved the supported 3 MB photo upload after base64 expansion, with a separate bounded profile route.
+    const requestLimit =
+      req.method === 'PUT' && pathname === '/api/v1/users/me'
+        ? MAX_PROFILE_REQUEST_BYTES
+        : MAX_REQUEST_BYTES;
+    const tooLarge = { message: `The API request exceeds ${requestLimit / (1024 * 1024)} MB.` };
+    if (Number(req.headers['content-length']) > requestLimit)
+      return res.set('Connection', 'close').status(413).json(tooLarge);
     if (req.headers['content-encoding'] && req.headers['content-encoding'] !== 'identity')
       return res.status(415).json({ message: 'Compressed API request bodies are not supported.' });
     // The origin is fixed by server configuration, never by request parameters.
@@ -117,12 +121,8 @@ function createApiProxy(upstream) {
     const bounded = new Transform({
       transform(chunk, _encoding, callback) {
         bytes += chunk.length;
-        if (bytes > MAX_REQUEST_BYTES) {
-          if (!res.headersSent)
-            res
-              .set('Connection', 'close')
-              .status(413)
-              .json({ message: 'The API request exceeds 2 MB.' });
+        if (bytes > requestLimit) {
+          if (!res.headersSent) res.set('Connection', 'close').status(413).json(tooLarge);
           request.destroy();
           callback(new Error('Request too large'));
         } else callback(null, chunk);
@@ -133,4 +133,4 @@ function createApiProxy(upstream) {
   };
 }
 
-module.exports = { createApiProxy, MAX_REQUEST_BYTES };
+module.exports = { createApiProxy, MAX_REQUEST_BYTES, MAX_PROFILE_REQUEST_BYTES };

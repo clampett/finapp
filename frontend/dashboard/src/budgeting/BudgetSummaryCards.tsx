@@ -28,6 +28,8 @@ export interface BudgetSummaryCardsProps {
   search: string;
   paused: boolean;
   onPause: () => void;
+  onRefresh?: () => void;
+  refreshing?: boolean;
   onDates: (start: string, end: string) => void;
   onAddTransaction: () => void;
   onNavigateRecords: () => void;
@@ -266,9 +268,15 @@ export function BudgetSummaryCards(props: BudgetSummaryCardsProps) {
               <h3>Upcoming payments</h3>
               <p>Across all active schedules · next saved due dates.</p>
             </div>
-            <span className="bd-calendar-icon" aria-hidden="true">
-              ↻
-            </span>
+            <button
+              type="button"
+              className="bd-calendar-icon"
+              aria-label="Refresh upcoming payments"
+              disabled={props.refreshing}
+              onClick={props.onRefresh}
+            >
+              {props.refreshing ? '…' : '↻'}
+            </button>
           </div>
           <div className="bd-upcoming">
             {upcoming.slice(0, 4).map((r, i) => (

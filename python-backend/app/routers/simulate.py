@@ -68,18 +68,18 @@ class RecurringTransactionInput(BaseModel):
     ] = "monthly"
     interval_count: int = Field(default=1, ge=1, le=365)
     is_active: bool = True
-    start_date: str | None = None
-    end_date: str | None = None
-    description: str | None = None
-    category_name: str | None = None
-    account_name: str | None = None
-    notes: str | None = None
+    start_date: str | None = Field(default=None, max_length=32)
+    end_date: str | None = Field(default=None, max_length=32)
+    description: str | None = Field(default=None, max_length=1000)
+    category_name: str | None = Field(default=None, max_length=100)
+    account_name: str | None = Field(default=None, max_length=100)
+    notes: str | None = Field(default=None, max_length=2000)
 
 
 class EdgeInput(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
-    source: str
-    target: str
+    source: str = Field(min_length=1, max_length=100)
+    target: str = Field(min_length=1, max_length=100)
     monthly_fixed_flow: float | None = Field(default=None, ge=0, le=1e9)
     percentage_flow: float | None = Field(default=None, ge=0, le=100)
 

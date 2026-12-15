@@ -24,8 +24,20 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
     await call('Input.dispatchKeyEvent', { type: 'keyUp', key: k, modifiers });
   };
 
+  // Verified typing directly in the header without opening a modal.
+  await aria('Search workspace');
+  await invoke(() => document.querySelector('.workspace-search-trigger input').focus());
+  await value('.workspace-search-trigger input', 'salary');
+  await wait(`document.querySelector('#workspace-inline-results')`);
+  assert.equal(
+    await evaluate(`Boolean(document.querySelector('.workspace-search-dialog[open]'))`),
+    false,
+  );
+  await key('Escape');
+  await wait(`!document.querySelector('#workspace-inline-results')`);
+
   const search = async (query, category) => {
-    await aria('Search workspace');
+    await aria('Open expanded workspace search');
     await wait(`document.querySelector('.workspace-search-dialog[open]')`);
     assert.equal(
       await evaluate(`document.activeElement?.getAttribute('aria-label')`),
@@ -61,7 +73,13 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
   await invoke(() => {
     const graph = {
       nodes: [
-        { id: 'salary', name: 'Café Salary', nodeType: 'INCOME', amountOrBalance: 7000, interestRateApr: 0 },
+        {
+          id: 'salary',
+          name: 'Café Salary',
+          nodeType: 'INCOME',
+          amountOrBalance: 7000,
+          interestRateApr: 0,
+        },
         {
           id: 'cash',
           name: 'Shared checking',
@@ -70,7 +88,13 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
           interestRateApr: 0,
           groupLabel: 'Core living plan',
         },
-        { id: 'expense', name: 'Groceries & utilities', nodeType: 'EXPENSE', amountOrBalance: 1200, interestRateApr: 0 },
+        {
+          id: 'expense',
+          name: 'Groceries & utilities',
+          nodeType: 'EXPENSE',
+          amountOrBalance: 1200,
+          interestRateApr: 0,
+        },
         {
           id: 'loan',
           name: 'Credit union loan',
@@ -79,9 +103,28 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
           interestRateApr: 6,
           minPayment: 100,
         },
-        { id: 'cash2', name: 'Shared checking', nodeType: 'CHECKING', amountOrBalance: 300, interestRateApr: 0 },
-        { id: 'bike', name: 'Family bicycle', nodeType: 'ASSET', amountOrBalance: 1000, interestRateApr: 0 },
-        { id: 'removed', name: 'Old savings', nodeType: 'SAVINGS', amountOrBalance: 500, interestRateApr: 0, archived: true },
+        {
+          id: 'cash2',
+          name: 'Shared checking',
+          nodeType: 'CHECKING',
+          amountOrBalance: 300,
+          interestRateApr: 0,
+        },
+        {
+          id: 'bike',
+          name: 'Family bicycle',
+          nodeType: 'ASSET',
+          amountOrBalance: 1000,
+          interestRateApr: 0,
+        },
+        {
+          id: 'removed',
+          name: 'Old savings',
+          nodeType: 'SAVINGS',
+          amountOrBalance: 500,
+          interestRateApr: 0,
+          archived: true,
+        },
         {
           id: 'whatif',
           name: 'Extra shifts',
@@ -180,7 +223,15 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
     });
 
     const otherProfileGraph = {
-      nodes: [{ id: 'scoped-other', name: 'Other profile item', nodeType: 'CHECKING', amountOrBalance: 10, interestRateApr: 0 }],
+      nodes: [
+        {
+          id: 'scoped-other',
+          name: 'Other profile item',
+          nodeType: 'CHECKING',
+          amountOrBalance: 10,
+          interestRateApr: 0,
+        },
+      ],
       edges: [],
     };
 
@@ -296,9 +347,9 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
   await wait(`!document.querySelector('.workspace-search-dialog')?.open`);
   await aria('Exit canvas fullscreen');
   await invoke(() => {
-    document.querySelector('[aria-label="Search workspace"]')?.click();
+    document.querySelector('[aria-label="Open expanded workspace search"]')?.click();
     document.querySelector('[aria-label="Close workspace search"]')?.click();
-    document.querySelector('[aria-label="Search workspace"]')?.click();
+    document.querySelector('[aria-label="Open expanded workspace search"]')?.click();
   });
   await wait(
     `!document.querySelector('.workspace-search-status')?.textContent?.includes('Checking')`,
@@ -323,7 +374,7 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
   await wait(`!document.querySelector('.workspace-search-dialog')?.open`);
   assert.equal(
     await evaluate(`document.activeElement?.getAttribute('aria-label')`),
-    'Search workspace',
+    'Open expanded workspace search',
   );
   await key('k', 2);
   await wait(`document.querySelector('.workspace-search-dialog')?.open`);
@@ -358,10 +409,20 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
     'settings',
   ]) {
     await call('Page.navigate', { url: `${base}/dashboard/?demo=true&profile=2&view=${view}` });
-    await wait(`document.querySelector('[aria-label="Search workspace"]')`);
+    await wait(`document.querySelector('[aria-label="Open expanded workspace search"]')`);
+    if (view === 'budgeting') {
+      await wait(`document.querySelector('[aria-label="Refresh upcoming payments"]')`);
+      await invoke(() =>
+        document.querySelector('[aria-label="Refresh upcoming payments"]').click(),
+      );
+      await wait(
+        `document.body?.innerText.includes('Budget records and upcoming schedules refreshed.')`,
+      );
+    }
+
     assert(
       await evaluate(
-        `(document.querySelector('[aria-label="Search workspace"]')?.getBoundingClientRect().width ?? 0) > 50`,
+        `(document.querySelector('.workspace-search-trigger')?.getBoundingClientRect().width ?? 0) > 50`,
       ),
       view,
     );
@@ -403,7 +464,7 @@ module.exports = async ({ call, evaluate, invoke, wait, click, aria, shot, base,
 
   await invoke(() => window.localStorage.setItem('user-theme', 'light'));
   await call('Page.reload');
-  await wait(`document.querySelector('[aria-label="Search workspace"]')`);
+  await wait(`document.querySelector('[aria-label="Open expanded workspace search"]')`);
   await search('cash');
   await shot('workspace-search-light');
   await key('Escape');

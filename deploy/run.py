@@ -5,16 +5,73 @@ import signal
 import subprocess
 import sys
 import time
+from urllib.parse import urlsplit
+
+
+def validate_environment(env):
+    """Rejected classroom settings before starting a public service."""
+    required = (
+        "SPRING_DATASOURCE_URL",
+        "SPRING_DATASOURCE_USERNAME",
+        "SPRING_DATASOURCE_PASSWORD",
+        "FINAPP_INTERNAL_API_TOKEN",
+        "FINAPP_ALLOWED_ORIGINS",
+        "SPRING_MAIL_HOST",
+        "SPRING_MAIL_USERNAME",
+        "SPRING_MAIL_PASSWORD",
+    )
+    if any(not env.get(key, "").strip() for key in required):
+        return "Missing production database, origin, internal-token or SMTP settings."
+    if (
+        env.get("SPRING_PROFILES_ACTIVE") != "production"
+        or env.get("FINAPP_ENV") != "production"
+    ):
+        return "The hosted supervisor requires the production profile."
+    if (
+        env.get("NODE_ENV") != "production"
+        or env.get("FINAPP_SESSION_SECURE", "").lower() != "true"
+    ):
+        return "Production requires secure cookies and the production gateway."
+    if (
+        env.get("FINAPP_DEV_SEED_USER", "").lower() != "false"
+        or env.get("FINAPP_MAIL_MODE") != "smtp"
+    ):
+        return "Classroom seed users and console mail are not permitted in production."
+    if env["SPRING_DATASOURCE_PASSWORD"].lower() in (
+        "postgres",
+        "password",
+        "test123",
+        "changeme",
+    ):
+        return "A non-default database credential is required."
+    if len(env["FINAPP_INTERNAL_API_TOKEN"]) < 32:
+        return "An internal token of at least 32 characters is required."
+    for origin in env["FINAPP_ALLOWED_ORIGINS"].split(","):
+        try:
+            url = urlsplit(origin.strip())
+            if (
+                url.scheme != "https"
+                or not url.hostname
+                or url.username
+                or url.password
+                or url.path
+                or url.query
+                or url.fragment
+            ):
+                return "Allowed origins must be explicit HTTPS origins without paths or credentials."
+        except ValueError:
+            return "An allowed origin is malformed."
+    if env.get("SERVER_ADDRESS") != "127.0.0.1":
+        return "The hosted Java service must bind to loopback."
+    return None
 
 
 def main():
     # Retained this supervisor for the retired hosted deployment path. Local
     # development was launched through start.ps1 and did not execute this module.
-    required = ("SPRING_DATASOURCE_URL", "SPRING_DATASOURCE_USERNAME", "SPRING_DATASOURCE_PASSWORD")
-    if any(not os.environ.get(key) for key in required):
-        print(
-            "Missing server database settings. Configure them in the hosting dashboard.", flush=True
-        )
+    error = validate_environment(os.environ)
+    if error:
+        print(error, flush=True)
         return 1
     commands = [
         (

@@ -4,9 +4,11 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       - FINAPP_API_UPSTREAM=http://backend:8081
+      - HOST=0.0.0.0
+      - NODE_ENV=development
     depends_on:
       - backend
     networks:
@@ -17,7 +19,7 @@ services:
       context: ./java-backend
       dockerfile: Dockerfile
     ports:
-      - "8081:8081"
+      - "127.0.0.1:8081:8081"
     environment:
       - SPRING_PROFILES_ACTIVE=local
       - FINAPP_MAIL_MODE=console
@@ -36,7 +38,7 @@ services:
     build:
       context: ./python-backend
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     environment:
       - PRICE_CACHE_DB=/data/price_cache.db
     volumes:

@@ -1,0 +1,791 @@
+{
+  "review_date": "2026-12-13",
+  "baseline_commit": "baae950",
+  "branch": "security_audit",
+  "github": {
+    "repository": "clampett/finapp",
+    "stories": {
+      "content": "ID\t Theme               \t As a/an       \t I want to…                                                                                \t so that…                                                                    \t Notes                                                                                                               \t Acceptance Criteria / Conditions of Satisfaction                                                                                                         \t Priority   \t Status\r\n 1\t Investing           \t User          \t Access current stock prices                                                               \t I can be informed about the current state of the market                     \t Gold/bond/commodity markets may be included, it depends on the API. Something to keep in mind                       \t We can access stock prices (w/ historical data) via an API and we can display this information via a graph                                               \t Must have  \t Complete\r\n 2\t Investing           \t User          \t Track specific stocks                                                                     \t I can be informed about the stocks that I care about                        \t                                                                                                                     \t We allow the user to select certain stocks which are saved in the database and are prominently displayed after login                                     \t Must have  \t Complete\r\n 3\t Financial Management\t User          \t Track and manage the value of different assets                                            \t I can be informed about my financial life                                   \t Might also include crypto or other currencies                                                                       \t We allow the user to input different assets (houses, cars, stocks, etc.) along with their estimated value                                                \t Must have  \t Complete\r\n 4\t Financial Management\t User          \t Have my currently invested stocks automatically update my net worth                       \t I can be informed about my financial life                                   \t                                                                                                                     \t The current value of the stock is automatically added/subtracted to the user's net worth                                                                 \t Should have\t Complete\r\n 5\t Financial Management\t User          \t Track and manage various income streams                                                   \t I can be informed about my financial life                                   \t                                                                                                                     \t We allow the user to input different recurring income streams (such as paychecks)                                                                        \t Must have  \t Complete\r\n 6\t Financial Management\t User          \t Track and manage various expenses                                                         \t I can be informed about my financial life                                   \t                                                                                                                     \t We allow the user to input different recurring expenses (such as bills) and one-off expenses (such as groceries)                                         \t Must have  \t Complete\r\n 7\t Financial Management\t User          \t Search my imputed incomes, assets and expenses                                            \t I can easily find important information about my financial life             \t                                                                                                                     \t We allow the user to search their incomes, assets and expenses, either by name or date (w/ a range)                                                      \t Should have\t Complete\r\n 8\t Financial Management\t User          \t Visualize my various incomes, assets and expenses in a graph                              \t I can easily visualize information about my financial life                  \t                                                                                                                     \t We graph financial information over a various timeframes                                                                                                 \t Could have \t Complete\r\n 9\t Financial Management\t User          \t See my current net worth                                                                  \t I can easily see my overall financial position                              \t                                                                                                                     \t We add assets and incomes and subtract expenses, and prominently display the result                                                                      \t Must have  \t Complete\r\n10\t Financial Management\t User          \t Toggle different incomes, assets and expenses on and off                                  \t I can experiment with and better understand my current financial position   \t                                                                                                                     \t We allow the user to toggle on/off their different incomes, assets and expenses, with this affecting their displayed net worth and graphs                \t Could have \t Complete\r\n11\t Financial Management\t User          \t See what percentage a certain income or asset is of my total net worth                    \t I can better understand my current financial position                       \t                                                                                                                     \t We display a pie chart with every income and asset being a slice. When they hover over each slice, the slice is highlighted and information is displayed \t Could have \t Complete\r\n12\t Financial Management\t User          \t Set different financial goals surrounding my net worth                                    \t I can work towards my life goals                                            \t                                                                                                                     \t We allow the user to input their goals with their net worth (such as double net worth in a month). We have reminders and celebrate when the user succeeds\t Could have \t Complete\r\n13\t Financial Management\t User          \t Set different financial goals surrounding my income                                       \t I can work towards my life goals                                            \t                                                                                                                     \t We allow the user to input their goals with their income (such as making $1000/week within year). We have reminders and celebrate when the user succeeds \t Could have \t Complete\r\n14\t Financial Management\t User          \t Categorize my different incomes, assets and expenses                                      \t I can better understand my current financial position                       \t Maybe use AI?                                                                                                       \t We (either automatically or make the user tag) have each income, asset and expense fall into a specific category and display it                          \t Should have\t Complete\r\n15\t Financial Management\t User          \t Receive warnings when my expenses cost more than my income                                \t I can avoid overspending                                                    \t                                                                                                                     \t When expenses are more than income streams, warn user with popup                                                                                         \t Could have \t Complete\r\n16\t Investing           \t User          \t Access current crypto prices                                                              \t I can be informed about the cryptocurrency that I care about                \t                                                                                                                     \t We can access crypto prices (w/ historical data) via an API and we can display this information via a graph                                              \t Could have \t Complete\r\n17\t Investing           \t User          \t Access current foreign currency prices                                                    \t I can be informed about the foreign currencies that I care about            \t                                                                                                                     \t We can access foreign currency prices (w/ historical data) via an API and we can display this information via a graph                                    \t Could have \t Complete\r\n18\t Profile             \t User          \t Change my profile picture                                                                 \t I can personalize my financial account                                      \t                                                                                                                     \t We allow the user to upload a profile picture and store it in our database                                                                               \t Should have\t Complete\r\n19\t Profile             \t User          \t Change the theme of the website                                                           \t I can personalize my financial account                                      \t                                                                                                                     \t We have multiple website themes and change them based on user input, remembering their last choice                                                       \t Could have \t Complete\r\n20\t Profile             \t User          \t Change my display name                                                                    \t I can personalize my financial account                                      \t                                                                                                                     \t We have a seperate user name field and that the user can change                                                                                          \t Could have \t Complete\r\n21\t Security            \t User/Developer\t Have a secure website                                                                     \t My financial data is secure                                                 \t                                                                                                                     \t We have strict password requirements and we encrypt any financial data                                                                                   \t Must have  \t Complete\r\n22\t Security            \t User          \t Easily log into the website via Google sign-in                                            \t I do not need to type in my password every time I want to access the website\t                                                                                                                     \t We connect with Google sign-in, allowing the user to log in with a Google account                                                                        \t Could have \t Complete\r\n23\t News                \t User          \t Access the latest financial news                                                          \t I can stay informed about my investments                                    \t                                                                                                                     \t We display the headlines of new financial articles and provide links for user's to read more                                                             \t Could have \t Complete\r\n24\t AI                  \t User          \t Have AI analyze my financial information and give suggestions                             \t I can optimize my financial strategy                                        \t We might want to consider running a local AI.   We also need to consider speed. Maybe initialize AI during login?   \t We have an AI-powered chatbot that reads financial information and gives relevant suggestions                                                            \t Should have\t Complete\r\n25\t Simulation          \t User          \t Run simulations with my financial information                                             \t I can understand potential future financial outcomes                        \t https://en.wikipedia.org/wiki/Monte_Carlo_method  We also need to figure out what factors will affect the simulation\t We have a Monte Carlo simulation based on various possible outcomes and return the result                                                                \t Should have\t Complete\r\n26\t Simulation          \t User          \t Track my simulation runs over time                                                        \t Assess how different decisions affect outcomes                              \t                                                                                                                     \t We save the results of previous Monte Carlo simulations and allow the user to view them                                                                  \t Could have \t Complete\r\n27\t Profile             \t User          \t Decide what graphs are being displayed                                                    \t I can personalize my financial account                                      \t                                                                                                                     \t We allow the user to drag/drop different graphs containing different information                                                                         \t Could have \t Complete\r\n28\t Simulation          \t User          \t Run simulations based on different possible outcomes                                      \t I can better understand my current financial position                       \t                                                                                                                     \t We have allow the user to affect the Monte Carlo simulation based on different profiles (such as bear/bull market for example)                           \t Could have \t Complete\r\n29\t Financial Management\t User          \t See how diverse my portfolio is                                                           \t I can better understand my current financial position                       \t https://www.swanglobalinvestments.com/the-mathematics-of-diversification/                                           \t We calculate and display how diverse the user's finances are                                                                                             \t Could have \t Complete\r\n30\t Financial Management\t User          \t See how well I am following various budgeting strategies                                  \t I can work towards my life goals                                            \t https://srfs.upenn.edu/financial-wellness/browse-topics/budgeting/popular-budgeting-strategies                      \t We allow the user to select a budgeting strategy from a list and measure how close they are following their selected strategy                            \t Could have \t Complete\r\n31\t Simulation          \t User          \t Run simulations in a reasonable amount of time                                            \t I do not have to wait for the simulation                                    \t                                                                                                                     \t We optimize the simulation so that it runs in a reasonable amount of time (sub 10 seconds)                                                               \t Should have\t Complete\r\n32\t Investing           \t User          \t Input the number of a particular stock that I own and have the program deal with dividends\t I can better understand my current financial position                       \t                                                                                                                     \t We accept a stock ticker and the number of the stock and treat the dividend as an income source                                                          \t Must have  \t Complete\r\n33\t Profile             \t User          \t Easily create and login into my account                                                   \t Access the site and my information                                          \t                                                                                                                     \t We have a user creation screen that creates a new account and a user login screen that logs into the account. All of this is painfree                    \t Must have  \t Complete\r\n34\t Financial Management\t User          \t Have the program automatically value my asset                                             \t I do not have to input this information                                     \t                                                                                                                     \t We either access an api or have an ai automatically value the asset                                                                                      \t Could have \t Complete",
+      "encoding": "utf-8",
+      "sha": "6554c4498e14e275ce5f7d99421821837224543a",
+      "display_url": "https://github.com/clampett/finapp/blob/main/docs/sprint-0/user-stories.tsv",
+      "display_title": "user-stories.tsv"
+    },
+    "prs": [
+      {
+        "number": 1,
+        "title": "feat: initialize spring boot java backend structure",
+        "merged_at": "2026-09-17T03:14:08Z",
+        "created_at": "2026-09-17T03:11:48Z",
+        "url": "https://github.com/clampett/finapp/pull/1",
+        "body": "- Created base java-backend folder structure.\r\n\r\n- Added Maven wrapper, pom.xml, and core Spring Boot entry point."
+      },
+      {
+        "number": 2,
+        "title": "Feature/health check endpoint",
+        "merged_at": "2026-09-17T05:00:15Z",
+        "created_at": "2026-09-17T04:59:42Z",
+        "url": "https://github.com/clampett/finapp/pull/2",
+        "body": "[INFO] Scanning for projects...\r\n[INFO] \r\n[INFO] ----------------------< com.finapp:java-backend >-----------------------\r\n[INFO] Building java-backend 0.0.1-SNAPSHOT\r\n[INFO]   from pom.xml\r\n[INFO] --------------------------------[ jar ]---------------------------------\r\n[INFO] \r\n[INFO] --- resources:3.3.1:resources (default-resources) @ java-backend ---\r\n[INFO] Copying 1 resource from src\\main\\resources to target\\classes\r\n[INFO] Copying 0 resource from src\\main\\resources to target\\classes\r\n[INFO] \r\n[INFO] --- compiler:3.11.0:compile (default-compile) @ java-backend ---\r\n[INFO] Changes detected - recompiling the module! :source\r\n[INFO] Compiling 4 source files with javac [debug release 17] to target\\classes\r\n[INFO] Annotation processing is enabled because one or more processors were found\r\n  on the class path. A future release of javac may disable annotation processing\r\n  unless at least one processor is specified by name (-processor), or a search\r\n  path is specified (--processor-path, --processor-module-path), or annotation\r\n  processing is enabled explicitly (-proc:only, -proc:full).\r\n  Use -Xlint:-options to suppress this message.\r\n  Use -proc:none to disable annotation processing.\r\n[INFO] \r\n[INFO] --- resources:3.3.1:testResources (default-testResources) @ java-backend ---\r\n[INFO] skip non existing resourceDirectory C:\\Users\\Lucas\\Documents\\finapp\\java-backend\\src\\test\\resources\r\n[INFO] \r\n[INFO] --- compiler:3.11.0:testCompile (default-testCompile) @ java-backend ---\r\n[INFO] Changes detected - recompiling the module! :dependency\r\n[INFO] Compiling 2 source files with javac [debug release 17] to target\\test-classes\r\n[INFO] Annotation processing is enabled because one or more processors were found\r\n  on the class path. A future release of javac may disable annotation processing\r\n  unless at least one processor is specified by name (-processor), or a search\r\n  path is specified (--processor-path, --processor-module-path), or annotation\r\n  processing is enabled explicitly (-proc:only, -proc:full).\r\n  Use -Xlint:-options to suppress this message.\r\n  Use -proc:none to disable annotation processing.\r\n[INFO] \r\n[INFO] --- surefire:3.1.2:test (default-test) @ java-backend ---\r\n[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider\r\n[INFO] \r\n[INFO] -------------------------------------------------------\r\n[INFO]  T E S T S\r\n[INFO] -------------------------------------------------------\r\n[INFO] Running com.finapp.javabackend.health.HealthControllerTest\r\n00:55:03.274 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.finapp.javabackend.health.HealthControllerTest]: HealthControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.\r\n00:55:03.369 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.finapp.javabackend.JavaBackendApplication for test class com.finapp.javabackend.health.HealthControllerTest\r\n00:55:03.429 [main] INFO org.springframework.boot.devtools.restart.RestartApplicationListener -- Restart disabled due to context in which it is running\r\n\r\n  .   ____          _            __ _ _\r\n /\\\\ / ___'_ __ _ _(_)_ __  __ _ \\ \\ \\ \\\r\n( ( )\\___ | '_ | '_| | '_ \\/ _` | \\ \\ \\ \\\r\n \\\\/  ___)| |_)| | | | | || (_| |  ) ) ) )\r\n  '  |____| .__|_| |_|_| |_\\__, | / / / /\r\n =========|_|==============|___/=/_/_/_/\r\n :: Spring Boot ::                (v3.2.4)\r\n\r\n2026-09-17T00:55:03.656-04:00  INFO 1676 --- [java-backend] [           main] c.f.j.health.HealthControllerTest        : Starting HealthControllerTest using Java 21.0.12.1 with PID 1676 (started by Lucas in C:\\Users\\Lucas\\Documents\\finapp\\java-backend)\r\n2026-09-17T00:55:03.657-04:00  INFO 1676 --- [java-backend] [           main] c.f.j.health.HealthControllerTest        : No active profile set, falling back to 1 default profile: \"default\"\r\n2026-09-17T00:55:04.326-04:00  INFO 1676 --- [java-backend] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''\r\n2026-09-17T00:55:04.326-04:00  INFO 1676 --- [java-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''\r\n2026-09-17T00:55:04.328-04:00  INFO 1676 --- [java-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms\r\n2026-09-17T00:55:04.361-04:00  INFO 1676 --- [java-backend] [           main] c.f.j.health.HealthControllerTest        : Started HealthControllerTest in 0.941 seconds (process running for 1.562)\r\nWARNING: A Java agent has been loaded dynamically (C:\\Users\\Lucas\\.m2\\repository\\net\\bytebuddy\\byte-buddy-agent\\1.14.12\\byte-buddy-agent-1.14.12.jar)\r\nWARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning\r\nWARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information\r\nWARNING: Dynamic loading of agents will be disallowed by default in a future release\r\nOpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended\r\n[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.877 s -- in com.finapp.javabackend.health.HealthControllerTest\r\n[INFO] Running com.finapp.javabackend.JavaBackendApplicationTests\r\n2026-09-17T00:55:05.039-04:00  INFO 1676 --- [java-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.finapp.javabackend.JavaBackendApplicationTests]: JavaBackendApplicationTests does not declare any static, non-private, non-final, nested classes annotated with @Configuration.\r\n2026-09-17T00:55:05.043-04:00  INFO 1676 --- [java-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.finapp.javabackend.JavaBackendApplication for test class com.finapp.javabackend.JavaBackendApplicationTests\r\n2026-09-17T00:55:05.049-04:00  INFO 1676 --- [java-backend] [           main] o.s.b.d.r.RestartApplicationListener     : Restart disabled due to context in which it is running\r\n\r\n  .   ____          _            __ _ _\r\n /\\\\ / ___'_ __ _ _(_)_ __  __ _ \\ \\ \\ \\\r\n( ( )\\___ | '_ | '_| | '_ \\/ _` | \\ \\ \\ \\\r\n \\\\/  ___)| |_)| | | | | || (_| |  ) ) ) )\r\n  '  |____| .__|_| |_|_| |_\\__, | / / / /\r\n =========|_|==============|___/=/_/_/_/\r\n :: Spring Boot ::                (v3.2.4)\r\n\r\n2026-09-17T00:55:05.070-04:00  INFO 1676 --- [java-backend] [           main] c.f.j.JavaBackendApplicationTests        : Starting JavaBackendApplicationTests using Java 21.0.12.1 with PID 1676 (started by Lucas in C:\\Users\\Lucas\\Documents\\finapp\\java-backend)\r\n2026-09-17T00:55:05.070-04:00  INFO 1676 --- [java-backend] [           main] c.f.j.JavaBackendApplicationTests        : No active profile set, falling back to 1 default profile: \"default\"\r\n2026-09-17T00:55:05.251-04:00  INFO 1676 --- [java-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.\r\n2026-09-17T00:55:05.262-04:00  INFO 1676 --- [java-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 5 ms. Found 0 JPA repository interfaces.\r\n2026-09-17T00:55:05.441-04:00  INFO 1676 --- [java-backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...\r\n2026-09-17T00:55:05.548-04:00  INFO 1676 --- [java-backend] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:2895cab5-d758-44ba-b36a-661b35c8fb86 user=SA\r\n2026-09-17T00:55:05.550-04:00  INFO 1676 --- [java-backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.\r\n2026-09-17T00:55:05.590-04:00  INFO 1676 --- [java-backend] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]\r\n2026-09-17T00:55:05.642-04:00  INFO 1676 --- [java-backend] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.4.4.Final\r\n2026-09-17T00:55:05.671-04:00  INFO 1676 --- [java-backend] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled\r\n2026-09-17T00:55:05.745-04:00  INFO 1676 --- [java-backend] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer\r\n2026-09-17T00:55:05.982-04:00  INFO 1676 --- [java-backend] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)\r\n2026-09-17T00:55:05.986-04:00  INFO 1676 --- [java-backend] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'\r\n2026-09-17T00:55:06.070-04:00  WARN 1676 --- [java-backend] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning\r\n2026-09-17T00:55:06.254-04:00  INFO 1676 --- [java-backend] [           main] c.f.j.JavaBackendApplicationTests        : Started JavaBackendApplicationTests in 1.206 seconds (process running for 3.455)\r\n[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.220 s -- in com.finapp.javabackend.JavaBackendApplicationTests\r\n[INFO] \r\n[INFO] Results:\r\n[INFO] \r\n[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0\r\n[INFO] \r\n[INFO] ------------------------------------------------------------------------\r\n[INFO] BUILD SUCCESS\r\n[INFO] ------------------------------------------------------------------------\r\n[INFO] Total time:  6.280 s\r\n[INFO] Finished at: 2026-09-17T00:55:06-04:00\r\n[INFO] ------------------------------------------------------------------------"
+      },
+      {
+        "number": 3,
+        "title": "feat: add global exception handling and 404 test coverage",
+        "merged_at": "2026-09-17T17:34:34Z",
+        "created_at": "2026-09-17T17:34:20Z",
+        "url": "https://github.com/clampett/finapp/pull/3",
+        "body": "PS C:\\Users\\Lucas\\Documents\\finapp\\java-backend> .\\mvnw test\r\n[INFO] Scanning for projects...\r\n[INFO] \r\n[INFO] ----------------------< com.finapp:java-backend >-----------------------\r\n[INFO] Building java-backend 0.0.1-SNAPSHOT\r\n[INFO]   from pom.xml\r\n[INFO] --------------------------------[ jar ]---------------------------------\r\n[INFO] \r\n[INFO] --- resources:3.3.1:resources (default-resources) @ java-backend ---\r\n[INFO] Copying 1 resource from src\\main\\resources to target\\classes\r\n[INFO] Copying 0 resource from src\\main\\resources to target\\classes\r\n[INFO] \r\n[INFO] --- compiler:3.11.0:compile (default-compile) @ java-backend ---\r\n[INFO] Changes detected - recompiling the module! :source\r\n[INFO] Compiling 6 source files with javac [debug release 17] to target\\classes\r\n[INFO] Annotation processing is enabled because one or more processors were found\r\n  on the class path. A future release of javac may disable annotation processing\r\n  unless at least one processor is specified by name (-processor), or a search\r\n  path is specified (--processor-path, --processor-module-path), or annotation\r\n  processing is enabled explicitly (-proc:only, -proc:full).\r\n  Use -Xlint:-options to suppress this message.\r\n  Use -proc:none to disable annotation processing.\r\n[INFO] \r\n[INFO] --- resources:3.3.1:testResources (default-testResources) @ java-backend ---\r\n[INFO] skip non existing resourceDirectory C:\\Users\\Lucas\\Documents\\finapp\\java-backend\\src\\test\\resources\r\n[INFO] \r\n[INFO] --- compiler:3.11.0:testCompile (default-testCompile) @ java-backend ---\r\n[INFO] Changes detected - recompiling the module! :dependency\r\n[INFO] Compiling 2 source files with javac [debug release 17] to target\\test-classes\r\n[INFO] Annotation processing is enabled because one or more processors were found\r\n  on the class path. A future release of javac may disable annotation processing\r\n  unless at least one processor is specified by name (-processor), or a search\r\n  path is specified (--processor-path, --processor-module-path), or annotation\r\n  processing is enabled explicitly (-proc:only, -proc:full).\r\n  Use -Xlint:-options to suppress this message.\r\n  Use -proc:none to disable annotation processing.\r\n[INFO] \r\n[INFO] --- surefire:3.1.2:test (default-test) @ java-backend ---\r\n[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider\r\n[INFO] \r\n[INFO] -------------------------------------------------------\r\n[INFO]  T E S T S\r\n[INFO] -------------------------------------------------------\r\n[INFO] Running com.finapp.javabackend.health.HealthControllerTest\r\n13:29:22.809 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.finapp.javabackend.health.HealthControllerTest]: HealthControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.\r\n13:29:22.919 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.finapp.javabackend.JavaBackendApplication for test class com.finapp.javabackend.health.HealthControllerTest\r\n13:29:23.003 [main] INFO org.springframework.boot.devtools.restart.RestartApplicationListener -- Restart disabled due to context in which it is running\r\n\r\n  .   ____          _            __ _ _\r\n /\\\\ / ___'_ __ _ _(_)_ __  __ _ \\ \\ \\ \\\r\n( ( )\\___ | '_ | '_| | '_ \\/ _` | \\ \\ \\ \\\r\n \\\\/  ___)| |_)| | | | | || (_| |  ) ) ) )\r\n  '  |____| .__|_| |_|_| |_\\__, | / / / /\r\n =========|_|==============|___/=/_/_/_/\r\n :: Spring Boot ::                (v3.2.4)\r\n\r\n2026-09-17T13:29:23.243-04:00  INFO 7024 --- [java-backend] [           main] c.f.j.health.HealthControllerTest        : Starting HealthControllerTest using Java 21.0.12.1 with PID 7024 (started by Lucas in C:\\Users\\Lucas\\Documents\\finapp\\java-backend)\r\n2026-09-17T13:29:23.244-04:00  INFO 7024 --- [java-backend] [           main] c.f.j.health.HealthControllerTest        : No active profile set, falling back to 1 default profile: \"default\"\r\n2026-09-17T13:29:23.967-04:00  INFO 7024 --- [java-backend] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''\r\n2026-09-17T13:29:23.967-04:00  INFO 7024 --- [java-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''\r\n2026-09-17T13:29:23.968-04:00  INFO 7024 --- [java-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms\r\n2026-09-17T13:29:23.992-04:00  INFO 7024 --- [java-backend] [           main] c.f.j.health.HealthControllerTest        : Started HealthControllerTest in 1.004 seconds (process running for 1.673)\r\nOpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended\r\nWARNING: A Java agent has been loaded dynamically (C:\\Users\\Lucas\\.m2\\repository\\net\\bytebuddy\\byte-buddy-agent\\1.14.12\\byte-buddy-agent-1.14.12.jar)\r\nWARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning\r\nWARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information\r\nWARNING: Dynamic loading of agents will be disallowed by default in a future release\r\n[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.920 s -- in com.finapp.javabackend.health.HealthControllerTest\r\n[INFO] Running com.finapp.javabackend.JavaBackendApplicationTests\r\n2026-09-17T13:29:24.602-04:00  INFO 7024 --- [java-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.finapp.javabackend.JavaBackendApplicationTests]: JavaBackendApplicationTests does not declare any static, non-private, non-final, nested classes annotated with @Configuration.\r\n2026-09-17T13:29:24.606-04:00  INFO 7024 --- [java-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.finapp.javabackend.JavaBackendApplication for test class com.finapp.javabackend.JavaBackendApplicationTests\r\n2026-09-17T13:29:24.612-04:00  INFO 7024 --- [java-backend] [           main] o.s.b.d.r.RestartApplicationListener     : Restart disabled due to context in which it is running\r\n\r\n  .   ____          _            __ _ _\r\n /\\\\ / ___'_ __ _ _(_)_ __  __ _ \\ \\ \\ \\\r\n( ( )\\___ | '_ | '_| | '_ \\/ _` | \\ \\ \\ \\\r\n \\\\/  ___)| |_)| | | | | || (_| |  ) ) ) )\r\n  '  |____| .__|_| |_|_| |_\\__, | / / / /\r\n =========|_|==============|___/=/_/_/_/\r\n :: Spring Boot ::                (v3.2.4)\r\n\r\n2026-09-17T13:29:24.637-04:00  INFO 7024 --- [java-backend] [           main] c.f.j.JavaBackendApplicationTests        : Starting JavaBackendApplicationTests using Java 21.0.12.1 with PID 7024 (started by Lucas in C:\\Users\\Lucas\\Documents\\finapp\\java-backend)\r\n2026-09-17T13:29:24.638-04:00  INFO 7024 --- [java-backend] [           main] c.f.j.JavaBackendApplicationTests        : No active profile set, falling back to 1 default profile: \"default\"\r\n2026-09-17T13:29:24.847-04:00  INFO 7024 --- [java-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.\r\n2026-09-17T13:29:24.861-04:00  INFO 7024 --- [java-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 5 ms. Found 0 JPA repository interfaces.\r\n2026-09-17T13:29:25.030-04:00  INFO 7024 --- [java-backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...\r\n2026-09-17T13:29:25.183-04:00  INFO 7024 --- [java-backend] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:d975a718-83af-4e55-aaff-6b6d868986f3 user=SA\r\n2026-09-17T13:29:25.184-04:00  INFO 7024 --- [java-backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.\r\n2026-09-17T13:29:25.226-04:00  INFO 7024 --- [java-backend] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]\r\n2026-09-17T13:29:25.287-04:00  INFO 7024 --- [java-backend] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.4.4.Final\r\n2026-09-17T13:29:25.314-04:00  INFO 7024 --- [java-backend] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled\r\n2026-09-17T13:29:25.397-04:00  INFO 7024 --- [java-backend] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer\r\n2026-09-17T13:29:25.670-04:00  INFO 7024 --- [java-backend] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)\r\n2026-09-17T13:29:25.672-04:00  INFO 7024 --- [java-backend] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'\r\n2026-09-17T13:29:25.737-04:00  WARN 7024 --- [java-backend] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning\r\n2026-09-17T13:29:25.956-04:00  INFO 7024 --- [java-backend] [           main] c.f.j.JavaBackendApplicationTests        : Started JavaBackendApplicationTests in 1.344 seconds (process running for 3.636)\r\n[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.362 s -- in com.finapp.javabackend.JavaBackendApplicationTests\r\n[INFO] \r\n[INFO] Results:\r\n[INFO] \r\n[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0\r\n[INFO] \r\n[INFO] ------------------------------------------------------------------------\r\n[INFO] BUILD SUCCESS\r\n[INFO] ------------------------------------------------------------------------\r\n[INFO] Total time:  6.792 s\r\n[INFO] Finished at: 2026-09-17T13:29:26-04:00\r\n[INFO] ------------------------------------------------------------------------"
+      },
+      {
+        "number": 4,
+        "title": "feat: add DTO's for later connection to database",
+        "merged_at": "2026-09-17T18:09:44Z",
+        "created_at": "2026-09-17T18:09:34Z",
+        "url": "https://github.com/clampett/finapp/pull/4",
+        "body": ""
+      },
+      {
+        "number": 5,
+        "title": "added Service and imp packages and skeleton for the Financial Calcula…",
+        "merged_at": "2026-09-17T19:02:56Z",
+        "created_at": "2026-09-17T19:02:46Z",
+        "url": "https://github.com/clampett/finapp/pull/5",
+        "body": "…tion Engine\r\n\r\n\r\n"
+      },
+      {
+        "number": 6,
+        "title": "Add GraphController tests and update backend services",
+        "merged_at": "2026-09-17T21:35:26Z",
+        "created_at": "2026-09-17T21:34:57Z",
+        "url": "https://github.com/clampett/finapp/pull/6",
+        "body": ""
+      },
+      {
+        "number": 7,
+        "title": "feat: implement graph controllers, entities, DTOs, and unit tests",
+        "merged_at": "2026-09-17T21:55:57Z",
+        "created_at": "2026-09-17T21:55:48Z",
+        "url": "https://github.com/clampett/finapp/pull/7",
+        "body": ""
+      },
+      {
+        "number": 8,
+        "title": "Set up the local host server",
+        "merged_at": "2026-09-18T04:15:08Z",
+        "created_at": "2026-09-18T04:14:59Z",
+        "url": "https://github.com/clampett/finapp/pull/8",
+        "body": ""
+      },
+      {
+        "number": 9,
+        "title": "Added DOD and User Story Deliverable",
+        "merged_at": "2026-09-24T01:00:58Z",
+        "created_at": "2026-09-24T00:59:20Z",
+        "url": "https://github.com/clampett/finapp/pull/9",
+        "body": ""
+      },
+      {
+        "number": 10,
+        "title": "Added PDF on how our users will input their data.",
+        "merged_at": "2026-09-24T14:20:15Z",
+        "created_at": "2026-09-24T02:21:50Z",
+        "url": "https://github.com/clampett/finapp/pull/10",
+        "body": ""
+      },
+      {
+        "number": 11,
+        "title": "Merge pull request #10 from clampett/docs-Lucas",
+        "merged_at": "2026-09-24T14:58:46Z",
+        "created_at": "2026-09-24T14:58:36Z",
+        "url": "https://github.com/clampett/finapp/pull/11",
+        "body": "Added PDF on how our users will input their data.\r\n\r\n\r\n"
+      },
+      {
+        "number": 12,
+        "title": "Updated the branch",
+        "merged_at": "2026-09-24T15:03:29Z",
+        "created_at": "2026-09-24T15:02:49Z",
+        "url": "https://github.com/clampett/finapp/pull/12",
+        "body": ""
+      },
+      {
+        "number": 13,
+        "title": "Backend javasb   lucas",
+        "merged_at": null,
+        "created_at": "2026-09-24T21:17:26Z",
+        "url": "https://github.com/clampett/finapp/pull/13",
+        "body": ""
+      },
+      {
+        "number": 14,
+        "title": "feat(backend): implement GraphController, JPA entities, and persistence endpoints",
+        "merged_at": "2026-09-25T00:34:49Z",
+        "created_at": "2026-09-24T22:01:39Z",
+        "url": "https://github.com/clampett/finapp/pull/14",
+        "body": "I got our core backend up and running (kinda) \r\nI created the main connection points (API endpoints at /api/v1/graph) that allow our app to save and load financial accounts (like salary, checking, and savings) and the money flows between them.   \r\nHow It Works -> NowSaving Data: When a user creates new accounts or connects them together, the system safely saves that information into our database.Loading \r\nData: The app can request the full financial setup at any time and get back an up-to-date summary of all balances, interest rates, and transfer amounts.   \r\nTested & Verified: I tested everything end-to-end to make sure data is properly saved, stored, and sent back without issues.\r\nWhy We Need This in Main?\r\nMerging this now gives our team a shared foundation: For Frontend: You now have real working endpoints to connect the user interface to, instead of using fake placeholder data. For Python & Simulation: The simulation engine can now read and update real account data directly from the backend. Once approved, everyone can pull main and start building on top of this system.\r\n\r\n<img width=\"1913\" height=\"925\" alt=\"Screenshot 2026-09-24 174536\" src=\"https://github.com/user-attachments/assets/a8f89f5a-e2f1-4a1a-a53e-97ee047c2fa6\" />\r\n<img width=\"2912\" height=\"658\" alt=\"Screenshot 2026-09-24 174809\" src=\"https://github.com/user-attachments/assets/2d8cd711-7c79-42a7-917a-109d9d195157\" />\r\n"
+      },
+      {
+        "number": 15,
+        "title": "Added Design Document",
+        "merged_at": "2026-10-01T03:49:38Z",
+        "created_at": "2026-10-01T02:38:23Z",
+        "url": "https://github.com/clampett/finapp/pull/15",
+        "body": "Design Document\r\n\r\n\r\n"
+      },
+      {
+        "number": 16,
+        "title": "Pushed Design Document to Main",
+        "merged_at": "2026-10-05T15:09:28Z",
+        "created_at": "2026-10-05T02:31:10Z",
+        "url": "https://github.com/clampett/finapp/pull/16",
+        "body": "This is version 2.1 of our design document, ready for submission or for light changes"
+      },
+      {
+        "number": 17,
+        "title": "Merging frontend w/ main",
+        "merged_at": "2026-10-05T17:57:52Z",
+        "created_at": "2026-10-05T17:09:40Z",
+        "url": "https://github.com/clampett/finapp/pull/17",
+        "body": "Frontend working (make sure you run `npm install` & then `npm run dev` to build everything). Docker is a bit of a mess but also works (at least for me, I don't know about anyone else)."
+      },
+      {
+        "number": 18,
+        "title": "Database braden",
+        "merged_at": "2026-10-06T20:59:37Z",
+        "created_at": "2026-10-06T19:43:12Z",
+        "url": "https://github.com/clampett/finapp/pull/18",
+        "body": "Created a database directory and an init.sql file that created tables for users, financial_profiles, financial_nodes, and node_edges.\r\n\r\nFilled tables with demo seed data for Recent Grad with Loans, Mid-Career Family, and Fire Strategist.\r\n\r\nTested locally with Postgres and confirmed all 4 tables are created and can be queried using the schema. \r\n\r\nMonthly income/expenses are stored on the edges (fixed_amount_flow), not as a node balance. Want to confirm that works for whoever reads this data. Also need to confirm if simulation runs will be added by Sean and Quinn.\r\n\r\ndocker-compose.yml doesn't have a postgres service yet, so this isn't part of the automated Docker stack yet."
+      },
+      {
+        "number": 19,
+        "title": "Pushing the database folder into my branch",
+        "merged_at": "2026-10-06T21:10:17Z",
+        "created_at": "2026-10-06T21:10:09Z",
+        "url": "https://github.com/clampett/finapp/pull/19",
+        "body": ""
+      },
+      {
+        "number": 20,
+        "title": "BIG UPDATE Feature: End-to-End Stack Integration (Postgres, Spring Boot, D3.js Visualization)",
+        "merged_at": "2026-10-07T02:14:58Z",
+        "created_at": "2026-10-06T22:57:38Z",
+        "url": "https://github.com/clampett/finapp/pull/20",
+        "body": "I connected the full stack from the database layer to the frontend UI, establishing the core data flow for the application and implementing the first interactive visual prototype.\r\n\r\nDatabase & Infrastructure\r\n\r\nUpdated docker-compose.yml to include a postgres:15-alpine service.\r\n\r\nConfigured volume mapping to automatically execute init.sql on container startup, successfully generating the schema and seeding the three initial user archetypes.\r\n\r\nBackend (Spring Boot)\r\n\r\nMigrated the application from the in-memory H2 database to PostgreSQL.\r\n\r\nCorrected JPA @Column mappings in FinancialNode and NodeEdge entities to align precisely with the database developer's SQL schema (user_id, current_balance, fixed_amount_flow).\r\n\r\nUpdated FinancialNodeRepository and NodeEdgeRepository with custom JPQL queries to filter records by user.\r\n\r\nRefactored GraphService and GraphController to retrieve user-specific graph payloads via a new GET /api/v1/graph/{userId} endpoint.\r\n\r\nFrontend (HTML/JS & D3)\r\n\r\nImported D3.js v7 via CDN in index.html.\r\n\r\nReplaced the initial health check fetch in main.js with a dynamic API call to the new user-specific graph endpoint.\r\n\r\nImplemented a D3 force-directed simulation to render the JSON payload as an interactive canvas.\r\n\r\nMapped backend node data to SVG circles and edge data to connecting lines.\r\n\r\nAdded styled text labels to display the node name alongside its dynamically formatted"
+      },
+      {
+        "number": 21,
+        "title": "Updating Readme on my branch",
+        "merged_at": "2026-10-07T15:32:28Z",
+        "created_at": "2026-10-07T15:31:36Z",
+        "url": "https://github.com/clampett/finapp/pull/21",
+        "body": ""
+      },
+      {
+        "number": 22,
+        "title": "Merge main with python-Quinn",
+        "merged_at": "2026-10-07T20:42:23Z",
+        "created_at": "2026-10-07T20:40:54Z",
+        "url": "https://github.com/clampett/finapp/pull/22",
+        "body": "updating python-Quinn with main branch"
+      },
+      {
+        "number": 23,
+        "title": "Add demo user login endpoint",
+        "merged_at": "2026-10-08T02:10:11Z",
+        "created_at": "2026-10-08T00:42:08Z",
+        "url": "https://github.com/clampett/finapp/pull/23",
+        "body": "Added a simple demo login endpoint for Sprint 1.\r\n\r\n- Added LoginRequest and LoginResponse DTOs\r\n- Added AuthController with POST /api/v1/auth/login\r\n- Added username lookup to UserRepository\r\n- Tested successful login with recent_grad / demo123\r\n- Tested invalid password returning 401 Unauthorized\r\n\r\nThis is temporary demo authentication and does not include password hashing or Spring Security yet."
+      },
+      {
+        "number": 24,
+        "title": "Add Python backend folder with health endpoint and simulation",
+        "merged_at": "2026-10-08T08:57:54Z",
+        "created_at": "2026-10-08T08:56:15Z",
+        "url": "https://github.com/clampett/finapp/pull/24",
+        "body": "Adds python-backend skeleton: health endpoint and Monte Carlo growth function"
+      },
+      {
+        "number": 25,
+        "title": "Updated my branch",
+        "merged_at": "2026-10-08T19:54:14Z",
+        "created_at": "2026-10-08T19:53:56Z",
+        "url": "https://github.com/clampett/finapp/pull/25",
+        "body": ""
+      },
+      {
+        "number": 26,
+        "title": "Java sb frontend lucas",
+        "merged_at": "2026-10-08T21:53:15Z",
+        "created_at": "2026-10-08T21:53:04Z",
+        "url": "https://github.com/clampett/finapp/pull/26",
+        "body": ""
+      },
+      {
+        "number": 27,
+        "title": "New frontend w/ typescript, react, tailwind, etc",
+        "merged_at": "2026-10-09T01:41:39Z",
+        "created_at": "2026-10-09T01:04:52Z",
+        "url": "https://github.com/clampett/finapp/pull/27",
+        "body": "To build, run `npm run dev` in the frontend directory.\nDocker should work as well. For me, I run `docker compose up --build` and that works for me. IDK about anyone else."
+      },
+      {
+        "number": 28,
+        "title": "Dev to my branch",
+        "merged_at": "2026-10-09T01:54:36Z",
+        "created_at": "2026-10-09T01:54:18Z",
+        "url": "https://github.com/clampett/finapp/pull/28",
+        "body": ""
+      },
+      {
+        "number": 29,
+        "title": "Java sb frontend lucas",
+        "merged_at": null,
+        "created_at": "2026-10-09T03:10:55Z",
+        "url": "https://github.com/clampett/finapp/pull/29",
+        "body": "Made the backend work with the new frontend and whitelisted the new 5173 port for Vite"
+      },
+      {
+        "number": 30,
+        "title": "UI Improvement & Node Animations",
+        "merged_at": null,
+        "created_at": "2026-10-09T18:45:10Z",
+        "url": "https://github.com/clampett/finapp/pull/30",
+        "body": "I'm just adding some of the stuff i was playing around with on our UI using veto and D3 please let me know if you don't like something or would like something changed like colors or something im open to suggestions i'm attaching some of the screenshots\n<img width=\"3835\" height=\"2037\" alt=\"Screenshot_2026-10-09_002043\" src=\"https://github.com/user-attachments/assets/41d8283f-386a-4951-9ffe-7f1fba67e2f0\" />\n<img width=\"3835\" height=\"2035\" alt=\"Screenshot_2026-10-09_002056\" src=\"https://github.com/user-attachments/assets/1bff01c2-635b-4df3-961e-b144ad589e97\" />\n\nhttps://github.com/user-attachments/assets/4b79834a-6df8-4e68-8eda-b8fe61c6fadf\n\n"
+      },
+      {
+        "number": 31,
+        "title": "Updates: Cleaned up frontend folders, fixed build errors, and polished the dashboard",
+        "merged_at": "2026-10-10T21:19:15Z",
+        "created_at": "2026-10-10T04:46:43Z",
+        "url": "https://github.com/clampett/finapp/pull/31",
+        "body": "Here are the fixes for the frontend code review, plus some final design tweaks for our dashboard so it looks great for the presentation.\n\nWhat I changed:\n\nCleaned up the landing page files and made sure Git ignores the auto-generated build folders so they don't keep uploading to GitHub.\n\nFixed that CSS bug so the app now successfully builds and runs from our main folder without crashing.\n\nUpdated our backend security rules so the graph data actually loads when we run the app on port 8080.\n\nGave the dashboard a sleeker, more professional look (swapped the bright turquoise for a clean blue and indigo theme) and updated the button names to match the three user profiles in our database.\n\nTested everything locally from the main folder, and both the landing page and the dashboard are linking up and working good now when running from frontend folder on port 8080.\n<img width=\"3835\" height=\"2041\" alt=\"Screenshot 2026-10-10 003435\" src=\"https://github.com/user-attachments/assets/9405a8d4-d7e9-468b-b479-05bf9fae873f\" />\n"
+      },
+      {
+        "number": 32,
+        "title": "Simple frontend for presentation",
+        "merged_at": "2026-10-11T23:43:35Z",
+        "created_at": "2026-10-11T20:21:08Z",
+        "url": "https://github.com/clampett/finapp/pull/32",
+        "body": "- Created a simple frontend that can change themes\n- Created/updated logos\n- Updated some npm build scripts\n- Restored some backend stuff I accidentally deleted\n\nlmk if there are any issues or questions!"
+      },
+      {
+        "number": 33,
+        "title": "implement topological sort, cash flow hard stop, and Monte Carlo integration",
+        "merged_at": "2026-10-13T21:44:21Z",
+        "created_at": "2026-10-12T06:16:42Z",
+        "url": "https://github.com/clampett/finapp/pull/33",
+        "body": "implements the POST /api/simulate endpoint to process financial graphs from the Java backend. It evaluates the monthly cash flow in chronological order, enforces a bankruptcy hard-stop if checking funds run out, and generates Monte Carlo projections for all investment nodes.\n\nAdded Pydantic models to validate the incoming JSON.\n\nImplemented topological sorting for correct cash flow ordering (Income -> Checking -> Expense).\n\nIntegratedMonte Carlo engine to run 30-year projections on investment nodes"
+      },
+      {
+        "number": 34,
+        "title": "Refines landing page UI, updated logo, and scaled dashboard node graph",
+        "merged_at": "2026-10-12T20:01:32Z",
+        "created_at": "2026-10-12T18:17:39Z",
+        "url": "https://github.com/clampett/finapp/pull/34",
+        "body": "I changed the colors to make it more seamless to our live demo and keep everything more concise.\nWe haven't voted on a logo yet so I just changed the f$napp logo with the logo I have for the dashboard just to keep everything more tight and seamless, if that's ok with you, don't mean to step on your work.\nI also updated the how it works section to reflect more what we are actually doing just so that there's no confusion. \nI fixed some scaling issues when going from our landing page to our demo.\nI added a live demo clickable object, so the user doesn't have to login to see the demo.  \n<img width=\"3835\" height=\"2037\" alt=\"Screenshot 2026-10-12 134156\" src=\"https://github.com/user-attachments/assets/c16ad9c3-9526-44d2-b4b5-dd9951773084\" />\n<img width=\"3835\" height=\"232\" alt=\"Screenshot 2026-10-12 134213\" src=\"https://github.com/user-attachments/assets/bb064694-befa-4c9c-a55c-b223e4bc5fbd\" />\n<img width=\"3835\" height=\"941\" alt=\"Screenshot 2026-10-12 134218\" src=\"https://github.com/user-attachments/assets/caf9293e-2010-49e3-b731-1561a8554e75\" />\n<img width=\"3832\" height=\"2041\" alt=\"Screenshot 2026-10-12 134235\" src=\"https://github.com/user-attachments/assets/d17ffe3b-a98c-4767-b84f-3ca2c23d47ea\" />\n<img width=\"918\" height=\"179\" alt=\"Screenshot 2026-10-12 134241\" src=\"https://github.com/user-attachments/assets/ca6b90f2-9fa5-4b4e-b968-bd81bb4c1b6b\" />\n"
+      },
+      {
+        "number": 35,
+        "title": "Add python-backend Dockerfile and compose service",
+        "merged_at": "2026-10-12T22:54:41Z",
+        "created_at": "2026-10-12T22:04:16Z",
+        "url": "https://github.com/clampett/finapp/pull/35",
+        "body": "Adds a Dockerfile for the Python service and a python-backend service in docker-compose.yml, so the Python service now starts along with the rest of the app. `.env.example` now lists `ANTHROPIC_API_KEY` and `PYTHON_SERVICE_URL`."
+      },
+      {
+        "number": 36,
+        "title": "updating market-data-cache with dev",
+        "merged_at": "2026-10-12T23:14:42Z",
+        "created_at": "2026-10-12T23:14:32Z",
+        "url": "https://github.com/clampett/finapp/pull/36",
+        "body": ""
+      },
+      {
+        "number": 37,
+        "title": "Feature/custom 404",
+        "merged_at": null,
+        "created_at": "2026-10-13T13:00:05Z",
+        "url": "https://github.com/clampett/finapp/pull/37",
+        "body": ""
+      },
+      {
+        "number": 38,
+        "title": "Added custom 404 page",
+        "merged_at": "2026-10-13T17:33:02Z",
+        "created_at": "2026-10-13T16:27:13Z",
+        "url": "https://github.com/clampett/finapp/pull/38",
+        "body": "- Also modified landing page title\n- Also added the stuff from Sean's pr"
+      },
+      {
+        "number": 39,
+        "title": "Market data cache",
+        "merged_at": "2026-10-13T21:10:35Z",
+        "created_at": "2026-10-13T19:23:11Z",
+        "url": "https://github.com/clampett/finapp/pull/39",
+        "body": "Adds the market data pipeline for the simulation. `asset_classes.py` maps asset classes to tickers (US_STOCKS → VOO, BONDS → AGG, plus INTL_STOCKS → VXUS and REAL_ESTATE → VNQ as proposals). `price_cache.py` caches 10 years of daily prices in SQLite so we don't get rate limited by Yahoo. `market_data.py` adds `get_market_stats(asset_class)`, which returns the 10-year `cagr`, `expected_annual_return`, and `annual_volatility`.\n"
+      },
+      {
+        "number": 40,
+        "title": "Python integration lp",
+        "merged_at": "2026-10-14T13:05:39Z",
+        "created_at": "2026-10-14T05:05:07Z",
+        "url": "https://github.com/clampett/finapp/pull/40",
+        "body": "I integrated our Python monte Carlo logic (see attached screenshots) into our app, and set up a powershell script start.ps1 so it's easier for me and for windows users to run the whole thing with just one command. I also made the node canvas/grid look nicer. And lastly I changed some of the values we had for our archetypes for the demo to make it work better with our monte carlo graphs.\n<img width=\"3826\" height=\"1913\" alt=\"image\" src=\"https://github.com/user-attachments/assets/bfb7abaf-a326-467b-972c-ee55f1c07410\" />\n<img width=\"2306\" height=\"1319\" alt=\"image\" src=\"https://github.com/user-attachments/assets/b0885276-c9c6-4268-bfef-d6079cfcf511\" />\n<img width=\"3034\" height=\"1692\" alt=\"image\" src=\"https://github.com/user-attachments/assets/29dca5ba-777b-440d-b844-fb820e66e4f0\" />\n<img width=\"3835\" height=\"2041\" alt=\"image\" src=\"https://github.com/user-attachments/assets/800fed69-2bbe-4c84-b043-0bbb98afe513\" />\n"
+      },
+      {
+        "number": 41,
+        "title": "merging dev into main after Sprint 1",
+        "merged_at": "2026-10-14T23:30:15Z",
+        "created_at": "2026-10-14T23:29:57Z",
+        "url": "https://github.com/clampett/finapp/pull/41",
+        "body": ""
+      },
+      {
+        "number": 42,
+        "title": "Added sprint1 pptx",
+        "merged_at": "2026-10-15T02:01:53Z",
+        "created_at": "2026-10-15T02:00:21Z",
+        "url": "https://github.com/clampett/finapp/pull/42",
+        "body": "Just adding the sprint 1 powerpoint to main"
+      },
+      {
+        "number": 43,
+        "title": "Adding updated Readme into dev",
+        "merged_at": "2026-10-15T02:43:43Z",
+        "created_at": "2026-10-15T02:03:24Z",
+        "url": "https://github.com/clampett/finapp/pull/43",
+        "body": "Just adding our updated Readme into dev"
+      },
+      {
+        "number": 44,
+        "title": "Added database folder structure, separated demo dashboard from real dashboard",
+        "merged_at": "2026-10-17T16:53:06Z",
+        "created_at": "2026-10-16T05:34:22Z",
+        "url": "https://github.com/clampett/finapp/pull/44",
+        "body": "I restructured the database folder at the project root into 01_schema.sql and 02_seed_archetypes.sql to separate the core schema from demo data, and updated the docker-compose.yml file to mount the entire ./database directory directly into PostgreSQL's initialization path.\n\nI also separated the public demo dashboard from the real user dashboard by checking for a ?demo=true query parameter, ensuring logged-in users start with a clean, empty canvas while visitors using the landing page demo can toggle between the pre-loaded archetypes. Additionally, I fixed TypeScript prop errors across App.tsx and graphs.tsx, and ensured the D3 node graph blueprint canvas renders smoothly.\n\nImportant Setup Instructions:\nBecause the database structure has changed, please make sure to wipe your old Docker database volume before starting the app so PostgreSQL can run the new SQL initialization files correctly:\n\nPowerShell\ndocker compose down -v\ndocker compose up -d --build\nIf your database tables are already initialized and you need to manually seed the demo archetypes into the container, run:\n\nPowerShell\nGet-Content database/01_schema.sql | docker exec -i finapp-db-1 psql -U postgres -d finapp\nGet-Content database/02_seed_archetypes.sql | docker exec -i finapp-db-1 ps\n\n<img width=\"3835\" height=\"2046\" alt=\"Screenshot 2026-10-16 011425\" src=\"https://github.com/user-attachments/assets/81a92746-94ed-449a-99f2-e85e7c65137f\" />\n<img width=\"3835\" height=\"2041\" alt=\"Screenshot 2026-10-16 011432\" src=\"https://github.com/user-attachments/assets/b22268b0-32c2-4638-82b4-b2d1bd6c0bc7\" />\n<img width=\"3835\" height=\"2039\" alt=\"Screenshot 2026-10-16 012954\" src=\"https://github.com/user-attachments/assets/54101bb5-f901-406c-8288-e036d5ffd653\" />\n\n"
+      },
+      {
+        "number": 45,
+        "title": "add user_sessions table to dev",
+        "merged_at": "2026-10-19T02:30:38Z",
+        "created_at": "2026-10-19T01:32:39Z",
+        "url": "https://github.com/clampett/finapp/pull/45",
+        "body": "Updated 01_schema.sql with the new user_sessions table and a prevention check against expired sessions being created."
+      },
+      {
+        "number": 46,
+        "title": "integrate markov regime sim and debt waterfall optimizer",
+        "merged_at": "2026-10-19T13:59:05Z",
+        "created_at": "2026-10-19T05:38:58Z",
+        "url": "https://github.com/clampett/finapp/pull/46",
+        "body": "Added app/debt_waterfall.py: Implements dynamic compounding interest and priority-queue payoff strategies (Avalanche/Snowball). It tracks month-by-month balances and automatically rolls over liberated minimum payments into a cash-flow surplus once a debt hits zero.\n\nAdded app/markov_simulator.py: Replaces the static normal distribution with a Hidden Markov State Machine (Bull/Bear states) to properly model fat tails and extended market downturns.\n\nUpdated app/routers/simulate.py: Refactored the POST /api/simulate endpoint to connect the pipeline. It now extracts debt/investment nodes from the incoming GraphDTO, runs the waterfall optimizer, and feeds the resulting liberated cash flow directly into the Markov simulator parameterized by real-world API data (get_market_stats)."
+      },
+      {
+        "number": 47,
+        "title": "Login Functionality with secure BCrypt authentication, Flyway database migrations for our postgre database, and authentication basics",
+        "merged_at": null,
+        "created_at": "2026-10-20T04:06:40Z",
+        "url": "https://github.com/clampett/finapp/pull/47",
+        "body": "I implemented a secure, bank-grade authentication system and migrated our database architecture to Flyway version control.\n\nHere is a summary of what I completed:\n\nImplemented secure BCrypt password hashing and user session management backed by PostgreSQL and Spring Security.\n\nCreated a dedicated verification flow featuring an automated 6-digit email code generator with console fallback support.\n\nDeveloped a responsive frontend verification page (verify.html) with auto-advancing code inputs.\n\nSeparated the public demo mode from the real user dashboard using route guards and tab-secure sessionStorage.\n\nMigrated all database schemas and seed configurations from root scripts into native Flyway version-controlled migrations (V1, V2, and V3).\n\n⚠️ Important Notice for Reviewers Regarding the Database:\nI updated our database management to use Flyway so that user data is preserved across container restarts. Please be extremely careful NOT to run docker compose down -v anymore, as the -v flag deletes the persistent database volume and will wipe all registered users.\n\nTo run the updated project with the new Flyway structure, use:\n\nPowerShell or Linux\ndocker compose down\ndocker compose up -d db\n\nPowerShell only\n.\\start.ps1\n\n\n<img width=\"1913\" height=\"1029\" alt=\"Screenshot 2026-10-19 222255\" src=\"https://github.com/user-attachments/assets/b004d0e2-b379-4dd6-9096-a6a4f5bc1a97\" />\n<img width=\"3835\" height=\"2048\" alt=\"Screenshot 2026-10-19 235407\" src=\"https://github.com/user-attachments/assets/22496005-2b76-47c3-8d26-f3e2809e94d6\" />\n<img width=\"3832\" height=\"2041\" alt=\"Screenshot 2026-10-19 235419\" src=\"https://github.com/user-attachments/assets/b9a00a09-d64a-46ff-8ab6-09111d0cdeda\" />\n<img width=\"3835\" height=\"2044\" alt=\"Screenshot 2026-10-19 235503\" src=\"https://github.com/user-attachments/assets/fcee6cca-6093-4af8-ba7d-e37a6eaff266\" />\n<img width=\"1190\" height=\"347\" alt=\"Screenshot 2026-10-19 235519\" src=\"https://github.com/user-attachments/assets/787baab1-0e47-4a08-9bd7-248a4cc51d35\" />\n<img width=\"3835\" height=\"2028\" alt=\"Screenshot 2026-10-19 235530\" src=\"https://github.com/user-attachments/assets/ae812e4c-b890-4060-a4d7-85998d19b4ff\" />\n<img width=\"3835\" height=\"1988\" alt=\"Screenshot 2026-10-19 235548\" src=\"https://github.com/user-attachments/assets/4ee30f73-31b4-4ae5-a219-ca717d8e658b\" />\n<img width=\"3835\" height=\"2044\" alt=\"Screenshot 2026-10-19 235557\" src=\"https://github.com/user-attachments/assets/ed7dc3c9-4eee-499b-bd71-83e525883a2f\" />\n<img width=\"1919\" height=\"2002\" alt=\"Screenshot 2026-10-19 235614\" src=\"https://github.com/user-attachments/assets/f1e931e9-29da-4092-a994-f792a6908c26\" />"
+      },
+      {
+        "number": 48,
+        "title": "Fixed Security Issue \"Server-side URL redirect\"",
+        "merged_at": "2026-10-20T16:16:40Z",
+        "created_at": "2026-10-20T16:11:42Z",
+        "url": "https://github.com/clampett/finapp/pull/48",
+        "body": ""
+      },
+      {
+        "number": 49,
+        "title": "BIG UPDATE -> Improved UI, Node graphs, simulations, did the login logic, landing page, and database.",
+        "merged_at": "2026-10-21T02:10:47Z",
+        "created_at": "2026-10-20T22:02:58Z",
+        "url": "https://github.com/clampett/finapp/pull/49",
+        "body": "## What I’ve changed\n\nI’ve made the Node Graph workspace more useful for building and testing financial scenarios, and I’ve updated the landing and account pages to match it.\n\n- Added node editing, account types, balances, APRs, and debt payment overrides.\n- Added connection management, search, zoom controls, and automatic graph fitting.\n- Added local scenario drafts and JSON import/export.\n- Redesigned the simulation panels with responsive layouts, clearer tooltips, time-horizon controls, and result exports.\n- Updated the landing page with an interactive preview and links that open the selected demo profile.\n- Changed our database system to just work on the backend using freeway for version control\n- Made our python communicate exclusively with just the backend, not frontend like before.\n- Restyled the sign-in, registration, and verification pages, with inline feedback and clearer form controls.\n\n## Simulation fixes\n\nI’ve separated cash, investments, and debt so market returns are no longer applied directly to negative net worth. Uninvested surplus now stays in cash, and monthly shortfalls draw down available assets before creating new borrowing.\n\nI’ve also corrected the debt payment calculations so minimums are counted once, freed payments roll into remaining loans, and the chart stops at the actual payoff month. Debt remaining at the end of a simulation is now shown as unpaid rather than given a misleading payoff date.\n\n## Startup\n\nI’ve updated `start.ps1` to build both frontend packages, handle missing optional containers in Windows PowerShell, and display Spring Boot logs and verification codes live in the launch terminal.\n\n## Validation\n\nI’ve run the frontend builds and dashboard lint check, passed 13 Python tests and 10 Java tests, and checked the demo flows and responsive layouts in the browser. I’ve also tested the PowerShell startup helpers and live log output.\n\n## Current limits\n\nScenario edits are still saved locally in the browser rather than synced to PostgreSQL. The forecasts use fixed, illustrative market assumptions, and full cash routing through every connection remains unfinished.\n\n## Screenshots\n\n### Node Graph workspace\n![Updated Node Graph workspace]\n<img width=\"3835\" height=\"2044\" alt=\"image\" src=\"https://github.com/user-attachments/assets/2d29a4e8-dd7a-4344-a506-35e0451ff09d\" />\n\n### Simulation panel\n![Updated simulation panel]\n<img width=\"3835\" height=\"2041\" alt=\"image\" src=\"https://github.com/user-attachments/assets/31178c4e-0aa5-4129-900e-5d58f436e143\" />\n\n\n### Landing page\n![Updated landing page]\n<img width=\"3835\" height=\"2041\" alt=\"image\" src=\"https://github.com/user-attachments/assets/645aea4c-3a94-4527-a0e4-0d3d28256c5c\" />\n"
+      },
+      {
+        "number": 50,
+        "title": "update completed in `user-stories.tsv`",
+        "merged_at": "2026-10-21T15:42:00Z",
+        "created_at": "2026-10-21T15:39:54Z",
+        "url": "https://github.com/clampett/finapp/pull/50",
+        "body": ""
+      },
+      {
+        "number": 51,
+        "title": "Let everyone sign in to the same FinApp from any computer",
+        "merged_at": null,
+        "created_at": "2026-10-21T16:03:30Z",
+        "url": "https://github.com/clampett/finapp/pull/51",
+        "body": "## What I have changed\n\nI have fixed the issue where an account created on one computer could not be used on another. Previously, each locally launched backend had connected to a separate database, which explained why the same login could work on my desktop and fail on my laptop.\n\nI have moved our existing accounts into one shared database and deployed a shared FinApp server. Everyone can now open **https://finapp-team-dev.onrender.com** and use the existing development account:\n\n- **Username:** `testuser`\n- **Password:** `test123`\n\nI have verified that this account has worked through the public login page and opened the Node Graph workspace. Teammates have no need to create Neon accounts, receive database invitations, copy .env files, or configure database passwords.\n\n## What Neon has been used for\n\nI have used **Neon** to host our PostgreSQL database outside our individual computers. It has provided the shared storage for FinApp accounts, password hashes, login sessions, and the existing database records. Neon has stored the data; it has not hosted our application pages or run Spring Boot.\n\nI have backed up the original local database and migrated all **11 user records**, along with the other existing tables. I have preserved the user IDs and existing password hashes, so I have not reset passwords or replaced the test account.\n\nThe application has continued to use **BCrypt password hashes**, rather than plaintext passwords. During login, Spring Boot has checked the submitted password against the stored hash.\n\nBecause the database has been hosted independently, running `docker compose down -v` on a teammate's computer cannot remove it. I have also added backup and guarded import scripts. Hosting has not made the data impossible to delete, so backups have remained necessary.\n\n## What Render has been used for\n\nI have used **Render** to run the actual FinApp application that everyone connects to. Render has hosted the frontend gateway, Spring Boot backend, and Python simulation service together in one Docker image. These services have displayed the application, processed logins, loaded workspaces, and calculated forecasts.\n\nThe flow has been:\n\n**Browser → FinApp hosted on Render → PostgreSQL hosted on Neon**\n\nI have kept Java and Python on internal container addresses and exposed the frontend gateway as the public entry point. I have stored the database connection credentials in Render's private environment settings. I have committed only the public application URL in `shared-backend.json`; I have kept private credentials and database backups out of Git.\n\nI have kept both services on their **free plans**. Render's Free instance has been configured to sleep during inactivity, so the first visit after a quiet period can take time to load. I have increased the login timeout to allow for that wake-up period and disabled automatic deployments for the shared service.\n\n## How I have updated local development\n\nI have changed the default `./start.ps1` workflow to build and serve the local frontend while forwarding API requests to the shared server. This has let teammates work on the frontend and use the same test account without running their own database or signing into Neon.\n\nI have preserved separate backend development paths:\n\n- `./start.ps1 -Mode local` for a deliberately isolated local stack.\n- `./start.ps1 -Mode server` for the backend owner's local Spring Boot work against the configured shared database.\n- `./start-docker.ps1` for the backend owner's original multi-container workflow.\n\nI have retained Spring Boot terminal output for the local backend path, converted startup output to plain ASCII, and protected the local PostgreSQL volume from Compose volume removal.\n\n## What I have checked before exposing the shared server\n\nI have connected the existing session cookie to backend authentication, added expiration and workspace-owner checks, and retained public access to the seeded demos. I have configured Secure/HttpOnly cookies for hosted HTTPS and preserved them through the frontend gateway.\n\nI have blocked the old bulk graph-write endpoint because it had no ownership validation. I have retained the dashboard's node editing, import/export, and browser drafts. **Scenario edits have still been stored in browser local storage; shared login has not introduced server-side synchronization of those drafts.** Full authenticated graph persistence has remained separate work.\n\nI have also added hosting instructions, database recovery guidance, and the requested optional Neon agent skills and project-scoped OAuth MCP configuration. Those agent tools have not been required for teammates to use FinApp.\n\n## How I have verified it\n\n- I have passed all **16 Java tests**, including the new tests with real security filters.\n- I have passed both API gateway tests for request forwarding, session cookies, response handling, and invalid upstream configuration.\n- I have built the deployment image and tested login, sessions, public demos, and a Python forecast under **512 MB RAM / 0.1 CPU** limits. The tested runtime has used approximately **255 MB**.\n- I have verified two independent clients using the existing shared test credentials on the public server.\n- I have verified the hosted landing page, private workspace access, anonymous rejection, Secure/HttpOnly cookies, and a live forecast.\n- I have verified that an external local volume has survived `compose down -v` in an isolated test.\n- I have checked the staged files for the actual database password before publishing.\n\nI have opened this PR from `login_database_sync_LP` into `dev`. I have not merged it.\n"
+      },
+      {
+        "number": 52,
+        "title": "Login Logic done + other miscellaneous work",
+        "merged_at": "2026-10-22T21:51:02Z",
+        "created_at": "2026-10-22T01:58:57Z",
+        "url": "https://github.com/clampett/finapp/pull/52",
+        "body": "I have improved the dashboard, simulations, login flow, and local development setup. I have also organized the code and added comments to make it easier to understand and debug.\n\nDashboard and landing page\n- I have updated the dashboard layout, navigation, charts, and simulation panels.\n- I have kept the Node Graph name and restored our teal-circle FinApp logo.\n- I have added node and connection editing, search, zoom, fit-to-view, and scenario import/export.\n- I have saved scenario drafts separately for each user and demo profile in browser storage.\n- I have updated the landing, login, registration, and verification pages to match the dashboard.\n- I have connected the landing page previews to the three demo profiles.\n\nSimulations\n- I have corrected how cash, investments, debt, payments, and monthly surplus have been handled.\n- I have improved the Monte Carlo and Markov forecasts, inflation adjustment, chart labels, and explanations.\n- I have corrected the debt comparisons so minimum payments have been counted once and freed payments have been applied to remaining loans.\n- I have added input validation, request cancellation, timeouts, and clearer error messages.\n\nAccounts and local development\n- I have switched normal development back to local services, removing the need for Render or Neon during development.\n- I have added an automatically created development account: testuser / test123, with a starting node scenario.\n- I have kept account passwords stored as BCrypt hashes in local PostgreSQL.\n- I have restored verification codes in the Spring Boot terminal and added code resending.\n- I have fixed sign-out and Back/Forward navigation so an old dashboard cannot reopen after logout.\n- I have updated start.ps1 to build the frontend, start local services, display backend logs, and use readable ASCII output.\n- I have preserved database storage across container recreation and added backup support.\n\nEach developer has a separate local database. The same test credentials have been provided for everyone, while scenario examples can be shared through JSON export/import.\n\nCode cleanup and testing\n- I have formatted the frontend, Java, Python, and PowerShell code.\n- I have separated the canvas and account editor into their own components.\n- I have added explanatory comments while preserving every existing comment.\n- I have added formatting tools and a code guide showing where to debug each feature.\n\nI have passed 27 Java tests, 23 Python tests, and six API/session tests, along with the frontend builds, lint, and formatting checks."
+      },
+      {
+        "number": 53,
+        "title": "Bump shell-quote and concurrently in /frontend/landing",
+        "merged_at": "2026-10-22T21:15:04Z",
+        "created_at": "2026-10-22T21:10:31Z",
+        "url": "https://github.com/clampett/finapp/pull/53",
+        "body": "Bumps [shell-quote](https://github.com/ljharb/shell-quote) to 1.12.0 and updates ancestor dependency [concurrently](https://github.com/open-cli-tools/concurrently). These dependencies need to be updated together.\n\nUpdates `shell-quote` from 1.9.0 to 1.12.0\n<details>\n<summary>Changelog</summary>\n<p><em>Sourced from <a href=\"https://github.com/ljharb/shell-quote/blob/main/CHANGELOG.md\">shell-quote's changelog</a>.</em></p>\n<blockquote>\n<h2><a href=\"https://github.com/ljharb/shell-quote/compare/v1.11.0...v1.12.0\">v1.12.0</a> - 2026-10-02</h2>\n<h3>Fixed</h3>\n<ul>\n<li>[New] <code>parse</code>: support here-documents (<code>&amp;lt;&amp;lt;</code>) <a href=\"https://redirect.github.com/ljharb/shell-quote/issues/31\"><code>[#31](https://github.com/ljharb/shell-quote/issues/31)</code></a></li>\n</ul>\n<h3>Commits</h3>\n<ul>\n<li>[New] <code>parse</code>: support tab-stripping here-documents (<code>&amp;lt;&amp;lt;-</code>) <a href=\"https://github.com/ljharb/shell-quote/commit/dbfac376d4065d37539d3abdb5e76847f93797d3\"><code>dbfac37</code></a></li>\n<li>[New] <code>parse</code>: support output process substitution (<code>&amp;gt;(</code>) <a href=\"https://github.com/ljharb/shell-quote/commit/20533154bb57809c80f55318b8493aef49505f4e\"><code>2053315</code></a></li>\n<li>[New] <code>parse</code>: support the <code>case</code> test-next terminator (<code>;;&amp;</code>) <a href=\"https://github.com/ljharb/shell-quote/commit/7d688b9bec1917a22cccd4d4c887128a9c66e8a0\"><code>7d688b9</code></a></li>\n<li>[New] <code>parse</code>: support the <code>case</code> fall-through terminator (<code>;&amp;</code>) <a href=\"https://github.com/ljharb/shell-quote/commit/f27010ed04bcd925795b350afb1c49e36bbd1ba3\"><code>f27010e</code></a></li>\n<li>[New] <code>parse</code>: support redirecting output despite <code>noclobber</code> (<code>&amp;gt;|</code>) <a href=\"https://github.com/ljharb/shell-quote/commit/b78d19c14da6356cc12c46b3478203247ab8a295\"><code>b78d19c</code></a></li>\n<li>[New] <code>parse</code>: support opening a file for reading and writing (<code>&amp;lt;&amp;gt;</code>) <a href=\"https://github.com/ljharb/shell-quote/commit/21cc333eb0ce5bf094f595b7fdc01b3447ffd4b0\"><code>21cc333</code></a></li>\n<li>[New] <code>parse</code>: support redirecting stdout and stderr (<code>&amp;&amp;gt;</code>) <a href=\"https://github.com/ljharb/shell-quote/commit/6ad6cd215f89adcc29dd601e085fa54083c2f911\"><code>6ad6cd2</code></a></li>\n<li>[New] <code>parse</code>: support appending stdout and stderr (<code>&amp;&amp;gt;&amp;gt;</code>) <a href=\"https://github.com/ljharb/shell-quote/commit/90cde9cfd8af30fcb65e9fd2cb2f9e181d3f103b\"><code>90cde9c</code></a></li>\n<li>[Dev Deps] update <code>@ljharb/eslint-config</code> <a href=\"https://github.com/ljharb/shell-quote/commit/3a7b4ae3960c3ff4413932e276c5b0ecb3a2b456\"><code>3a7b4ae</code></a></li>\n</ul>\n<h2><a href=\"https://github.com/ljharb/shell-quote/compare/v1.10.0...v1.11.0\">v1.11.0</a> - 2026-09-29</h2>\n<h3>Fixed</h3>\n<ul>\n<li>[Refactor] <code>quote</code>: drop a replace that can never match in the single-quote branch <a href=\"https://redirect.github.com/ljharb/shell-quote/issues/15\"><code>[#15](https://github.com/ljharb/shell-quote/issues/15)</code></a></li>\n<li>[New] <code>parse</code>: support bash ANSI-C quoting (<code>$'...'</code>) <a href=\"https://redirect.github.com/ljharb/shell-quote/issues/32\"><code>[#32](https://github.com/ljharb/shell-quote/issues/32)</code></a></li>\n</ul>\n<h3>Commits</h3>\n<ul>\n<li>[Fix] <code>quote</code>: reject line terminators in tokens after a <code>comment</code> <a href=\"https://github.com/ljharb/shell-quote/commit/6002b2ed90c6b83095eb272b6b0adaf3a172b0bc\"><code>6002b2e</code></a></li>\n<li>[Fix] <code>parse</code>: preserve text after special shell parameters <a href=\"https://github.com/ljharb/shell-quote/commit/81b08a532e898a3627f9305fa13d643ffa82a9d3\"><code>81b08a5</code></a></li>\n<li>[Fix] <code>parse</code>: an escaped backslash does not escape the character after it <a href=\"https://github.com/ljharb/shell-quote/commit/d708019016ce26e1a8a05af4b296e35ef8095c9e\"><code>d708019</code></a></li>\n<li>[Fix] <code>quote</code>: preserve <code>!</code> in arguments that also contain <code>'</code> <a href=\"https://github.com/ljharb/shell-quote/commit/ad399279dbbbd086967d2040c1558b4888b074e6\"><code>ad39927</code></a></li>\n<li>[Fix] <code>parse</code>: treat <code>$_name</code> as a variable name, not <code>$_</code> followed by text <a href=\"https://github.com/ljharb/shell-quote/commit/28f88cd422ae4046aca9556c4b74ca90b0ea7f6b\"><code>28f88cd</code></a></li>\n<li>[Fix] <code>quote</code>: preserve empty glob patterns <a href=\"https://github.com/ljharb/shell-quote/commit/35c9b97a744211091b772f145bef0b6a5562b68e\"><code>35c9b97</code></a></li>\n<li>[Fix] <code>quote</code>: escape <code>~</code> in glob patterns to prevent shell tilde-expansion <a href=\"https://github.com/ljharb/shell-quote/commit/239d49cae6d231436ea4e676850037018c790c49\"><code>239d49c</code></a></li>\n<li>[Dev Deps] update <code>@ljharb/eslint-config</code>, <code>auto-changelog</code>, <code>eslint</code>, <code>evalmd</code> <a href=\"https://github.com/ljharb/shell-quote/commit/b1e406ed4287a134cc649db47b9a59e21b304472\"><code>b1e406e</code></a></li>\n<li>[meta] npmignore some files <a href=\"https://github.com/ljharb/shell-quote/commit/ebfc3080cf5f68db5edfddfba49dc8c4ccacd2d5\"><code>ebfc308</code></a></li>\n<li>[actions] add permissions <a href=\"https://github.com/ljharb/shell-quote/commit/3429b0d349211786765e9e68478e029d96ad44e9\"><code>3429b0d</code></a></li>\n<li>[actions] set least-privilege <code>cache-mode</code> <a href=\"https://github.com/ljharb/shell-quote/commit/36f23944db50dd3f0df4da9c7cba0bb63df05f64\"><code>36f2394</code></a></li>\n<li>[Dev Deps] update <code>eslint</code> <a href=\"https://github.com/ljharb/shell-quote/commit/6de9a41ecfc4fe9f9546df08866c8ead039f8909\"><code>6de9a41</code></a></li>\n</ul>\n<h2><a href=\"https://github.com/ljharb/shell-quote/compare/v1.9.0...v1.10.0\">v1.10.0</a> - 2026-07-10</h2>\n<h3>Merged</h3>\n<ul>\n<li>[New] <code>parse</code>: add opt-in <code>splitUnquoted</code> option for shell field-splitting of unquoted expansions <a href=\"https://redirect.github.com/ljharb/shell-quote/pull/1\"><code>[#1](https://github.com/ljharb/shell-quote/issues/1)</code></a></li>\n</ul>\n<h3>Commits</h3>\n<ul>\n<li>[Fix] <code>parse</code>: match nested <code>${...}</code> braces so nested parameter expansion is consumed as one substitution <a href=\"https://github.com/ljharb/shell-quote/commit/c0842c8a7a034066da2496a75e91cbe500ff736c\"><code>c0842c8</code></a></li>\n<li>[Tests] <code>parse</code>: pin single-quote literalness and unmatched-quote handling <a href=\"https://github.com/ljharb/shell-quote/commit/a0d03e35c8ede24016502c4433b8f5d6b3100a62\"><code>a0d03e3</code></a></li>\n</ul>\n<!-- raw HTML omitted -->\n</blockquote>\n<p>... (truncated)</p>\n</details>\n<details>\n<summary>Commits</summary>\n<ul>\n<li><a href=\"https://github.com/ljharb/shell-quote/commit/6ecb8aa618ba6dc6c3b087fce6d7660320d2adeb\"><code>6ecb8aa</code></a> v1.12.0</li>\n<li><a href=\"https://github.com/ljharb/shell-quote/commit/3a7b4ae3960c3ff4413932e276c5b0ecb3a2b456\"><code>3a7b4ae</code></a> [Dev Deps] update <code>@ljharb/eslint-config</code></li>\n<li><a href=\"https://github.com/ljharb/shell-quote/commit/7d688b9bec1917a22cccd4d4c887128a9c66e8a0\"><code>7d688b9</code></a> [New] <code>parse</code>: support the <code>case</code> test-next terminator (<code>;;&amp;</code>)</li>\n<li><a href=\"https://github.com/ljharb/shell-quote/commit/f27010ed04bcd925795b350afb1c49e36bbd1ba3\"><code>f27010e</code></a> [New] <code>parse</code>: support the <code>case</code> fall-through terminator (<code>;&amp;</code>)</li>\n<li><a href=\"https://github.com/ljharb/shell-quote/commit/90cde9cfd8af30fcb65e9fd2cb2f9e181d3f103b\"><code>90cde9c</code></a> [New] <code>parse</code>: support appending stdout and stderr (<code>&amp;&gt;&gt;</code>)</li>\n<li><a href=\"https://github.com/ljharb/shell-quote/commit/6ad6cd215f89adcc29dd601e085fa54083c2f911\"><code>6ad6cd2</code></a> [New] <code>parse</code>: support redirecting stdout and stderr (<code>&amp;&gt;</code>)</li>\n<li><a href=\"https://github.com/ljharb/shell-quote/commit/20533154bb57809c80f55318b8493aef49505f4e\"><code>2053315</code></a> [New] <code>parse</code>: support output process substitution (<code>&gt;(</code>)</li>\n<li><a href=\"https://github.com/ljharb/shell-quote/commit/b78d19c14da6356cc12c46b3478203247ab8a295\"><code>b78d19c</code></a> [New] <code>parse</code>: support redirecting output despite <code>noclobber</code> (<code>&gt;|</code>)</li>\n<li><a href=\"https://github.com/ljharb/shell-quote/commit/21cc333eb0ce5bf094f595b7fdc01b3447ffd4b0\"><code>21cc333</code></a> [New] <code>parse</code>: support opening a file for reading and writing (<code>\\&lt;&gt;</code>)</li>\n<li><a href=\"https://github.com/ljharb/shell-quote/commit/dbfac376d4065d37539d3abdb5e76847f93797d3\"><code>dbfac37</code></a> [New] <code>parse</code>: support tab-stripping here-documents (<code>&lt;&lt;-</code>)</li>\n<li>Additional commits viewable in <a href=\"https://github.com/ljharb/shell-quote/compare/v1.9.0...v1.12.0\">compare view</a></li>\n</ul>\n</details>\n<br />\n\nUpdates `concurrently` from 10.0.5 to 10.0.6\n<details>\n<summary>Release notes</summary>\n<p><em>Sourced from <a href=\"https://github.com/open-cli-tools/concurrently/releases\">concurrently's releases</a>.</em></p>\n<blockquote>\n<h2>v10.0.6</h2>\n<h2>What's Changed</h2>\n<ul>\n<li>docs: update issue link to the transferred repo path by <a href=\"https://github.com/yzxcj797\"><code>@​yzxcj797</code></a> in <a href=\"https://redirect.github.com/open-cli-tools/concurrently/pull/609\">open-cli-tools/concurrently#609</a></li>\n<li>docs: update API example to ESM by <a href=\"https://github.com/Bibin-VR\"><code>@​Bibin-VR</code></a> in <a href=\"https://redirect.github.com/open-cli-tools/concurrently/pull/611\">open-cli-tools/concurrently#611</a></li>\n<li>fix: skip force-kill logging when no processes remain by <a href=\"https://github.com/imshunsuke\"><code>@​imshunsuke</code></a> in <a href=\"https://redirect.github.com/open-cli-tools/concurrently/pull/616\">open-cli-tools/concurrently#616</a></li>\n<li>deps: update shell-quote to 1.12.0 by <a href=\"https://github.com/Abicodexi\"><code>@​Abicodexi</code></a> and <a href=\"https://github.com/Mayvis\"><code>@​Mayvis</code></a> in <a href=\"https://redirect.github.com/open-cli-tools/concurrently/pull/622\">open-cli-tools/concurrently#622</a></li>\n</ul>\n<h2>New Contributors</h2>\n<ul>\n<li><a href=\"https://github.com/yzxcj797\"><code>@​yzxcj797</code></a> made their first contribution in <a href=\"https://redirect.github.com/open-cli-tools/concurrently/pull/609\">open-cli-tools/concurrently#609</a></li>\n<li><a href=\"https://github.com/Bibin-VR\"><code>@​Bibin-VR</code></a> made their first contribution in <a href=\"https://redirect.github.com/open-cli-tools/concurrently/pull/611\">open-cli-tools/concurrently#611</a></li>\n<li><a href=\"https://github.com/imshunsuke\"><code>@​imshunsuke</code></a> made their first contribution in <a href=\"https://redirect.github.com/open-cli-tools/concurrently/pull/616\">open-cli-tools/concurrently#616</a></li>\n<li><a href=\"https://github.com/Abicodexi\"><code>@​Abicodexi</code></a> made their first contribution in <a href=\"https://redirect.github.com/open-cli-tools/concurrently/pull/622\">open-cli-tools/concurrently#622</a></li>\n</ul>\n<p><strong>Full Changelog</strong>: <a href=\"https://github.com/open-cli-tools/concurrently/compare/v10.0.5...v10.0.6\">https://github.com/open-cli-tools/concurrently/compare/v10.0.5...v10.0.6</a></p>\n</blockquote>\n</details>\n<details>\n<summary>Commits</summary>\n<ul>\n<li><a href=\"https://github.com/open-cli-tools/concurrently/commit/d84bab65cbfdd8406a457787f71075b31bd6ff3f\"><code>d84bab6</code></a> 10.0.6</li>\n<li><a href=\"https://github.com/open-cli-tools/concurrently/commit/d26574e3ab0d831be634b4089a5b4680ba22cd6e\"><code>d26574e</code></a> deps: update shell-quote to 1.12.0 (<a href=\"https://redirect.github.com/open-cli-tools/concurrently/issues/622\">#622</a>)</li>\n<li><a href=\"https://github.com/open-cli-tools/concurrently/commit/13bdff120b52794e5528a185d45bbd96e56e4bf6\"><code>13bdff1</code></a> fix: skip force-kill logging when no processes remain (<a href=\"https://redirect.github.com/open-cli-tools/concurrently/issues/616\">#616</a>)</li>\n<li><a href=\"https://github.com/open-cli-tools/concurrently/commit/b2580cc75389817e19afac2b66fc05ae151e3300\"><code>b2580cc</code></a> docs: update API example to ESM (<a href=\"https://redirect.github.com/open-cli-tools/concurrently/issues/611\">#611</a>)</li>\n<li><a href=\"https://github.com/open-cli-tools/concurrently/commit/3159edbdca97b27c76ada425210011d59ddc02a7\"><code>3159edb</code></a> docs: update issue link to the transferred repo path (<a href=\"https://redirect.github.com/open-cli-tools/concurrently/issues/609\">#609</a>)</li>\n<li>See full diff in <a href=\"https://github.com/open-cli-tools/concurrently/compare/v10.0.5...v10.0.6\">compare view</a></li>\n</ul>\n</details>\n<br />\n\n\nDependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.\n\n[//]: # (dependabot-automerge-start)\n[//]: # (dependabot-automerge-end)\n\n---\n\n<details>\n<summary>Dependabot commands and options</summary>\n<br />\n\nYou can trigger Dependabot actions by commenting on this PR:\n- `@dependabot rebase` will rebase this PR\n- `@dependabot recreate` will recreate this PR, overwriting any edits that have been made to it\n- `@dependabot show <dependency name> ignore conditions` will show all of the ignore conditions of the specified dependency\n- `@dependabot ignore this major version` will close this PR and stop Dependabot creating any more for this major version (unless you reopen the PR or upgrade to it yourself)\n- `@dependabot ignore this minor version` will close this PR and stop Dependabot creating any more for this minor version (unless you reopen the PR or upgrade to it yourself)\n- `@dependabot ignore this dependency` will close this PR and stop Dependabot creating any more for this dependency (unless you reopen the PR or upgrade to it yourself)\nYou can disable automated security fix PRs for this repo from the [Security Alerts page](https://github.com/clampett/finapp/network/alerts).\n\n</details>"
+      },
+      {
+        "number": 54,
+        "title": "Add dashboard overview tab",
+        "merged_at": "2026-10-22T23:56:44Z",
+        "created_at": "2026-10-22T21:23:49Z",
+        "url": "https://github.com/clampett/finapp/pull/54",
+        "body": "Adds the new Overview dashboard tab.\n\n- Added a dedicated `DashboardTab` component\n- Added financial overview cards for net worth, monthly income, monthly commitments, and available monthly cash\n- Kept the existing Node Graph behavior unchanged\n- Kept Cash Flow and Investments behavior unchanged\n- Dashboard build passes successfully"
+      },
+      {
+        "number": 55,
+        "title": "Python Math fixed and Improved Node functionality",
+        "merged_at": "2026-10-27T13:34:07Z",
+        "created_at": "2026-10-26T00:20:12Z",
+        "url": "https://github.com/clampett/finapp/pull/55",
+        "body": "I have improved the financial simulations (the Python math) \nand made the dashboard easier to use and understand.\n- I have corrected the shared simulation math for all demo profiles and user accounts, including taxes, disposable income, savings, investments, loan payments, and budget shortfalls.\n- I have added editable assumptions and longer free market history, with cached data and an offline fallback.\n- I have renamed the simulations to Monte Carlo Simulation and Markov Regime Simulation, improved their charts and negative-value displays, and added detailed explanations of the models and their terms.\n- I have improved the node canvas with an icon toolbar, canvas-only fullscreen, drag-to-connect handles, editable connections, and saved node positions.\n- I have added separate cursor, pan, and box-selection tools, grouped node movement, keyboard deletion, undo/redo, and recoverable node removal.\n- I have connected expense and payment route changes to the budget calculations and simulation inputs.\n- I have added simulation scope options for all nodes, selected nodes, or a connected selection.\n- I have added an Overview donut chart with separate views for monthly budgets, assets, and debts.\n- I have made Overview the first tab and Mid-Career Family the default demo.\n- I have added Mac keyboard shortcuts, platform-specific hints, trackpad handling, and a fullscreen fallback.\n- I have fixed number-entry issues, centered the close icons, simplified browser-tab titles, and applied the teal-circle favicon throughout the app.\n- I have preserved existing comments and added documentation and regression tests.\nValidation: I have completed the frontend builds, lint checks, and automated regression tests. I have also checked the main editing flows in the browser. Physical macOS/Safari testing is still needed.\n\n<img width=\"3823\" height=\"1837\" alt=\"Screenshot 2026-10-25 201216\" src=\"https://github.com/user-attachments/assets/9a9fe92e-fcdf-4ceb-90cf-9dfb86dcd58a\" />\n<img width=\"3192\" height=\"1666\" alt=\"Screenshot 2026-10-25 201231\" src=\"https://github.com/user-attachments/assets/7ef89b10-b5b9-43c5-9749-b743cf163243\" />\n<img width=\"3190\" height=\"1243\" alt=\"Screenshot 2026-10-25 201251\" src=\"https://github.com/user-attachments/assets/be9ccfa0-7510-4fe8-9f25-437d178ff278\" />\n\n\n<img width=\"3828\" height=\"2041\" alt=\"Screenshot 2026-10-25 201053\" src=\"https://github.com/user-attachments/assets/4db3c401-60ec-426a-9346-630d5a853349\" />\n<img width=\"3835\" height=\"2044\" alt=\"Screenshot 2026-10-25 201109\" src=\"https://github.com/user-attachments/assets/c13e9d93-8de6-42e8-9044-d7811dda3e85\" />\n<img width=\"3821\" height=\"2157\" alt=\"Screenshot 2026-10-25 201121\" src=\"https://github.com/user-attachments/assets/e00dae6f-e0a9-4e75-9ee6-2ae135ead394\" />\n<img width=\"3835\" height=\"2157\" alt=\"Screenshot 2026-10-25 201151\" src=\"https://github.com/user-attachments/assets/34e9fb10-f423-4244-b3fb-088f90766d55\" />\n<img width=\"3476\" height=\"1523\" alt=\"Screenshot 2026-10-25 201158\" src=\"https://github.com/user-attachments/assets/add9596b-048b-4c87-bf13-328aafbebe0a\" />\n<img width=\"3310\" height=\"771\" alt=\"Screenshot 2026-10-25 201206\" src=\"https://github.com/user-attachments/assets/5d28399e-e2a4-4bc6-919f-7c286989d9f3\" />\n"
+      },
+      {
+        "number": 56,
+        "title": "Add start.sh to run the app on macOS and Linux",
+        "merged_at": "2026-10-27T13:30:48Z",
+        "created_at": "2026-10-26T16:59:45Z",
+        "url": "https://github.com/clampett/finapp/pull/56",
+        "body": "Adds `start.sh`, the Mac/Linux equivalent of `start.ps1`. It runs PostgreSQL and the Python service in Docker, builds the frontend, and runs Spring Boot and Express on the host, so the Java Docker image (which doesn't build on Apple Silicon) isn't needed. It also checks that ports 5000, 8080, and 8081 are free, creates the Postgres volume if it's missing, and stops everything on Ctrl+C.\n\nTo try it: `bash start.sh` or './ start.sh' , then open http://localhost:8080 and log in with testuser / test123. Email verification codes show up in the terminal as `[SPRING] CODE:`.\n\nTested on a Mac.\n\nNote: turn off AirPlay Receiver first, because it uses port 5000."
+      },
+      {
+        "number": 57,
+        "title": "Investing Tab",
+        "merged_at": "2026-10-27T21:30:29Z",
+        "created_at": "2026-10-27T20:18:24Z",
+        "url": "https://github.com/clampett/finapp/pull/57",
+        "body": "I have added stock holdings to the Investing tab, so you can search stocks and see their prices, value, and history.\n\n* I have added a stock holdings section to the Investments tab where you can search a ticker symbol or pick from a Popular stocks list, then enter how many shares you own.\n* I have added a holdings table showing each stock's price, value, 10-year return, and volatility, plus a one-year price chart for the selected stock with one label per month.\n* I have added Python endpoints, `GET /api/stocks` and `GET /api/stocks/{symbol}`, built on the existing price cache.\n* I have protected Yahoo Finance from overuse by format-checking symbols, remembering unknown symbols for an hour, and capping the cache at 200 symbols.\n* I have made stocks with under a year of history show a price and chart without annualized return and volatility, and made the price cache report unknown symbols clearly.\n* I have added Java routes, `GET /api/v1/market/stocks` and `/stocks/{symbol}`, that forward to Python, pass its error messages through, and return a 502 when the Python service is down.\n* I have made the market routes public in `SecurityConfig`, like the demo graphs, so demo mode works. They only serve public price data, so please review this change closely.\n* I have added styles for the new section to match the dashboard's spacing and text sizes.\n* I have added 12 Python tests for the stock lookup and 5 Java tests for the proxy.\n\nValidation: I have completed the frontend build, lint, and format checks, the Python tests, and the Java tests. I have also checked adding, removing, and charting stocks, a bad symbol, and page refreshes in the browser. Saving holdings in the database and searching by company name are still to do."
+      },
+      {
+        "number": 58,
+        "title": "Added budgeting tab",
+        "merged_at": "2026-10-28T04:46:48Z",
+        "created_at": "2026-10-28T02:59:48Z",
+        "url": "https://github.com/clampett/finapp/pull/58",
+        "body": "- added db schema for budgeting and stocks, along with corresponding entities and CRUD services\n- added budgeting tab that allows the user to add/remove incomes and expenses\n  - also allows the user to add/remove stocks and fetches the current price\n- updated some documation "
+      },
+      {
+        "number": 59,
+        "title": "fixed vite chunk size warning and security issue with express.js",
+        "merged_at": "2026-10-28T21:08:04Z",
+        "created_at": "2026-10-28T20:34:44Z",
+        "url": "https://github.com/clampett/finapp/pull/59",
+        "body": ""
+      },
+      {
+        "number": 60,
+        "title": "merge after sprint 2",
+        "merged_at": "2026-10-28T23:43:17Z",
+        "created_at": "2026-10-28T23:32:27Z",
+        "url": "https://github.com/clampett/finapp/pull/60",
+        "body": ""
+      },
+      {
+        "number": 61,
+        "title": "Updated CSS to better use TailwindCSS",
+        "merged_at": "2026-10-29T07:58:07Z",
+        "created_at": "2026-10-29T00:07:55Z",
+        "url": "https://github.com/clampett/finapp/pull/61",
+        "body": "Updated both landing and dashboard to better use Tailwind.\n\nI ran multiple tests so it should be exactly the same, but it would be good to double check."
+      },
+      {
+        "number": 62,
+        "title": "Added the sprint 2 slides & updated our readme",
+        "merged_at": "2026-10-29T00:26:37Z",
+        "created_at": "2026-10-29T00:21:38Z",
+        "url": "https://github.com/clampett/finapp/pull/62",
+        "body": "Added the sprint 2 slides & updated our readme"
+      },
+      {
+        "number": 63,
+        "title": "Bump body-parser from 2.3.0 to 2.4.0 in /frontend",
+        "merged_at": "2026-10-29T00:29:49Z",
+        "created_at": "2026-10-29T00:27:54Z",
+        "url": "https://github.com/clampett/finapp/pull/63",
+        "body": "Bumps [body-parser](https://github.com/expressjs/body-parser) from 2.3.0 to 2.4.0.\n<details>\n<summary>Release notes</summary>\n<p><em>Sourced from <a href=\"https://github.com/expressjs/body-parser/releases\">body-parser's releases</a>.</em></p>\n<blockquote>\n<h2>v2.4.0</h2>\n<h2>Important: Security</h2>\n<ul>\n<li>Security fix for <a href=\"https://www.cve.org/CVERecord?id=CVE-2026-111181\">CVE-2026-111181</a> (<a href=\"https://github.com/expressjs/body-parser/security/advisories/GHSA-27r3-jxmh-p828\">GHSA-27r3-jxmh-p828</a>)</li>\n</ul>\n<h2>What's Changed</h2>\n<ul>\n<li>build(deps): bump actions/checkout from 6.0.3 to 7.0.0 by <a href=\"https://github.com/dependabot\"><code>@​dependabot</code></a>[bot] in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/737\">expressjs/body-parser#737</a></li>\n<li>chore: group github actions updates by <a href=\"https://github.com/Phillip9587\"><code>@​Phillip9587</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/743\">expressjs/body-parser#743</a></li>\n<li>build(deps): bump the github-actions group with 3 updates by <a href=\"https://github.com/dependabot\"><code>@​dependabot</code></a>[bot] in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/745\">expressjs/body-parser#745</a></li>\n<li>test: fix 'presist' typo in test descriptions by <a href=\"https://github.com/maxtaran2010\"><code>@​maxtaran2010</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/749\">expressjs/body-parser#749</a></li>\n<li>docs: include security fix in 2.3.0 changes by <a href=\"https://github.com/UlisesGascon\"><code>@​UlisesGascon</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/748\">expressjs/body-parser#748</a></li>\n<li>fix: avoid mutating read options when reading body by <a href=\"https://github.com/Phillip9587\"><code>@​Phillip9587</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/742\">expressjs/body-parser#742</a></li>\n<li>refactor: move getCharset helper to only usage by <a href=\"https://github.com/Phillip9587\"><code>@​Phillip9587</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/707\">expressjs/body-parser#707</a></li>\n<li>build(deps): bump the github-actions group with 7 updates by <a href=\"https://github.com/dependabot\"><code>@​dependabot</code></a>[bot] in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/753\">expressjs/body-parser#753</a></li>\n<li>refactor: switch to neostandard by <a href=\"https://github.com/Phillip9587\"><code>@​Phillip9587</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/751\">expressjs/body-parser#751</a></li>\n<li>perf(json): avoid first-char regex for direct JSON bodies by <a href=\"https://github.com/Phillip9587\"><code>@​Phillip9587</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/744\">expressjs/body-parser#744</a></li>\n<li>docs: fix entity verify error description by <a href=\"https://github.com/Rawal27\"><code>@​Rawal27</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/755\">expressjs/body-parser#755</a></li>\n<li>feat: zstandard support by <a href=\"https://github.com/Phillip9587\"><code>@​Phillip9587</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/586\">expressjs/body-parser#586</a></li>\n<li>test: remove unused experimentalZstd option by <a href=\"https://github.com/Phillip9587\"><code>@​Phillip9587</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/757\">expressjs/body-parser#757</a></li>\n<li>ci: run tests on windows and macos matrix by <a href=\"https://github.com/kilisamemarisaaa\"><code>@​kilisamemarisaaa</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/759\">expressjs/body-parser#759</a></li>\n<li>deps: qs@^6.16.0 by <a href=\"https://github.com/krzysdz\"><code>@​krzysdz</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/762\">expressjs/body-parser#762</a></li>\n<li>build(deps): bump the github-actions group with 3 updates by <a href=\"https://github.com/dependabot\"><code>@​dependabot</code></a>[bot] in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/763\">expressjs/body-parser#763</a></li>\n<li>ci: trigger npm publish on release published and set dist-tag by <a href=\"https://github.com/UlisesGascon\"><code>@​UlisesGascon</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/768\">expressjs/body-parser#768</a></li>\n<li>build(deps): bump the github-actions group with 3 updates by <a href=\"https://github.com/dependabot\"><code>@​dependabot</code></a>[bot] in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/771\">expressjs/body-parser#771</a></li>\n<li>fix(test): pin supertest to 7.3.0 to avoid 7.3.1 regression by <a href=\"https://github.com/saadkhantareen\"><code>@​saadkhantareen</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/773\">expressjs/body-parser#773</a></li>\n<li>perf: inline content stream setup by <a href=\"https://github.com/Phillip9587\"><code>@​Phillip9587</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/750\">expressjs/body-parser#750</a></li>\n<li>docs: note that req.body may be undefined in v2 by <a href=\"https://github.com/Hashim1999164\"><code>@​Hashim1999164</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/752\">expressjs/body-parser#752</a></li>\n<li>docs: fix strict option description by <a href=\"https://github.com/Rawal27\"><code>@​Rawal27</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/756\">expressjs/body-parser#756</a></li>\n<li>docs: fix depth error description by <a href=\"https://github.com/johnnyhuirilef\"><code>@​johnnyhuirilef</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/776\">expressjs/body-parser#776</a></li>\n<li>chore: update dependencies by <a href=\"https://github.com/Phillip9587\"><code>@​Phillip9587</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/778\">expressjs/body-parser#778</a></li>\n<li>Release: 2.4.0 by <a href=\"https://github.com/UlisesGascon\"><code>@​UlisesGascon</code></a> in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/777\">expressjs/body-parser#777</a></li>\n</ul>\n<h2>New Contributors</h2>\n<ul>\n<li><a href=\"https://github.com/maxtaran2010\"><code>@​maxtaran2010</code></a> made their first contribution in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/749\">expressjs/body-parser#749</a></li>\n<li><a href=\"https://github.com/Rawal27\"><code>@​Rawal27</code></a> made their first contribution in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/755\">expressjs/body-parser#755</a></li>\n<li><a href=\"https://github.com/kilisamemarisaaa\"><code>@​kilisamemarisaaa</code></a> made their first contribution in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/759\">expressjs/body-parser#759</a></li>\n<li><a href=\"https://github.com/saadkhantareen\"><code>@​saadkhantareen</code></a> made their first contribution in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/773\">expressjs/body-parser#773</a></li>\n<li><a href=\"https://github.com/Hashim1999164\"><code>@​Hashim1999164</code></a> made their first contribution in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/752\">expressjs/body-parser#752</a></li>\n<li><a href=\"https://github.com/johnnyhuirilef\"><code>@​johnnyhuirilef</code></a> made their first contribution in <a href=\"https://redirect.github.com/expressjs/body-parser/pull/776\">expressjs/body-parser#776</a></li>\n</ul>\n<p><strong>Full Changelog</strong>: <a href=\"https://github.com/expressjs/body-parser/compare/v2.3.0...v2.4.0\">https://github.com/expressjs/body-parser/compare/v2.3.0...v2.4.0</a></p>\n</blockquote>\n</details>\n<details>\n<summary>Changelog</summary>\n<p><em>Sourced from <a href=\"https://github.com/expressjs/body-parser/blob/master/HISTORY.md\">body-parser's changelog</a>.</em></p>\n<blockquote>\n<h1>2.4.0</h1>\n<ul>\n<li>Security fix for <a href=\"https://github.com/expressjs/body-parser/security/advisories/GHSA-27r3-jxmh-p828\">GHSA-27r3-jxmh-p828</a> (CVE-2026-111181)</li>\n<li>feat: add <code>zstd</code> content-encoding support (<a href=\"https://redirect.github.com/expressjs/body-parser/issues/586\">#586</a>)\n<ul>\n<li>Requires Node.js <code>^22.15.0</code> or <code>&gt;=23.8.0</code>; older versions keep returning <code>415</code> for <code>zstd</code> encoded bodies</li>\n</ul>\n</li>\n<li>fix: avoid mutating the parser options and the request object while reading the body (<a href=\"https://redirect.github.com/expressjs/body-parser/issues/742\">#742</a>, <a href=\"https://redirect.github.com/expressjs/body-parser/issues/750\">#750</a>)</li>\n<li>perf(json): avoid first-char regex for direct JSON bodies (<a href=\"https://redirect.github.com/expressjs/body-parser/issues/744\">#744</a>)</li>\n<li>deps:\n<ul>\n<li>content-type@^2.1.0</li>\n<li>iconv-lite^0.7.3</li>\n<li>qs@^6.16.1</li>\n</ul>\n</li>\n</ul>\n</blockquote>\n</details>\n<details>\n<summary>Commits</summary>\n<ul>\n<li><a href=\"https://github.com/expressjs/body-parser/commit/b4744d739e1e2e5257f2ddac31eed191aa5152a4\"><code>b4744d7</code></a> 2.4.0 (<a href=\"https://redirect.github.com/expressjs/body-parser/issues/777\">#777</a>)</li>\n<li><a href=\"https://github.com/expressjs/body-parser/commit/f7075eae3a84c3473ab4bf0a777da28db208e916\"><code>f7075ea</code></a> fix: prevent process crash from trailing bytes after a compressed body</li>\n<li><a href=\"https://github.com/expressjs/body-parser/commit/185ff1d55598a60acf7e182239cae6662e564407\"><code>185ff1d</code></a> chore: update dependencies (<a href=\"https://redirect.github.com/expressjs/body-parser/issues/778\">#778</a>)</li>\n<li><a href=\"https://github.com/expressjs/body-parser/commit/73713f76c45c7852eede7a3326e8a09958869422\"><code>73713f7</code></a> docs: fix depth error description (<a href=\"https://redirect.github.com/expressjs/body-parser/issues/776\">#776</a>)</li>\n<li><a href=\"https://github.com/expressjs/body-parser/commit/2dcc826c6db37d826ba48f20448f894d60b7d156\"><code>2dcc826</code></a> docs: improve readability (<a href=\"https://redirect.github.com/expressjs/body-parser/issues/756\">#756</a>)</li>\n<li><a href=\"https://github.com/expressjs/body-parser/commit/402dbdc6f1b2094f08c3fb10e7775cdbcc874465\"><code>402dbdc</code></a> docs: note that req.body may be undefined in v2 (<a href=\"https://redirect.github.com/expressjs/body-parser/issues/752\">#752</a>)</li>\n<li><a href=\"https://github.com/expressjs/body-parser/commit/9883a1eeb4313a6919ef18527c1143a1743b34ec\"><code>9883a1e</code></a> perf: inline content stream setup (<a href=\"https://redirect.github.com/expressjs/body-parser/issues/750\">#750</a>)</li>\n<li><a href=\"https://github.com/expressjs/body-parser/commit/02101da41574d92223fa38b7ff820a8c90f90552\"><code>02101da</code></a> fix(test): pin supertest to 7.3.0 to avoid 7.3.1 regression (<a href=\"https://redirect.github.com/expressjs/body-parser/issues/773\">#773</a>)</li>\n<li><a href=\"https://github.com/expressjs/body-parser/commit/822a0fd4625b85653f070033e46b2d5d18e642a1\"><code>822a0fd</code></a> build(deps): bump the github-actions group with 3 updates (<a href=\"https://redirect.github.com/expressjs/body-parser/issues/771\">#771</a>)</li>\n<li><a href=\"https://github.com/expressjs/body-parser/commit/aa9889bc35ede269cbb8cc271e485cde0847776c\"><code>aa9889b</code></a> ci: trigger npm publish on release published and set dist-tag (<a href=\"https://redirect.github.com/expressjs/body-parser/issues/768\">#768</a>)</li>\n<li>Additional commits viewable in <a href=\"https://github.com/expressjs/body-parser/compare/v2.3.0...v2.4.0\">compare view</a></li>\n</ul>\n</details>\n<details>\n<summary>Maintainer changes</summary>\n<p>This version was pushed to npm by <a href=\"https://www.npmjs.com/~GitHub%20Actions\">GitHub Actions</a>, a new releaser for body-parser since your current version.</p>\n</details>\n<br />\n\n\n[![Dependabot compatibility score](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=body-parser&package-manager=npm_and_yarn&previous-version=2.3.0&new-version=2.4.0)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-compatibility-scores)\n\nDependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.\n\n[//]: # (dependabot-automerge-start)\n[//]: # (dependabot-automerge-end)\n\n---\n\n<details>\n<summary>Dependabot commands and options</summary>\n<br />\n\nYou can trigger Dependabot actions by commenting on this PR:\n- `@dependabot rebase` will rebase this PR\n- `@dependabot recreate` will recreate this PR, overwriting any edits that have been made to it\n- `@dependabot show <dependency name> ignore conditions` will show all of the ignore conditions of the specified dependency\n- `@dependabot ignore this major version` will close this PR and stop Dependabot creating any more for this major version (unless you reopen the PR or upgrade to it yourself)\n- `@dependabot ignore this minor version` will close this PR and stop Dependabot creating any more for this minor version (unless you reopen the PR or upgrade to it yourself)\n- `@dependabot ignore this dependency` will close this PR and stop Dependabot creating any more for this dependency (unless you reopen the PR or upgrade to it yourself)\nYou can disable automated security fix PRs for this repo from the [Security Alerts page](https://github.com/clampett/finapp/network/alerts).\n\n</details>"
+      },
+      {
+        "number": 64,
+        "title": "Add net worth and income financial goals",
+        "merged_at": "2026-10-29T20:41:08Z",
+        "created_at": "2026-10-29T20:39:46Z",
+        "url": "https://github.com/clampett/finapp/pull/64",
+        "body": "Adds financial goal tracking to the Overview dashboard.\n\n- Added Net Worth goals\n- Added Income goals\n- Added target dates and progress tracking\n- Added progress bars and days remaining\n- Added completed-goal state\n- Goals persist in browser storage after refresh\n- Goals can be removed and recreated\n- Scoped goal storage to the current user/demo scenario\n- Frontend production build passes\n- Dashboard lint completes with 0 errorsAdds financial goal tracking to the Overview dashboard.\n\n- Added Net Worth goals\n- Added Income goals\n- Added target dates and progress tracking\n- Added progress bars and days remaining\n- Added completed-goal state\n- Goals persist in browser storage after refresh\n- Goals can be removed and recreated\n- Scoped goal storage to the current user/demo scenario\n- Frontend production build passes\n- Dashboard lint completes with 0 errors\n<img width=\"380\" height=\"170\" alt=\"image\" src=\"https://github.com/user-attachments/assets/cff05267-59c1-449f-97d1-8eba360fdfcd\" />\n\n"
+      },
+      {
+        "number": 65,
+        "title": "Polished landing pages, added persistent dashboard themes, fixed startup checks, and improved footer and chart interactions",
+        "merged_at": "2026-11-02T15:30:52Z",
+        "created_at": "2026-10-30T22:20:23Z",
+        "url": "https://github.com/clampett/finapp/pull/65",
+        "body": "I have polished our dashboard  and light theme to make it more consistent and easier to use.\n- I have improved the landing page’s layout, typography, navigation, and footer while keeping our teal-circle logo.\n- I have added separate Features, How it works, Demo scenarios, and FAQ pages with detailed explanations and diagrams.\n- I have replaced the spinning dollar sign on the 404 page with a Node Graph illustration.\n- I have refined the light theme and added a dashboard theme switch. The selected theme is remembered across reloads, reopened tabs, and public pages.\n- I have updated dashboard charts, forms, dialogs, goal buttons, and node controls to support both themes.\n- I have added graph-paper backgrounds to the node illustrations and dashboard canvas.\n- I have fixed the donut chart’s overlapping hover information and added keyboard access to its category list.\n- I have fixed the startup timeout by checking the backend’s health endpoint directly.\n- I have preserved existing comments and added documentation for the theme implementation.\nI have verified the frontend builds, tested theme persistence and startup checks, and checked the updated layouts in desktop and mobile views.\n\n\n<img width=\"3835\" height=\"2046\" alt=\"Screenshot 2026-10-30 181539\" src=\"https://github.com/user-attachments/assets/cee29689-184e-4ec3-b2fe-5dbfa6b5e006\" />\n<img width=\"3835\" height=\"2037\" alt=\"Screenshot 2026-10-30 181546\" src=\"https://github.com/user-attachments/assets/76e9a316-0a68-43b4-b6f9-2236e464df8e\" />\n<img width=\"3835\" height=\"2041\" alt=\"Screenshot 2026-10-30 181601\" src=\"https://github.com/user-attachments/assets/5785bd52-a34a-4b96-8dec-8b2fc3abda21\" />\n<img width=\"3835\" height=\"2053\" alt=\"Screenshot 2026-10-30 181633\" src=\"https://github.com/user-attachments/assets/013f94b3-5a15-419d-9b8b-4aa08b41c469\" />\n"
+      },
+      {
+        "number": 66,
+        "title": "Integrated functionality between tabs",
+        "merged_at": "2026-11-03T00:35:44Z",
+        "created_at": "2026-11-02T17:28:44Z",
+        "url": "https://github.com/clampett/finapp/pull/66",
+        "body": "- made it so that recurring transactions in the budgeting tab show up as the node/cash flow tabs, and vice versa\n- made it so that stock investments in the budgeting tab show up in the investment tab\n- can now toggle certain cash flow items on/off (*user story*: `10`)\n- net worth now automatically updates when transactions (both recurring and non-recurring) are added to budgeting (*user story*: `4`)"
+      },
+      {
+        "number": 67,
+        "title": "automatic handling of stock dividends",
+        "merged_at": "2026-11-03T22:45:10Z",
+        "created_at": "2026-11-03T16:49:06Z",
+        "url": "https://github.com/clampett/finapp/pull/67",
+        "body": "- implemented functionality to automatically fetch and handle stock dividends\n  - fulfills *user story* `32`\n- added functionality to have multiple of the same stock\n- made the simulations handle income/expense streams that were not monthly, such as stock dividends which typically pay quarterly"
+      },
+      {
+        "number": 68,
+        "title": "Add V6 migration for scenario persistence",
+        "merged_at": "2026-11-03T23:03:30Z",
+        "created_at": "2026-11-03T21:22:25Z",
+        "url": "https://github.com/clampett/finapp/pull/68",
+        "body": "Created V6__Scenario_persistence.sql file which has the table \"scenarios\" which can be used for users to own multiple scenarios that can be called upon. Existing users get a \"Default\" scenario. Scenario names are unique per user. \n\nNodes and edges now belong to a scenario (new scenario_id column, NOT NULL), and nodes have pos_x and pos_y for canvas positions. Node creation will fail until the backend entities add scenario_id, so this should merge together with those entity changes.\n\n\n"
+      },
+      {
+        "number": 69,
+        "title": "Add user profiles",
+        "merged_at": "2026-11-04T23:10:16Z",
+        "created_at": "2026-11-04T17:48:33Z",
+        "url": "https://github.com/clampett/finapp/pull/69",
+        "body": "- added user profile tab with display names (user story `20`), profile pictures (user story `18`) and centralized user themes (user story `19`)\n  - now default to the user's default browser theme"
+      },
+      {
+        "number": 70,
+        "title": "Crypto",
+        "merged_at": "2026-11-10T23:21:35Z",
+        "created_at": "2026-11-10T22:52:44Z",
+        "url": "https://github.com/clampett/finapp/pull/70",
+        "body": "I have added current crypto and foreign currency prices to the Investing tab.\n\n* I have added Python endpoints for current crypto prices, `GET /api/crypto` and `GET /api/crypto/{symbol}`, and for exchange rates against the US dollar, `GET /api/currencies` and `GET /api/currencies/{code}`.\n* I have made the prices live-ish by keeping each quote in memory for one minute, with an older quote standing in for up to 15 minutes if Yahoo Finance is unavailable.\n* I have added a coin lookup, so any coin can be searched by symbol (for example SOL or AVAX), or by a full Yahoo ticker. Symbols are format-checked, coins Yahoo can't price are remembered for 5 minutes, and only the 100 most recent looked-up coins are kept.\n* I have converted every exchange rate to \"units of the currency per 1 USD\", the same direction as the Settings tab's manual rate, and added the change since the previous close.\n* I have added Java routes under `/api/v1/market` that forward to these endpoints, pass Python's error messages through, and return a 502 when Python is down.\n* I have made the new market routes public in `SecurityConfig`, like the stock routes, so demo mode works. They only serve public price data, so please review this change closely. Nested paths still require sign-in.\n* I have added Crypto and Currencies panels to the Investing tab that refresh every minute, only while the page is visible, with gains in green and losses in red.\n* I have added 17 Python tests, 5 Java controller tests, and 2 Java security tests."
+      },
+      {
+        "number": 71,
+        "title": "Added AI features using Qwen on Ollama Docker",
+        "merged_at": "2026-11-10T23:33:58Z",
+        "created_at": "2026-11-10T22:53:28Z",
+        "url": "https://github.com/clampett/finapp/pull/71",
+        "body": "Summary\n- I added an AI Coach tab using Ollama on docker where users can run guided scenario comparisons and ask questions about forecasts, risk, and FinApp.\n- I  made Ollama the first responder when local AI is enabled, with the built-in FinApp guide available as a fallback. Each reply shows which source answered.\n- I made follow-up questions like “I don’t understand this” refer to the last recognized topic, even after a greeting. I have also kept exact comparison figures in the dashboard and shared only limited context with Ollama.\n- I improved the coach’s next-step suggestions so it offers a different stress test for open-ended questions and explains when a requested comparison has already been run. I have added help text for Try this, Already set, and Watch this metric.\n- I  integrated local Ollama setup into the Windows and macOS launchers so teammates can use the coach without an API key.\n- I also split the graph.tsx file into smaller TypeScript modules and added comments to explain the important AI, graph, and matrix operations.\nValidation\nI have built the dashboard, passed 106 targeted tests, and verified that live Ollama answered the stock-purchase question and its clarification.\n\n<img width=\"1441\" height=\"1422\" alt=\"Screenshot 2026-11-10 174856\" src=\"https://github.com/user-attachments/assets/5059e7c8-40fd-4287-8844-bb3a151b1d70\" />\n<img width=\"3821\" height=\"1924\" alt=\"Screenshot 2026-11-10 174902\" src=\"https://github.com/user-attachments/assets/0be76ec7-a4fa-416b-871d-36cc21361ec7\" />\n<img width=\"1445\" height=\"837\" alt=\"Screenshot 2026-11-10 174907\" src=\"https://github.com/user-attachments/assets/1d814220-cd02-444c-a75d-8e1761d26330\" />\n"
+      },
+      {
+        "number": 72,
+        "title": "Sprint 3!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+        "merged_at": "2026-11-12T00:26:04Z",
+        "created_at": "2026-11-12T00:24:01Z",
+        "url": "https://github.com/clampett/finapp/pull/72",
+        "body": ""
+      },
+      {
+        "number": 73,
+        "title": "Google Sign-In Implementation through OAuth (Google Cloud)",
+        "merged_at": "2026-11-12T01:48:29Z",
+        "created_at": "2026-11-12T00:49:22Z",
+        "url": "https://github.com/clampett/finapp/pull/73",
+        "body": "Created an OAuth client ID through Google Cloud which allows authorized JavaScript origins such as http://localhost:8080. Created a Google Sign-In button that loads a Finapp profile for the corresponding google account.\n\n"
+      },
+      {
+        "number": 74,
+        "title": "Fixed Google sign-in, account creation, and startup error handling",
+        "merged_at": "2026-11-12T23:30:23Z",
+        "created_at": "2026-11-12T03:20:44Z",
+        "url": "https://github.com/clampett/finapp/pull/74",
+        "body": "I fixed an issue where the Google sign-in button blocked the “Create an account” link. I replaced the invisible overlay with a visible Google button and added it to the registration page too.\n\nI also added clearer loading and error messages, a retry option, and security protection against clicking sign-in multiple times. I improved how Google accounts were matched to existing FinApp accounts and added checks to prevent incorrect account linking.\nWhile testing, I found a startup issue where the app said it was running even though port 8080 was already in use. I fixed the port checks and made startup errors show up properly.\n\nI ran the frontend, Java, and startup tests, then launched the app and checked that the account creation link worked and the Google button appeared on registration."
+      },
+      {
+        "number": 75,
+        "title": "Improved AI conversations, added market news and scenario tools, etc",
+        "merged_at": "2026-11-13T20:06:30Z",
+        "created_at": "2026-11-12T23:38:24Z",
+        "url": "https://github.com/clampett/finapp/pull/75",
+        "body": "I made the AI Coach easier to talk to and expanded the tools for exploring financial scenarios.\n- I improved Ollama’s responses and added recent conversation history so it can understand follow-up questions more naturally.\n- I added dated market headlines and benchmark data from free Yahoo Finance resources, with source links and caching.\n- I expanded the scenario lab to seven stress tests, with adjustable intensity, assumptions, investment contributions, and financial targets.\n- I added interactive percentile charts and a notebook for saving comparisons with their original settings.\n- I added request limits, bounded conversation history, timeouts, and source validation.\n- I added a notice explaining that AI can make mistakes and its responses are educational rather than financial advice.\n- I upgraded the AI Coach and Investments charts with graph-paper backgrounds, 1D/1M/1Y/5Y controls, date-tracking tooltips, and clearer explanations.\n- I shared the chart implementation between both tabs, preserved the holdings functionality, and added explanatory comments.\nI checked the frontend build, Python and Java tests, and relevant frontend tests. I also tested conversations, chart ranges, stock switching, and hover details in the browser.\n\nEverything still uses free resources without API keys. News requires internet access, prices may be delayed, and saved comparisons remain available while the AI tab is open.\n\n\n\n<img width=\"3835\" height=\"1926\" alt=\"Screenshot 2026-11-12 175911\" src=\"https://github.com/user-attachments/assets/87e089d2-035e-4c95-ac63-b854ede174bd\" />\n<img width=\"1441\" height=\"865\" alt=\"Screenshot 2026-11-12 175957\" src=\"https://github.com/user-attachments/assets/3c94d269-e6b2-4d5e-adc5-4615f8250509\" />\n<img width=\"1917\" height=\"1349\" alt=\"Screenshot 2026-11-12 180004\" src=\"https://github.com/user-attachments/assets/ccdd9d18-270f-4d89-8ec1-0de635388db2\" />\n"
+      },
+      {
+        "number": 76,
+        "title": "Front-end Refactored",
+        "merged_at": "2026-11-14T20:57:49Z",
+        "created_at": "2026-11-14T18:58:00Z",
+        "url": "https://github.com/clampett/finapp/pull/76",
+        "body": "- Refactored front-end directory\n  - mainly focused on dashboard, splitting up files and moving into new folders\n  - also moved proxy/ai stuff into its own folder\n\n- Should look and act exactly the same, but somebody should double check it."
+      },
+      {
+        "number": 77,
+        "title": "Added networth breakdown",
+        "merged_at": "2026-11-16T20:14:10Z",
+        "created_at": "2026-11-16T15:58:12Z",
+        "url": "https://github.com/clampett/finapp/pull/77",
+        "body": "- fulfills user story 11 (\"View net worth percentage breakdown\")\n- adds the option to see the breakdown of specific assets and investments within the overview tab's pie chart\n\n\n<img width=\"1662\" height=\"584\" alt=\"breakdown\" src=\"https://github.com/user-attachments/assets/d7d7570d-f803-41a2-8009-5d1c38ed17ae\" />\n"
+      },
+      {
+        "number": 78,
+        "title": "Added financial news and saved simulation history ",
+        "merged_at": "2026-11-17T18:15:29Z",
+        "created_at": "2026-11-16T23:41:59Z",
+        "url": "https://github.com/clampett/finapp/pull/78",
+        "body": "\nI added a dedicated Financial News tab and Simulation History so users can follow financial headlines and revisit their forecasts.\n\nThe news tab brings together Yahoo Finance, CNBC, BBC Business, and Federal Reserve headlines, with search, topic and publisher filters, grid/list layouts, and a saved reading list. I also added caching and clear availability indicators for when a publisher’s feed is down.\n\nUsers can now save completed simulations, reopen their original charts and assumptions, compare compatible runs, rename them, export them, or delete them. Signed-in history is saved in PostgreSQL, while demo history stays in the browser. \n\nI matched both tabs to our light and dark themes, kept the new files organized, added comments around the important logic, and updated the README. I also moved AI Coach below Investments.\n\nValidation: all 322 frontend, 144 Python, and 124 Java tests passed. I checked the desktop and mobile layouts and tested saving, reopening, comparing, renaming, and deleting runs in the browser.\n\n\n<img width=\"3386\" height=\"1761\" alt=\"Screenshot 2026-11-16 182925\" src=\"https://github.com/user-attachments/assets/172bf29a-cfd1-4a27-8017-98a3dc950600\" />\n<img width=\"3835\" height=\"1938\" alt=\"Screenshot 2026-11-16 182934\" src=\"https://github.com/user-attachments/assets/4ade105f-a1fe-4b16-bc72-99ffa866c928\" />\n<img width=\"3835\" height=\"1919\" alt=\"Screenshot 2026-11-16 183111\" src=\"https://github.com/user-attachments/assets/1b5cc9d2-4174-47ba-ab65-338a1a633af4\" />\n"
+      },
+      {
+        "number": 79,
+        "title": "Using AI to automatically value assets",
+        "merged_at": "2026-11-19T22:05:55Z",
+        "created_at": "2026-11-19T18:48:49Z",
+        "url": "https://github.com/clampett/finapp/pull/79",
+        "body": "- fulfills user story `34`\n  - adds button in the Budgeting Tab that prompts the user to describe an asset they want to value\n  - AI then automatically values the item\n    - also has a non-AI heuristic valuation backup\n\n<img width=\"1670\" height=\"584\" alt=\"ai_value\" src=\"https://github.com/user-attachments/assets/5c7a85ab-f1e1-446a-8489-3ee2ba5f69db\" />\n"
+      },
+      {
+        "number": 80,
+        "title": "Improved frontend and added AI pulse",
+        "merged_at": "2026-11-23T18:09:37Z",
+        "created_at": "2026-11-23T04:17:50Z",
+        "url": "https://github.com/clampett/finapp/pull/80",
+        "body": "I updated the fronted to maximize the capabilities of Vite and Node.js \nI also improved the google sign in button to look normal on both light and dark themes. \nI added pulse AI to complete our tabs bar ->For full detailed information about the pulse AI window scroll box please refer to the readme\n\n\n<img width=\"3835\" height=\"2039\" alt=\"Screenshot 2026-11-22 231502\" src=\"https://github.com/user-attachments/assets/c7f1cd1c-7176-4081-81cd-292e3710c663\" />\n<img width=\"3835\" height=\"2053\" alt=\"Screenshot 2026-11-22 231511\" src=\"https://github.com/user-attachments/assets/93082d45-961f-4b3a-a191-acb3a568d39b\" />\n<img width=\"3835\" height=\"2046\" alt=\"Screenshot 2026-11-22 231530\" src=\"https://github.com/user-attachments/assets/f65b172b-40d9-4517-9622-055a17ed2bb3\" />\n"
+      },
+      {
+        "number": 81,
+        "title": "Update Investments Tab",
+        "merged_at": "2026-11-24T01:05:48Z",
+        "created_at": "2026-11-23T23:16:21Z",
+        "url": "https://github.com/clampett/finapp/pull/81",
+        "body": "I have replaced the fixed crypto table on the Investing tab with one list the user controls, like the stock holdings.\nI have made the list start empty, with a row of popular coin chips (BTC, ETH, SOL, XRP, ADA, LTC, BNB) above it that add a coin with one click.\nI have made the Add coin box add any other coin, after checking the symbol with Yahoo so typos are rejected and duplicates are caught.\nI have added a Remove button to every coin row, and a removed popular coin returns to the chips.\nI have saved each user's list in the browser per profile and capped it at 25 coins.\nI have removed the empty status line above the popular stocks so the chips sit right under the search box.\nI have kept the existing /api/v1/market/crypto/{symbol} route, so there are no Python or Java changes.\nI have added a small names module that asks Yahoo for the name of a stock or coin that is not in our built-in lists.\nI have kept the built-in names first, so the popular stocks and default coins never trigger a lookup.\nI have cached each name in memory and left out names Yahoo does not have, retrying after 10 minutes, so a failed lookup never breaks a price.\nI have cleaned crypto names so \"Avalanche USD\" shows as \"Avalanche\".\nI have capped the name cache at 500 entries.\nI have added a conftest that stops every test from calling Yahoo, plus new tests for the names and the stock and coin fallbacks.\n\nValidation: Black and pytest pass (156 tests). In the demo, stocks and crypto now show their names, and the popular stocks and default coins are unchanged. format:check, lint (no new warnings), and build pass. In the demo I cleared the list, added coins from the chips and the search box, got errors for NOTACOIN and a duplicate, removed and re-added a coin, and the list survived a refresh and stayed separate between profiles."
+      },
+      {
+        "number": 82,
+        "title": "Add overspending warning popup",
+        "merged_at": "2026-11-24T22:09:06Z",
+        "created_at": "2026-11-24T21:41:04Z",
+        "url": "https://github.com/clampett/finapp/pull/82",
+        "body": "## Summary\n\nAdds an overspending warning popup when a user's monthly expenses exceed their monthly income.\n\n## Changes\n\n- Added an overspending warning popup\n- Displays monthly income, monthly expenses, and the amount over income\n- Added a Dismiss button\n- Added a Review budget button that navigates directly to the Budgeting tab\n\n## Testing\n\n- Confirmed popup appears when expenses exceed income\n- Confirmed Dismiss closes the popup\n- Confirmed popup appears again after refresh while still overspending\n- Confirmed Review budget navigates to the Budgeting tab\n- Confirmed popup does not appear once expenses are below income\n- `npm run lint --prefix ./frontend/dashboard` — 0 errors\n- `npm run build --prefix ./frontend/dashboard` — passed\n<img width=\"289\" height=\"188\" alt=\"overspend warning\" src=\"https://github.com/user-attachments/assets/5cf9f241-01f0-4682-b7ad-d05e29703219\" />\n"
+      },
+      {
+        "number": 83,
+        "title": "Search Financial Information in Budgeting Tab",
+        "merged_at": "2026-11-25T21:27:39Z",
+        "created_at": "2026-11-25T01:43:27Z",
+        "url": "https://github.com/clampett/finapp/pull/83",
+        "body": "PBI 7:\n-Created SearchFilterBar.tsx\n-Added to PersonalAssets.tsx\n-Added to BudgetingTab.tsx\n \n\n"
+      },
+      {
+        "number": 84,
+        "title": "sprint 4 merge",
+        "merged_at": "2026-11-25T23:37:54Z",
+        "created_at": "2026-11-25T23:35:56Z",
+        "url": "https://github.com/clampett/finapp/pull/84",
+        "body": ""
+      },
+      {
+        "number": 85,
+        "title": "Fixed zooming issues",
+        "merged_at": "2026-12-02T23:44:14Z",
+        "created_at": "2026-12-02T18:00:12Z",
+        "url": "https://github.com/clampett/finapp/pull/85",
+        "body": "I widened the workspace sidebar a bit better so AI Pulse has more room and the tab names fit better. I also adjusted the vertical spacing so the tabs, AI Pulse, and Help Center stay balanced when resizing the window or changing browser zoom.\n\nI fixed AI Pulse stopping unexpectedly when hovering over it, focusing a control, or requesting an AI suggestion. It now starts automatically and keeps rotating unless paused, while still respecting reduced-motion settings.\n\nI also cleaned up the landing-page footer, keeping FinApp on the left, Product and Resources on the right, and the Rowan attribution and planning note centered. The footer now adapts more cleanly to smaller windows.\n\nFinally, I adjusted the sidebar scrollbar so it disappears when all the content fits, including cases where only bottom padding was causing overflow. Scrolling still works on smaller screens like my laptop."
+      },
+      {
+        "number": 86,
+        "title": "Improved the Node Graph workspace, logic, simulations and added CSV imports",
+        "merged_at": "2026-12-07T18:10:50Z",
+        "created_at": "2026-12-06T18:59:36Z",
+        "url": "https://github.com/clampett/finapp/pull/86",
+        "body": "This brings the Node Graph closer to the simulation workspace I originally envisioned. Users can import a spreadsheet (CSV), review how it becomes connected cash-flow groups, explore what-if scenarios, and run simulations directly from their canvas selection even in fullscreen.\n\nThe canvas now has smoother navigation, consistent zooming, multi-selection, lasso edge-panning, improved layouts, and better node recovery. CSV imports include editable interpretations, shared or individual center choices, capacity checks, and sample scenarios that showcase the different simulation tools.\n\nMonte Carlo, Markov, and debt payoff runs now follow the same selected nodes and connections. Debt comparisons have clearer controls and payment breakdowns, results export to CSV, and simulations can be saved to history.\n\nI also fixed stale results during recalculation, response-ordering issues, duplication after selection changes, disabled-node layout problems, and rounding differences between the displayed budget and calculation engine.\n\nValidation passed: 406 frontend tests, 294 Python tests, 8 saved-run tests, 480 cross-language model runs, and browser checks across the main workflows. The audit report documents the calculation assumptions and remaining deployment checks.\n\n<img width=\"3835\" height=\"2157\" alt=\"Screenshot 2026-12-06 133004\" src=\"https://github.com/user-attachments/assets/0c69c648-9cc0-43ce-8f3e-f1e854612838\" />\n<img width=\"2087\" height=\"1740\" alt=\"Screenshot 2026-12-06 133043\" src=\"https://github.com/user-attachments/assets/a7f7ccbb-464e-4748-a322-0a0567a18a44\" />\n"
+      },
+      {
+        "number": 87,
+        "title": "Improved tabs visually and added search bar",
+        "merged_at": "2026-12-08T14:53:01Z",
+        "created_at": "2026-12-08T03:36:26Z",
+        "url": "https://github.com/clampett/finapp/pull/87",
+        "body": "Improved the visual aspect of each tab in our application, and once and for all added a search bar that works.\nEverything that was done is explained in detail in:\ndocs/budgeting-and-ai-planning.md\ndocs/cash-flow-workspace.md\ndocs/news-and-simulation-history.md\ndocs/overview-and-coach.md\ndocs/workspace-search.md\n\n\n<img width=\"3835\" height=\"2035\" alt=\"Screenshot 2026-12-07 223313\" src=\"https://github.com/user-attachments/assets/f3f9e965-b3bf-4164-b418-cdce7a17855b\" />\n<img width=\"3388\" height=\"1572\" alt=\"Screenshot 2026-12-07 223331\" src=\"https://github.com/user-attachments/assets/08e54231-edbb-4205-b7fa-785fe0c1944c\" />\n<img width=\"3832\" height=\"1664\" alt=\"Screenshot 2026-12-07 223414\" src=\"https://github.com/user-attachments/assets/653cf32c-7604-4bbc-8a4e-f6803d8d07ee\" />\n<img width=\"3835\" height=\"1128\" alt=\"Screenshot 2026-12-07 223421\" src=\"https://github.com/user-attachments/assets/83418aa0-6a85-4a41-8348-56d03494f380\" />\n<img width=\"3835\" height=\"1929\" alt=\"Screenshot 2026-12-07 223519\" src=\"https://github.com/user-attachments/assets/07d35750-e2b0-4b14-854c-5ac1972df64f\" />\n<img width=\"3835\" height=\"1924\" alt=\"Screenshot 2026-12-07 223547\" src=\"https://github.com/user-attachments/assets/26cf197f-55c8-4d2d-828c-c9f0a444532e\" />\n\n\n"
+      },
+      {
+        "number": 88,
+        "title": "Implemented User Story #30 (Budgeting Strategies)",
+        "merged_at": "2026-12-08T18:58:49Z",
+        "created_at": "2026-12-08T18:48:55Z",
+        "url": "https://github.com/clampett/finapp/pull/88",
+        "body": "Added card to the Budgeting Tab which allows the user to select a budgeting strategy, and then shows how well they are following that strategy. The selected strategy is persistent and is saved.\n\n<img width=\"1624\" height=\"460\" alt=\"budget-strat\" src=\"https://github.com/user-attachments/assets/d653f1f4-3297-4e68-91ea-6f2f94a09367\" />\n"
+      },
+      {
+        "number": 89,
+        "title": "Added different layouts for the Overview Tab (fulfills #27)",
+        "merged_at": "2026-12-08T23:30:38Z",
+        "created_at": "2026-12-08T23:12:26Z",
+        "url": "https://github.com/clampett/finapp/pull/89",
+        "body": "- Added 2 additional layouts for the Overview Tab, one focused on budgeting and another focused on investing\n- Accessible via Account Setting/Appearance\n\n<img width=\"1011\" height=\"825\" alt=\"overview_themes\" src=\"https://github.com/user-attachments/assets/82e2f2f6-7f23-4aac-b376-f0636578f922\" />\n\n\n<img width=\"1645\" height=\"866\" alt=\"budgeting_focus\" src=\"https://github.com/user-attachments/assets/c982606a-27f2-484b-977a-ef46d808e561\" />\n\n\n<img width=\"1647\" height=\"911\" alt=\"stock_focus\" src=\"https://github.com/user-attachments/assets/bf02abb6-2519-428b-8a7d-ccbb95db874f\" />\n"
+      },
+      {
+        "number": 90,
+        "title": "Investments",
+        "merged_at": "2026-12-09T15:34:57Z",
+        "created_at": "2026-12-09T06:10:36Z",
+        "url": "https://github.com/clampett/finapp/pull/90",
+        "body": "Finally made the improvements I wanted to see in the investments tab: a full market research workspace, with broader stock and crypto discovery, animated chart carousels and the currency converter. I tried to push D3 and Vite to its limits.\n\nThe charts now support zooming, panning, keyboard inspection, moving averages, and CSV exports. The market cards also have graph-paper backgrounds, and animations respect pause controls and reduced-motion settings. Prices come from fetched data, with clear cached and unavailable states.\n\nThis is my final addition to the project. I won't add anything else aside from tweaks, fixes to bugs, and the security implementation plan (SQL injection, pen testing and enabling the port thing that was causing issues earlier in the semester).\n\n\n<img width=\"3835\" height=\"2041\" alt=\"Screenshot 2026-12-09 010124\" src=\"https://github.com/user-attachments/assets/3f85c5e7-0815-48ed-ae38-3542ee2a739f\" />\n<img width=\"3835\" height=\"2018\" alt=\"Screenshot 2026-12-09 010210\" src=\"https://github.com/user-attachments/assets/d4958b5d-b99d-460d-86a9-db52b9e517ab\" />\n<img width=\"3835\" height=\"2037\" alt=\"Screenshot 2026-12-09 010224\" src=\"https://github.com/user-attachments/assets/f9b7c48d-815a-47da-831c-ae6bb71572c3\" />\n"
+      },
+      {
+        "number": 91,
+        "title": "Diversification",
+        "merged_at": "2026-12-09T20:28:20Z",
+        "created_at": "2026-12-09T19:32:10Z",
+        "url": "https://github.com/clampett/finapp/pull/91",
+        "body": "I have added a portfolio diversification check to the Investing tab.\nI have added a Python endpoint, GET /api/portfolio/diversification, that takes holdings as SYMBOL:dollarValue pairs and scores how spread out the portfolio is.\nI have it classify each holding by type (stocks, bonds, international, real estate) and sector, using Yahoo Finance data, with known profiles for common funds like VOO, AGG, VXUS and VNQ.\nI have it warn about a single stock over 25% (high over 50%), a sector over 40%, fewer than 5 holdings, no bonds, and no international exposure. Funds are exempt from the single-holding and sector warnings.\nI have it return a score out of 100 with a rating of Well diversified, Moderately diversified or Concentrated, plus breakdowns by type and sector.\nI have added a Java proxy route, /api/v1/market/diversification, that forwards the holdings safely encoded. It is a public read like the other market routes, and nested paths still require authentication.\nI have added a Diversification panel to the Investing tab that shows the score, bars for type and sector, and the warnings. It updates automatically when holdings change and shows an empty state with no holdings.\nI have kept slow Yahoo lookups under the Java read timeout so the panel can't hang.\nValidation: python -m pytest (337 passed, 21 new tests for diversification), python -m black app tests clean on my files, sh mvnw test (28 passed, including new controller and security tests), npm run format:check, npm run lint (0 errors; the warnings are in other files) and npm run build all pass. I also tried the panel in demo mode on the Investing tab"
+      },
+      {
+        "number": 92,
+        "title": "Revert \"Diversification\"",
+        "merged_at": null,
+        "created_at": "2026-12-09T20:35:22Z",
+        "url": "https://github.com/clampett/finapp/pull/92",
+        "body": "i wasnt done reviewing it"
+      },
+      {
+        "number": 93,
+        "title": "Fixed issues in diversification",
+        "merged_at": "2026-12-09T20:53:56Z",
+        "created_at": "2026-12-09T20:43:03Z",
+        "url": "https://github.com/clampett/finapp/pull/93",
+        "body": ""
+      },
+      {
+        "number": 94,
+        "title": "sprint 5 merge",
+        "merged_at": "2026-12-09T23:53:06Z",
+        "created_at": "2026-12-09T23:50:50Z",
+        "url": "https://github.com/clampett/finapp/pull/94",
+        "body": ""
+      }
+    ]
+  },
+  "scope": {
+    "hosted_deployment": "Not deployed; local only. Render attempted/planned per owner; retained config is not deployment evidence.",
+    "stories_reported_complete": 34,
+    "scoped_stories": [
+      {
+        "id": 27,
+        "note": "Original drag/drop criterion adapted to selectable Overview layouts."
+      },
+      {
+        "id": 34,
+        "note": "Reviewed reference estimate required; no verified live appraisal."
+      },
+      {
+        "id": 21,
+        "note": "Security controls and audit do not establish complete encryption or production certification."
+      },
+      {
+        "id": 31,
+        "note": "Local measurements do not establish hosted <10-second SLA."
+      }
+    ]
+  }
+}

@@ -88,7 +88,7 @@ class LocalAuthTest {
         AuthRequest request = new AuthRequest();
         request.setUsername("newuser");
         request.setEmail("newuser@example.test");
-        request.setPassword("new123");
+        request.setPassword("new-safe-password");
         when(users.save(any())).thenAnswer(call -> {
             User u = call.getArgument(0);
             u.setId(11L);
@@ -98,7 +98,7 @@ class LocalAuthTest {
         assertEquals(200, controller.register(request).getStatusCode().value());
         verify(users).save(
             argThat(
-                u -> passwords.matches("new123", u.getPasswordHash()) && !u.getIsEmailVerified()
+                u -> passwords.matches("new-safe-password", u.getPasswordHash()) && !u.getIsEmailVerified()
             )
         );
         verify(tokens).save(
@@ -334,5 +334,32 @@ class LocalAuthTest {
                         cookie.contains("finapp_google_nonce=;") && cookie.contains("Max-Age=0")
                 )
         );
+    }
+
+    @Test void rejectedOversizedLoginBeforeRepositoryOrBcrypt() {
+        var request=login("x".repeat(73));
+        assertEquals(401,controller.login(request,new MockHttpServletRequest()).getStatusCode().value());
+        verifyNoInteractions(users,sessions);
+    }
+    @Test void resetConsumedCodeAndRevokedExistingSessions() {
+        when(users.findAllByEmailIgnoreCase(user.getEmail())).thenReturn(java.util.List.of(user));
+        var token=new AuthToken();token.setUser(user);token.setExpiresAt(LocalDateTime.now().plusMinutes(5));
+        when(tokens.findByUserIdAndTokenAndTokenType(10L,"012345","PASSWORD_RESET")).thenReturn(Optional.of(token),Optional.empty());
+        var payload=Map.of("email",user.getEmail(),"token","012345","password","replacement-pass");
+        assertEquals(200,controller.resetPassword(payload).getStatusCode().value());
+        assertTrue(passwords.matches("replacement-pass",user.getPasswordHash()));
+        verify(tokens).deleteByUserIdAndTokenType(10L,"PASSWORD_RESET");verify(sessions).deleteByUserId(10L);
+        assertEquals(400,controller.resetPassword(payload).getStatusCode().value());
+    }
+    @Test void expiredResetNeverMutatedCredentials() {
+        when(users.findAllByEmailIgnoreCase(user.getEmail())).thenReturn(java.util.List.of(user));
+        var token=new AuthToken();token.setUser(user);token.setExpiresAt(LocalDateTime.now().minusSeconds(1));
+        when(tokens.findByUserIdAndTokenAndTokenType(10L,"012345","PASSWORD_RESET")).thenReturn(Optional.of(token));
+        assertEquals(400,controller.resetPassword(Map.of("email",user.getEmail(),"token","012345","password","replacement-pass")).getStatusCode().value());
+        verify(users,never()).save(any());verifyNoInteractions(sessions);
+    }
+    @Test void missingResetAccountUsedSameErrorAsWrongCode() {
+        var result=controller.resetPassword(Map.of("email","missing@example.test","token","012345","password","replacement-pass"));
+        assertEquals(400,result.getStatusCode().value());assertEquals("Invalid or expired reset code.",result.getBody().getMessage());verifyNoInteractions(sessions);
     }
 }

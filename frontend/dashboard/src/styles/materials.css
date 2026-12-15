@@ -115,7 +115,8 @@ html:root:root {
     box-shadow 160ms ease;
 }
 .workspace-shell :is(input, textarea, select):focus-visible {
-  box-shadow: 0 0 0 3px var(--finish-ring);
+  /* Removed the stacked glow while retaining the keyboard focus outline. */
+  box-shadow: none;
 }
 .workspace-shell :is(dialog, [role='dialog']) {
   box-shadow: var(--finish-elevated-shadow);

@@ -42,3 +42,5 @@ Thumbs.db
 # Configuration files that should be set in container
 yarn.lock
 pnpm-lock.yaml
+.env.*
+**/node_modules

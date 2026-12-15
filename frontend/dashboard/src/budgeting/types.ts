@@ -8,6 +8,8 @@ export type RecurrenceFrequency =
   'daily' | 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly';
 
 export interface Transaction {
+  // Distinguished illustrative demo receipts from writes that changed scenario balances.
+  balanceApplied?: boolean;
   id?: number;
   userId?: number;
   kind: TransactionKind;

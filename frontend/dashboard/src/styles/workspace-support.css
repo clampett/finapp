@@ -76,7 +76,7 @@
   color: var(--color-primary);
 }
 .workspace-support a:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-blue);
   outline-offset: 4px;
 }
 /* Removed optional copy at short desktop heights before it could crowd the fixed navigation. */

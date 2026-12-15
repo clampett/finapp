@@ -114,8 +114,7 @@
   outline: none;
 }
 .workspace-search-field:focus-within {
-  outline: 2px solid var(--color-blue);
-  outline-offset: 2px;
+  border-color: var(--color-blue);
 }
 .workspace-search-dialog nav {
   display: flex;
@@ -309,5 +308,99 @@
   .workspace-search-dialog li {
     padding: 10px;
     gap: 10px;
+  }
+}
+
+/* Anchored normal search results beneath the header; retained the expanded palette as an optional view. */
+.workspace-inline-search {
+  position: relative;
+  min-width: 0;
+}
+.workspace-search-trigger input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+}
+.workspace-search-trigger button {
+  background: transparent;
+  color: var(--color-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.workspace-inline-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(480px, 90vw);
+  max-height: 65vh;
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px #0005;
+  z-index: 100;
+}
+.workspace-inline-dropdown ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.workspace-inline-dropdown li {
+  padding: 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.workspace-inline-dropdown li:hover,
+.workspace-inline-dropdown li[aria-selected='true'] {
+  background: var(--color-hover-bg, #ffffff12);
+}
+.workspace-inline-dropdown strong,
+.workspace-inline-dropdown small {
+  display: block;
+}
+.workspace-inline-dropdown small {
+  color: var(--color-muted);
+  font-size: 11px;
+}
+.workspace-inline-dropdown button {
+  cursor: pointer;
+  padding: 7px;
+  margin-top: 8px;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  color: var(--color-text);
+}
+
+/* Removed duplicate click outlines; retained a subtle border around the search field. */
+.workspace-search-trigger:focus-within {
+  border-color: var(--color-blue);
+}
+.workspace-search-trigger input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.bd-calendar-icon:not(:disabled) {
+  cursor: pointer;
+}
+.bd-calendar-icon:disabled {
+  opacity: 0.6;
+}
+@media (max-width: 1100px) {
+  .workspace-inline-search {
+    flex: 1;
+  }
+}
+@media (max-width: 760px) {
+  .workspace-inline-search {
+    order: 5;
+    flex-basis: 100%;
+    width: 100%;
   }
 }

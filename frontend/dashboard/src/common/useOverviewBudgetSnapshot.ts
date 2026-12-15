@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { API_BASE, type GraphData } from './finance';
 import { sessionHeaders } from './session';
 import { decryptFromDemoStorage } from '../budgeting/budget-crypto';
-import { initialDemoTransactions } from '../budgeting/demo-budget';
+import { resolveDemoTransactions } from '../budgeting/demo-budget';
 import { syncGraphNodesToRecurring } from '../budgeting/budgeting-bridge';
 import type { RecurringTransaction, Transaction } from '../budgeting/types';
 
@@ -57,11 +57,11 @@ export function useOverviewBudgetSnapshot(
             recurring?: RecurringTransaction[];
           }>(key, raw);
           if (cancelled) return;
-          const transactions = raw
-            ? Array.isArray(parsed?.transactions)
-              ? parsed.transactions
-              : []
-            : initialDemoTransactions();
+          const transactions = resolveDemoTransactions(
+            raw ? (Array.isArray(parsed?.transactions) ? parsed.transactions : []) : null,
+            demoGraph!,
+            !localStorage.getItem(`${key}:sample-ledger-v2`),
+          );
           const recurring = syncGraphNodesToRecurring(
             demoGraph!,
             Array.isArray(parsed?.recurring) ? parsed.recurring : [],

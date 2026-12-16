@@ -1,0 +1,40 @@
+{
+  "review_date": "2026-12-14",
+  "java": {
+    "tests": 159,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "java_framework": "Spring Boot 4.0.10 with the official Jackson 2 compatibility module",
+  "java_migration_tests": "All six conditional PostgreSQL migration tests ran against a disposable PostgreSQL15 tmpfs container, in temporary schemas",
+  "java_command": "mvnw -q -Dspring.datasource.url=jdbc:h2:mem:finapp_security_final;MODE=PostgreSQL;DB_CLOSE_DELAY=-1 -Dspring.datasource.driver-class-name=org.h2.Driver -Dspring.jpa.database-platform=org.hibernate.dialect.H2Dialect -Dspring.jpa.hibernate.ddl-auto=create-drop -Dspring.flyway.enabled=false test",
+  "python_command": "python -m pytest -q (working directory python-backend)",
+  "python_result": "360 passed, 1 dependency deprecation warning",
+  "dependency_audit": "docs/security-backend-dependency-audit.json",
+  "java_packaged_jar_sha256": "7fdfac5c1534a5324fe08f083206a41bc435b0f60f7cdcfacd0348c0d6c3d3d8",
+  "fixes": [
+    "Explicit SameSite=Strict CSRF cookies across servlet versions with Secure in production",
+    "Correct request-local CSRF rotation state; restored valid authenticated mutations",
+    "Internal ERROR dispatcher permitted without opening direct error URLs; denials returned as JSON403",
+    "Backend to Python explicitly HTTP/1.1 with bounded timeouts and authority-scoped internal token; stopped unsupported h2c upgrade/body loss",
+    "Test-only H2 named-enum mapping and initialization lifecycle preserving real financial SQL persistence assertions",
+    "Promoted validated Boot4 migration to remove remaining Spring6 dependency advisories without changing existing JSON DTO contracts"
+  ],
+  "scope_limits": [
+    "Advisory databases can omit unknown vulnerabilities; zero matches does not establish absence of vulnerabilities",
+    "H2 SQL tests do not replace PostgreSQL integration; separate migration tests and root full-stack audit exercise PostgreSQL15",
+    "No public deployment or external red-team certification was performed"
+  ],
+  "java_environment_requires": [
+    "FINAPP_TEST_DATABASE_URL",
+    "FINAPP_TEST_DATABASE_USER",
+    "FINAPP_TEST_DATABASE_PASSWORD"
+  ],
+  "compatibility_notes": [
+    "Spring Boot official Jackson 2 compatibility support preserves existing JsonNode DTOs; it is deprecated and a future Jackson 3 migration should be planned before removing that module.",
+    "Resolved dependencies remained unchanged when removing an unused Jackson-version property; the validated Boot4 BOM controls Jackson 2.21.8.",
+    "The advisory inventory excludes Maven test-scope packages and build plugins; it includes installed Python development packages.",
+    "Production mail delivery, hosted TLS/DNS configuration and distributed abuse controls require deployment-specific validation."
+  ]
+}

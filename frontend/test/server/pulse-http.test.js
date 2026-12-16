@@ -1,25 +1,35 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const http = require('node:http');
 const { spawn } = require('node:child_process');
 const path = require('node:path');
 
 test('Pulse HTTP rejected private fields and oversized input and throttled repeated requests before inference', async () => {
-  // Reserved an ephemeral test port without changing the developer's running gateway.
-  const reservation = http.createServer();
-  await new Promise((resolve) => reservation.listen(0, '127.0.0.1', resolve));
-  const port = reservation.address().port;
-  await new Promise((resolve) => reservation.close(resolve));
+  // Bound an OS-assigned port atomically; avoided collisions between concurrent CI gateways.
+  let port;
   const child = spawn(process.execPath, [path.join(__dirname, '../../express.js')], {
-    env: { ...process.env, PORT: String(port) },
+    env: {
+      ...process.env,
+      PORT: '0',
+      HOST: '127.0.0.1',
+      NODE_ENV: 'test',
+      FINAPP_ALLOWED_ORIGINS: '',
+    },
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let diagnostics = '',
+    startup = '';
+  child.stderr.on('data', (chunk) => {
+    diagnostics = (diagnostics + chunk).slice(-4000);
   });
   try {
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(Error('Test gateway did not start.')), 5000);
       child.stdout.on('data', (chunk) => {
-        if (String(chunk).includes('Server running')) {
+        startup += chunk;
+        const address = startup.match(/Server running at http:\/\/localhost:(\d+)/);
+        if (address) {
+          port = Number(address[1]);
           clearTimeout(timer);
           resolve();
         }
@@ -27,7 +37,7 @@ test('Pulse HTTP rejected private fields and oversized input and throttled repea
       child.on('error', reject);
       child.on('exit', (code) => {
         clearTimeout(timer);
-        reject(Error(`Test gateway exited: ${code}`));
+        reject(Error(`Test gateway exited: ${code}; ${diagnostics}`));
       });
     });
     const endpoint = `http://127.0.0.1:${port}/api/v1/coach/pulse`;

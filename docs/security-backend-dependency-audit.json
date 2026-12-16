@@ -1,0 +1,1518 @@
+{
+  "source": "https://api.osv.dev/v1/querybatch",
+  "date": "2026-12-14",
+  "scope": "Resolved Maven compile/runtime packages and all installed Python environment packages, including development tools",
+  "results": [
+    {
+      "package": {
+        "name": "annotated-doc",
+        "ecosystem": "PyPI"
+      },
+      "version": "0.0.5",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "annotated-types",
+        "ecosystem": "PyPI"
+      },
+      "version": "0.8.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "anthropic",
+        "ecosystem": "PyPI"
+      },
+      "version": "1.12.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "anyio",
+        "ecosystem": "PyPI"
+      },
+      "version": "4.15.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "beautifulsoup4",
+        "ecosystem": "PyPI"
+      },
+      "version": "4.15.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "black",
+        "ecosystem": "PyPI"
+      },
+      "version": "26.10.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "certifi",
+        "ecosystem": "PyPI"
+      },
+      "version": "2026.11.20",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "cffi",
+        "ecosystem": "PyPI"
+      },
+      "version": "2.1.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "charset-normalizer",
+        "ecosystem": "PyPI"
+      },
+      "version": "3.5.2",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "click",
+        "ecosystem": "PyPI"
+      },
+      "version": "8.5.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "colorama",
+        "ecosystem": "PyPI"
+      },
+      "version": "0.4.6",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "curl_cffi",
+        "ecosystem": "PyPI"
+      },
+      "version": "0.16.3",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "docstring_parser",
+        "ecosystem": "PyPI"
+      },
+      "version": "0.18.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "fastapi",
+        "ecosystem": "PyPI"
+      },
+      "version": "0.142.4",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "h11",
+        "ecosystem": "PyPI"
+      },
+      "version": "0.16.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "httpcore",
+        "ecosystem": "PyPI"
+      },
+      "version": "1.0.9",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "httpcore2",
+        "ecosystem": "PyPI"
+      },
+      "version": "2.13.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "httptools",
+        "ecosystem": "PyPI"
+      },
+      "version": "0.8.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "httpx",
+        "ecosystem": "PyPI"
+      },
+      "version": "0.28.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "httpx2",
+        "ecosystem": "PyPI"
+      },
+      "version": "2.13.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "idna",
+        "ecosystem": "PyPI"
+      },
+      "version": "3.20",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "iniconfig",
+        "ecosystem": "PyPI"
+      },
+      "version": "2.3.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "jiter",
+        "ecosystem": "PyPI"
+      },
+      "version": "0.17.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "lxml",
+        "ecosystem": "PyPI"
+      },
+      "version": "6.1.3",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "multitasking",
+        "ecosystem": "PyPI"
+      },
+      "version": "0.0.13",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "mypy_extensions",
+        "ecosystem": "PyPI"
+      },
+      "version": "1.1.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "numpy",
+        "ecosystem": "PyPI"
+      },
+      "version": "2.5.3",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "opentelemetry-api",
+        "ecosystem": "PyPI"
+      },
+      "version": "1.46.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "packaging",
+        "ecosystem": "PyPI"
+      },
+      "version": "26.3",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "pandas",
+        "ecosystem": "PyPI"
+      },
+      "version": "3.0.6",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "pathspec",
+        "ecosystem": "PyPI"
+      },
+      "version": "1.1.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "peewee",
+        "ecosystem": "PyPI"
+      },
+      "version": "4.5.3",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "platformdirs",
+        "ecosystem": "PyPI"
+      },
+      "version": "4.12.4",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "pluggy",
+        "ecosystem": "PyPI"
+      },
+      "version": "1.7.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "protobuf",
+        "ecosystem": "PyPI"
+      },
+      "version": "7.36.2",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "pycparser",
+        "ecosystem": "PyPI"
+      },
+      "version": "3.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "pydantic",
+        "ecosystem": "PyPI"
+      },
+      "version": "2.13.5",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "pydantic_core",
+        "ecosystem": "PyPI"
+      },
+      "version": "2.46.5",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "Pygments",
+        "ecosystem": "PyPI"
+      },
+      "version": "2.21.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "pytest",
+        "ecosystem": "PyPI"
+      },
+      "version": "9.1.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "python-dateutil",
+        "ecosystem": "PyPI"
+      },
+      "version": "2.9.0.post0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "python-dotenv",
+        "ecosystem": "PyPI"
+      },
+      "version": "1.2.4",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "pytokens",
+        "ecosystem": "PyPI"
+      },
+      "version": "0.4.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "pytz",
+        "ecosystem": "PyPI"
+      },
+      "version": "2026.5",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "PyYAML",
+        "ecosystem": "PyPI"
+      },
+      "version": "6.0.3",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "requests",
+        "ecosystem": "PyPI"
+      },
+      "version": "2.34.2",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "six",
+        "ecosystem": "PyPI"
+      },
+      "version": "1.17.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "sniffio",
+        "ecosystem": "PyPI"
+      },
+      "version": "1.3.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "soupsieve",
+        "ecosystem": "PyPI"
+      },
+      "version": "4.1.5",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "starlette",
+        "ecosystem": "PyPI"
+      },
+      "version": "1.7.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "truststore",
+        "ecosystem": "PyPI"
+      },
+      "version": "0.10.4",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "typing_extensions",
+        "ecosystem": "PyPI"
+      },
+      "version": "4.16.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "typing-inspection",
+        "ecosystem": "PyPI"
+      },
+      "version": "0.4.4",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "tzdata",
+        "ecosystem": "PyPI"
+      },
+      "version": "2026.5",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "urllib3",
+        "ecosystem": "PyPI"
+      },
+      "version": "2.8.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "uvicorn",
+        "ecosystem": "PyPI"
+      },
+      "version": "0.54.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "watchfiles",
+        "ecosystem": "PyPI"
+      },
+      "version": "1.3.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "websockets",
+        "ecosystem": "PyPI"
+      },
+      "version": "17.2",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "yfinance",
+        "ecosystem": "PyPI"
+      },
+      "version": "1.7.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-jackson2",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-context",
+        "ecosystem": "Maven"
+      },
+      "version": "7.0.11",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-expression",
+        "ecosystem": "Maven"
+      },
+      "version": "7.0.11",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-web",
+        "ecosystem": "Maven"
+      },
+      "version": "7.0.11",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-beans",
+        "ecosystem": "Maven"
+      },
+      "version": "7.0.11",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "io.micrometer:micrometer-observation",
+        "ecosystem": "Maven"
+      },
+      "version": "1.16.9",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "io.micrometer:micrometer-commons",
+        "ecosystem": "Maven"
+      },
+      "version": "1.16.9",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.fasterxml.jackson.core:jackson-databind",
+        "ecosystem": "Maven"
+      },
+      "version": "2.21.8",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.fasterxml.jackson.core:jackson-annotations",
+        "ecosystem": "Maven"
+      },
+      "version": "2.21",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.fasterxml.jackson.core:jackson-core",
+        "ecosystem": "Maven"
+      },
+      "version": "2.21.8",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.fasterxml.jackson.datatype:jackson-datatype-jdk8",
+        "ecosystem": "Maven"
+      },
+      "version": "2.21.8",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.fasterxml.jackson.datatype:jackson-datatype-jsr310",
+        "ecosystem": "Maven"
+      },
+      "version": "2.21.8",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.fasterxml.jackson.module:jackson-module-parameter-names",
+        "ecosystem": "Maven"
+      },
+      "version": "2.21.8",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-starter-restclient",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-starter",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-starter-logging",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "ch.qos.logback:logback-classic",
+        "ecosystem": "Maven"
+      },
+      "version": "1.5.38",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "ch.qos.logback:logback-core",
+        "ecosystem": "Maven"
+      },
+      "version": "1.5.38",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.apache.logging.log4j:log4j-to-slf4j",
+        "ecosystem": "Maven"
+      },
+      "version": "2.25.6",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.apache.logging.log4j:log4j-api",
+        "ecosystem": "Maven"
+      },
+      "version": "2.25.6",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.slf4j:jul-to-slf4j",
+        "ecosystem": "Maven"
+      },
+      "version": "2.0.20",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "jakarta.annotation:jakarta.annotation-api",
+        "ecosystem": "Maven"
+      },
+      "version": "3.0.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.yaml:snakeyaml",
+        "ecosystem": "Maven"
+      },
+      "version": "2.5",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-starter-jackson",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-jackson",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "tools.jackson.core:jackson-databind",
+        "ecosystem": "Maven"
+      },
+      "version": "3.1.8",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "tools.jackson.core:jackson-core",
+        "ecosystem": "Maven"
+      },
+      "version": "3.1.8",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-restclient",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-http-client",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-starter-flyway",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-starter-jdbc",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.zaxxer:HikariCP",
+        "ecosystem": "Maven"
+      },
+      "version": "7.0.2",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-flyway",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-jdbc",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-sql",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-transaction",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-persistence",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-tx",
+        "ecosystem": "Maven"
+      },
+      "version": "7.0.11",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-jdbc",
+        "ecosystem": "Maven"
+      },
+      "version": "7.0.11",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-web-server",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-jpa",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "jakarta.persistence:jakarta.persistence-api",
+        "ecosystem": "Maven"
+      },
+      "version": "3.2.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.google.api-client:google-api-client",
+        "ecosystem": "Maven"
+      },
+      "version": "2.9.4",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "commons-codec:commons-codec",
+        "ecosystem": "Maven"
+      },
+      "version": "1.19.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.google.oauth-client:google-oauth-client",
+        "ecosystem": "Maven"
+      },
+      "version": "1.40.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.google.auth:google-auth-library-credentials",
+        "ecosystem": "Maven"
+      },
+      "version": "1.30.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.google.auth:google-auth-library-oauth2-http",
+        "ecosystem": "Maven"
+      },
+      "version": "1.30.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.google.auto.value:auto-value-annotations",
+        "ecosystem": "Maven"
+      },
+      "version": "1.11.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.google.code.findbugs:jsr305",
+        "ecosystem": "Maven"
+      },
+      "version": "3.0.2",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.google.errorprone:error_prone_annotations",
+        "ecosystem": "Maven"
+      },
+      "version": "2.35.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.google.http-client:google-http-client-gson",
+        "ecosystem": "Maven"
+      },
+      "version": "2.2.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.google.code.gson:gson",
+        "ecosystem": "Maven"
+      },
+      "version": "2.13.2",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.google.guava:guava",
+        "ecosystem": "Maven"
+      },
+      "version": "33.7.2-jre",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.google.guava:failureaccess",
+        "ecosystem": "Maven"
+      },
+      "version": "1.0.3",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.google.guava:listenablefuture",
+        "ecosystem": "Maven"
+      },
+      "version": "9999.0-empty-to-avoid-conflict-with-guava",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.google.j2objc:j2objc-annotations",
+        "ecosystem": "Maven"
+      },
+      "version": "3.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.google.http-client:google-http-client-apache-v2",
+        "ecosystem": "Maven"
+      },
+      "version": "2.2.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.apache.httpcomponents:httpcore",
+        "ecosystem": "Maven"
+      },
+      "version": "4.4.16",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.apache.httpcomponents:httpclient",
+        "ecosystem": "Maven"
+      },
+      "version": "4.5.14",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "commons-logging:commons-logging",
+        "ecosystem": "Maven"
+      },
+      "version": "1.3.6",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.google.http-client:google-http-client",
+        "ecosystem": "Maven"
+      },
+      "version": "2.2.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "io.grpc:grpc-context",
+        "ecosystem": "Maven"
+      },
+      "version": "1.70.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "io.grpc:grpc-api",
+        "ecosystem": "Maven"
+      },
+      "version": "1.70.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "io.opencensus:opencensus-api",
+        "ecosystem": "Maven"
+      },
+      "version": "0.31.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "io.opencensus:opencensus-contrib-http-util",
+        "ecosystem": "Maven"
+      },
+      "version": "0.31.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-starter-security",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-security",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.security:spring-security-config",
+        "ecosystem": "Maven"
+      },
+      "version": "7.0.9",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.security:spring-security-core",
+        "ecosystem": "Maven"
+      },
+      "version": "7.0.9",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.security:spring-security-crypto",
+        "ecosystem": "Maven"
+      },
+      "version": "7.0.9",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.security:spring-security-web",
+        "ecosystem": "Maven"
+      },
+      "version": "7.0.9",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-aop",
+        "ecosystem": "Maven"
+      },
+      "version": "7.0.11",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.flywaydb:flyway-core",
+        "ecosystem": "Maven"
+      },
+      "version": "11.14.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.flywaydb:flyway-database-postgresql",
+        "ecosystem": "Maven"
+      },
+      "version": "11.14.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-starter-mail",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-mail",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-context-support",
+        "ecosystem": "Maven"
+      },
+      "version": "7.0.11",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "jakarta.mail:jakarta.mail-api",
+        "ecosystem": "Maven"
+      },
+      "version": "2.1.5",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.eclipse.angus:angus-mail",
+        "ecosystem": "Maven"
+      },
+      "version": "2.0.5",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.eclipse.angus:angus-activation",
+        "ecosystem": "Maven"
+      },
+      "version": "2.0.3",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "dev.samstevens.totp:totp",
+        "ecosystem": "Maven"
+      },
+      "version": "1.7.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.google.zxing:core",
+        "ecosystem": "Maven"
+      },
+      "version": "3.4.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.google.zxing:javase",
+        "ecosystem": "Maven"
+      },
+      "version": "3.4.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.beust:jcommander",
+        "ecosystem": "Maven"
+      },
+      "version": "1.72",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.github.jai-imageio:jai-imageio-core",
+        "ecosystem": "Maven"
+      },
+      "version": "1.4.0",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.h2database:h2",
+        "ecosystem": "Maven"
+      },
+      "version": "2.4.240",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-starter-webmvc",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-starter-tomcat",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-starter-tomcat-runtime",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.apache.tomcat.embed:tomcat-embed-core",
+        "ecosystem": "Maven"
+      },
+      "version": "11.0.27",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.apache.tomcat.embed:tomcat-embed-el",
+        "ecosystem": "Maven"
+      },
+      "version": "11.0.27",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.apache.tomcat.embed:tomcat-embed-websocket",
+        "ecosystem": "Maven"
+      },
+      "version": "11.0.27",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-tomcat",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-http-converter",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-webmvc",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-servlet",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-webmvc",
+        "ecosystem": "Maven"
+      },
+      "version": "7.0.11",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-starter-data-jpa",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-data-jpa",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-data-commons",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.data:spring-data-commons",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.9",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-hibernate",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.hibernate.orm:hibernate-core",
+        "ecosystem": "Maven"
+      },
+      "version": "7.2.25.Final",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "jakarta.transaction:jakarta.transaction-api",
+        "ecosystem": "Maven"
+      },
+      "version": "2.0.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.jboss.logging:jboss-logging",
+        "ecosystem": "Maven"
+      },
+      "version": "3.6.3.Final",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.hibernate.models:hibernate-models",
+        "ecosystem": "Maven"
+      },
+      "version": "1.0.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.fasterxml:classmate",
+        "ecosystem": "Maven"
+      },
+      "version": "1.7.3",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.glassfish.jaxb:jaxb-runtime",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.9",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.glassfish.jaxb:jaxb-core",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.9",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.glassfish.jaxb:txw2",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.9",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "com.sun.istack:istack-commons-runtime",
+        "ecosystem": "Maven"
+      },
+      "version": "4.1.2",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "jakarta.inject:jakarta.inject-api",
+        "ecosystem": "Maven"
+      },
+      "version": "2.0.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-orm",
+        "ecosystem": "Maven"
+      },
+      "version": "7.0.11",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.data:spring-data-jpa",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.9",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.antlr:antlr4-runtime",
+        "ecosystem": "Maven"
+      },
+      "version": "4.13.2",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-aspects",
+        "ecosystem": "Maven"
+      },
+      "version": "7.0.11",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.aspectj:aspectjweaver",
+        "ecosystem": "Maven"
+      },
+      "version": "1.9.27",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.postgresql:postgresql",
+        "ecosystem": "Maven"
+      },
+      "version": "42.7.15",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.checkerframework:checker-qual",
+        "ecosystem": "Maven"
+      },
+      "version": "3.55.1",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-devtools",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework.boot:spring-boot-autoconfigure",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.10",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.projectlombok:lombok",
+        "ecosystem": "Maven"
+      },
+      "version": "1.18.48",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.slf4j:slf4j-api",
+        "ecosystem": "Maven"
+      },
+      "version": "2.0.20",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "jakarta.xml.bind:jakarta.xml.bind-api",
+        "ecosystem": "Maven"
+      },
+      "version": "4.0.5",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "jakarta.activation:jakarta.activation-api",
+        "ecosystem": "Maven"
+      },
+      "version": "2.1.4",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "net.bytebuddy:byte-buddy",
+        "ecosystem": "Maven"
+      },
+      "version": "1.17.8",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.springframework:spring-core",
+        "ecosystem": "Maven"
+      },
+      "version": "7.0.11",
+      "advisories": []
+    },
+    {
+      "package": {
+        "name": "org.jspecify:jspecify",
+        "ecosystem": "Maven"
+      },
+      "version": "1.0.1",
+      "advisories": []
+    }
+  ],
+  "package_count": 188,
+  "affected_package_count": 0,
+  "files": {
+    "java-backend\\pom.xml": "cf10dabd29d2ee6b87317082ddef248f85c8afc91b094fc6c78661fff77e53bd",
+    "python-backend\\requirements.txt": "9ce493643c2e1db5f20b07d29a468ded892c93b929a713e97f4f9b2c5ef8a295",
+    "java-backend/pom.xml": "52c750b3275547d3f2a6a35434c5e6216ef6a88e6fec9b6d06a6e6e49b9926fe"
+  }
+}

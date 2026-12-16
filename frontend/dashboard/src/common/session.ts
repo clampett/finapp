@@ -11,7 +11,24 @@ export function sessionHeaders(): Record<string, string> {
   // Paired the cookie with a tab-only key, preventing a fresh tab from reusing
   // a leftover browser cookie without the matching sign-in state.
   const token = sessionToken();
-  return token ? { 'X-FinApp-Session': token } : {};
+  const headers: Record<string, string> = token ? { 'X-FinApp-Session': token } : {};
+  // Paired Spring's readable CSRF cookie with a custom header for authenticated writes.
+  try {
+    const cookie =
+      typeof document === 'undefined'
+        ? undefined
+        : document.cookie
+            ?.split(';')
+            .map((part) => part.trim())
+            .find((part) => part.startsWith('XSRF-TOKEN='));
+    if (cookie) {
+      const csrf = decodeURIComponent(cookie.slice('XSRF-TOKEN='.length));
+      if (/^[A-Za-z0-9_-]{16,256}$/.test(csrf)) headers['X-XSRF-TOKEN'] = csrf;
+    }
+  } catch {
+    // Failed closed at Spring when browser cookie access was unavailable or malformed.
+  }
+  return headers;
 }
 export function clearSession(): void {
   try {

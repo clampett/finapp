@@ -102,7 +102,7 @@
   cursor: default;
 }
 .history-tab :is(button, input, summary):focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-blue);
   outline-offset: 4px;
 }
 .history-toolbar {

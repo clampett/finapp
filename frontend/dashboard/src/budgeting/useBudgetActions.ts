@@ -120,7 +120,12 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
     let syncResult: ReturnType<typeof syncScenarioTransactionToGraph> | null = null;
     let syncStatusMsg = '';
     const baseInitial = rawGraph || graph;
-    if (onUpdateGraph && baseInitial) {
+    // Kept illustrative demo history separate from the scenario's current opening balances.
+    const illustrativeSample =
+      isDemo &&
+      editingTransId != null &&
+      transactions.find((t) => t.id === editingTransId)?.balanceApplied === false;
+    if (onUpdateGraph && baseInitial && !illustrativeSample) {
       const prevTxn = editingTransId ? transactions.find((t) => t.id === editingTransId) : null;
       let baseGraph = baseInitial;
       if (prevTxn) {
@@ -288,7 +293,12 @@ export function useBudgetActions(props: BudgetingTabProps, data: ReturnType<type
     const transToDelete = transactions.find((t) => t.id === id);
     let reverseSync: ReturnType<typeof syncScenarioTransactionToGraph> | null = null;
     const baseGraph = rawGraph || graph;
-    if (transToDelete && onUpdateGraph && baseGraph) {
+    if (
+      transToDelete &&
+      onUpdateGraph &&
+      baseGraph &&
+      !(isDemo && transToDelete.balanceApplied === false)
+    ) {
       const reverseTxn = {
         kind:
           transToDelete.kind === 'income'

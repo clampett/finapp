@@ -73,7 +73,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid #a78bfa;
+  outline: 2px solid var(--color-blue);
   outline-offset: 3px;
 }
 

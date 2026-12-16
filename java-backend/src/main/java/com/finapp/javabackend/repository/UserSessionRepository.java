@@ -10,4 +10,5 @@ public interface UserSessionRepository extends JpaRepository<UserSession, Long> 
     Optional<UserSession> findByToken(String token);
 
     void deleteByToken(String token);
+    void deleteByUserId(Long userId);
 }

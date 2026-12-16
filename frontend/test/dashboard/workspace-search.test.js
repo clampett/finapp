@@ -309,3 +309,33 @@ test('crypto watchlists and goal amounts remained profile scoped and opened the 
   assert.equal(model.searchEntries(records, 'BTC')[0].destination.section, 'crypto');
   assert.equal(model.searchEntries(records, 'OTHER').length, 0);
 });
+
+test('offline optional news retained saved headlines without failing workspace search', async () => {
+  const { api, values } = load('search/search-sources.ts', {
+    fetch: async () => {
+      throw Error('offline');
+    },
+  });
+  values.set('finapp-holdings-v1:demo:2', '[]');
+  const article = {
+    id: 'a'.repeat(24),
+    title: 'Saved market briefing',
+    url: 'https://finance.yahoo.com/news/example',
+    source_id: 'yahoo',
+    source: 'Yahoo Finance',
+    topic: 'markets',
+    published_at: '2026-12-14T12:00:00Z',
+  };
+  values.set('finapp-reading-list-v1:demo:2', JSON.stringify([article]));
+  const published = {};
+  const failures = await api.loadSearchSources(
+    { userId: 2, demo: true },
+    new AbortController().signal,
+    () => ({ nodes: [], edges: [] }),
+    (name, rows) => {
+      published[name] = rows;
+    },
+  );
+  assert.equal(failures.includes('News'), false);
+  assert(published.News.some((row) => row.title === article.title));
+});

@@ -23,7 +23,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -73,8 +73,8 @@ public class StockServiceImpl implements StockService {
         this.restTemplate =
             builder != null
                 ? builder
-                      .setConnectTimeout(Duration.ofSeconds(3))
-                      .setReadTimeout(Duration.ofSeconds(12))
+                      .connectTimeout(Duration.ofSeconds(3))
+                      .readTimeout(Duration.ofSeconds(12))
                       .build()
                 : null;
         this.pythonBaseUrl = pythonServiceUrl.replaceAll("/+$", "");

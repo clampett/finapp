@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const assert = require('node:assert/strict');
+const { securityHeaders } = require('../../server/security/gateway-security');
 const { browserRuntime } = require('./browser-runtime.cjs');
 const frontend = path.resolve(__dirname, '../..');
 const root = path.join(frontend, 'build/dashboard');
@@ -122,6 +123,13 @@ let python,
   simulationResponseDelay = 0;
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  // Applied the same CSP and browser headers as the production gateway to fixture-based UI audits.
+  res.set = (name, value) => {
+    if (typeof name === 'object') Object.entries(name).forEach(([key, val]) => res.setHeader(key, val));
+    else res.setHeader(name, value);
+    return res;
+  };
+  securityHeaders({path:url.pathname,secure:false},res,() => {});
   if (url.pathname === '/static/finapp-cash-flow-groups-sample.csv') {
     res.setHeader('Content-Type', 'text/csv');
     res.end(fs.readFileSync(path.join(frontend, 'static/finapp-cash-flow-groups-sample.csv')));
@@ -488,6 +496,10 @@ let edge, ws;
   await wait('document.querySelector(".financial-canvas .canvas-node")');
   if (process.argv.includes('--investment-workspace')) {
     await require('./investment-workspace-audit.cjs')({ call, invoke, evaluate, wait, click, shot, base, errors, exportFolder });
+    await call('Browser.close').catch(() => {}); return;
+  }
+  if (process.argv.includes('--security')) {
+    await require('./security-browser-audit.cjs')({call,invoke,evaluate,wait,shot,base,errors});
     await call('Browser.close').catch(() => {}); return;
   }
   if (process.argv.includes('--currency-exchange')) {

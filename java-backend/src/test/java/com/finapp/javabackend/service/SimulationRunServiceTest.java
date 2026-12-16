@@ -251,4 +251,19 @@ class SimulationRunServiceTest {
         var tooLarge = assertThrows(ResponseStatusException.class, () -> service.save(1, wealth));
         assertEquals(413, tooLarge.getStatusCode().value());
     }
+
+    @Test void sqlInjectionInTitlesAndIdsStayedLiteralAndCouldNotCrossOwners() throws Exception {
+        var original=request();
+        String title="Robert'); DROP TABLE simulation_run_snapshots;--";
+        var saved=service.save(1,new Save(title,original.kind(),original.inputs(),original.result()));
+        assertEquals(title,service.get(1,saved.summary().id()).summary().title());
+        for(String payload:new String[]{"' OR '1'='1", "x'; DELETE FROM simulation_run_snapshots;--", "' UNION SELECT * FROM users--"}) {
+            assertThrows(ResponseStatusException.class,()->service.get(1,payload));
+            assertThrows(ResponseStatusException.class,()->service.delete(1,payload));
+            assertEquals(1,service.list(1,0,12).total());
+        }
+        assertThrows(ResponseStatusException.class,()->service.get(2,saved.summary().id()));
+        assertThrows(ResponseStatusException.class,()->service.delete(2,saved.summary().id()));
+        assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM simulation_run_snapshots",Integer.class));
+    }
 }

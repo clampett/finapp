@@ -135,6 +135,73 @@
               Sign in ↗
             </button>
           </form>
+          <details class="mt-4 border border-border rounded-lg p-3 text-xs text-text">
+            <summary class="text-primary cursor-pointer">Forgot your password?</summary>
+            <p class="text-foreground text-[11px] leading-relaxed">
+              Request a code for your account email, then choose a new password. Request a fresh
+              code if yours has expired.
+            </p>
+            <form id="reset-request-form" class="grid gap-2 mt-3">
+              <label for="reset-email">Account email</label>
+              <input
+                id="reset-email"
+                type="email"
+                autocomplete="email"
+                required
+                maxlength="255"
+                class="w-full py-2 px-3 bg-background border border-border rounded-lg text-text min-w-0"
+              />
+              <button
+                id="request-reset-button"
+                type="submit"
+                class="bg-primary text-primary-fg rounded-lg px-3 py-2 cursor-pointer disabled:opacity-50"
+              >
+                Send reset code
+              </button>
+            </form>
+            <form id="reset-complete-form" hidden class="grid gap-2 mt-4">
+              <label for="reset-code">Six-digit reset code</label>
+              <input
+                id="reset-code"
+                type="text"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxlength="6"
+                required
+                class="w-full py-2 px-3 bg-background border border-border rounded-lg text-text min-w-0"
+              />
+              <label for="reset-password">New password</label>
+              <input
+                id="reset-password"
+                type="password"
+                autocomplete="new-password"
+                minlength="12"
+                maxlength="72"
+                required
+                class="w-full py-2 px-3 bg-background border border-border rounded-lg text-text min-w-0"
+              />
+              <label for="reset-confirm">Confirm new password</label>
+              <input
+                id="reset-confirm"
+                type="password"
+                autocomplete="new-password"
+                minlength="12"
+                maxlength="72"
+                required
+                class="w-full py-2 px-3 bg-background border border-border rounded-lg text-text min-w-0"
+              />
+              <button
+                id="complete-reset-button"
+                type="submit"
+                class="bg-primary text-primary-fg rounded-lg px-3 py-2 cursor-pointer disabled:opacity-50"
+              >
+                Update password
+              </button>
+            </form>
+            <p id="reset-status" role="status" class="text-mint leading-relaxed empty:hidden"></p>
+            <p id="reset-error" role="alert" class="text-coral leading-relaxed empty:hidden"></p>
+          </details>
           <!-- Kept Google's real button in its own bounded area beside the password flow. -->
           <div class="mt-5">
             <div
@@ -185,5 +252,6 @@
       FinApp · Educational financial modeling · Scenario edits stay in this browser
     </footer>
     <script src="/assets/login.js" defer></script>
+    <script src="/assets/password-reset.js" defer></script>
   </body>
 </html>

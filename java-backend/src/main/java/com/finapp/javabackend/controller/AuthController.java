@@ -225,12 +225,12 @@ public class AuthController {
             request.getEmail().trim().length() > 255 ||
             !request.getEmail().trim().matches("[^\\s@]++@[^\\s@.]++\\.[^\\s@]++") ||
             // Password check
-            request.getPassword().length() < 6 ||
+            request.getPassword().codePointCount(0, request.getPassword().length()) < 12 ||
             request.getPassword().getBytes(StandardCharsets.UTF_8).length > 72
         ) {
             return ResponseEntity.badRequest().body(
                 new AuthResponse(
-                    "Enter a username, valid email, and password of 6 to 72 bytes.",
+                    "Enter a username, valid email, and password of at least 12 characters and at most 72 UTF-8 bytes.",
                     null
                 )
             );
@@ -364,13 +364,20 @@ public class AuthController {
     }
 
     @PostMapping("/forgot-password")
+    @Transactional
     public ResponseEntity<AuthResponse> forgotPassword(@RequestBody Map<String, String> request) {
         String email = request.get("email");
-        Optional<User> userOpt = userRepository.findByEmail(email);
+        if (email == null || email.trim().length() > 255 || !email.trim().matches("[^\\s@]++@[^\\s@.]++\\.[^\\s@]++")) {
+            return ResponseEntity.ok(new AuthResponse("If that email exists, a password reset code has been sent.", null));
+        }
+        Optional<User> userOpt = userRepository.findByEmail(email.trim());
 
         // For security reasons, don't reveal if the email exists or not in the response message
         if (userOpt.isPresent()) {
             User user = userOpt.get();
+            // Replaced earlier reset codes so resends did not accumulate valid credentials.
+            authTokenRepository.deleteByUserIdAndTokenType(user.getId(), "PASSWORD_RESET");
+            authTokenRepository.flush();
             String code = emailService.generateSixDigitCode();
 
             AuthToken authToken = new AuthToken();
@@ -388,11 +395,45 @@ public class AuthController {
         );
     }
 
+    @PostMapping("/reset-password")
+    @Transactional
+    public ResponseEntity<AuthResponse> resetPassword(@RequestBody Map<String, String> request) {
+        String email = request.get("email");
+        String code = request.get("token");
+        String password = request.get("password");
+        if (password == null || password.codePointCount(0, password.length()) < 12 || password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            return ResponseEntity.badRequest().body(new AuthResponse("Enter a password of at least 12 characters and at most 72 UTF-8 bytes.", null));
+        }
+        if (email == null || email.length() > 255 || code == null || !code.matches("[0-9]{6}")) {
+            return invalidReset();
+        }
+        // Locked the account before consuming a code so concurrent replays could not both succeed.
+        var matches = userRepository.findAllByEmailIgnoreCase(email.trim());
+        if (matches.size() != 1) return invalidReset();
+        User user = matches.get(0);
+        var pending = authTokenRepository.findByUserIdAndTokenAndTokenType(user.getId(), code, "PASSWORD_RESET");
+        if (pending.isEmpty() || !pending.get().getExpiresAt().isAfter(LocalDateTime.now()) || Boolean.TRUE.equals(user.getIsArchetype())) return invalidReset();
+        user.setPasswordHash(passwordEncoder.encode(password));
+        userRepository.save(user);
+        authTokenRepository.deleteByUserIdAndTokenType(user.getId(), "PASSWORD_RESET");
+        userSessionRepository.deleteByUserId(user.getId());
+        return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store")
+            .body(new AuthResponse("Password updated. Sign in with your new password.", null));
+    }
+
+    private ResponseEntity<AuthResponse> invalidReset() {
+        return ResponseEntity.badRequest().body(new AuthResponse("Invalid or expired reset code.", null));
+    }
+
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(
         @RequestBody AuthRequest request,
         HttpServletRequest httpRequest
     ) {
+        // Rejected oversized credentials before database work or BCrypt processing.
+        if (request.getUsername() == null || request.getUsername().isBlank() || request.getUsername().length() > 50 || request.getPassword() == null || request.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new AuthResponse("Invalid credentials", null));
+        }
         // 1. Fetch user by username
         Optional<User> userOpt = userRepository.findByUsername(request.getUsername());
 
@@ -453,6 +494,7 @@ public class AuthController {
         }
 
         return ResponseEntity.ok()
+            .header(HttpHeaders.CACHE_CONTROL, "no-store")
             .header(HttpHeaders.SET_COOKIE, cookie.toString())
             .body(
                 new AuthResponse("Login successful", user.getId()).withSessionToken(sessionToken)
